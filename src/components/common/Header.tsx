@@ -47,13 +47,13 @@ export function Header() {
 
   return (
     <>
-      <header className="h-[64px] bg-card/80 backdrop-blur-md border-b border-border/80 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30 shadow-xs">
+      <header className="h-[64px] bg-card/80 backdrop-blur-md border-b border-border/80 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30 shadow-xs">
         {/* Left: Mobile Menu Toggle & Search Bar */}
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={toggleSidebar}
-            className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted md:hidden transition-colors"
+            className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted md:hidden transition-colors shrink-0 cursor-pointer"
             aria-label="Toggle navigation menu"
           >
             <Menu className="w-5 h-5" />
@@ -65,23 +65,23 @@ export function Header() {
         </div>
 
         {/* Right Action Bar */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           {/* Quick Wallet Pill */}
           <button
             type="button"
             onClick={() => setFundModalOpen(true)}
-            className="flex items-center gap-2 h-9 px-3 rounded-full bg-brand-surface border border-brand-light text-primary hover:bg-primary hover:text-white transition-all cursor-pointer group"
+            className="flex items-center gap-1.5 sm:gap-2 h-9 px-2.5 sm:px-3 rounded-full bg-brand-surface border border-brand-light text-primary hover:bg-primary hover:text-white transition-all cursor-pointer group shrink-0"
           >
-            <Wallet className="w-3.5 h-3.5" />
-            <span className="text-xs font-black">{formatCurrency(available_balance)}</span>
-            <Plus className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100" />
+            <Wallet className="w-3.5 h-3.5 shrink-0" />
+            <span className="text-xs font-black whitespace-nowrap">{formatCurrency(available_balance)}</span>
+            <Plus className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 shrink-0" />
           </button>
 
           {/* Notifications Button */}
           <button
             type="button"
             onClick={() => setNotifDrawerOpen(true)}
-            className="relative p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+            className="relative p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
             aria-label="View notifications"
           >
             <Bell className="w-5 h-5" />
@@ -94,7 +94,7 @@ export function Header() {
           <button
             type="button"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+            className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
             aria-label="Toggle theme"
           >
             {theme === "dark" ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
@@ -102,12 +102,12 @@ export function Header() {
 
           {/* User Menu Dropdown */}
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex items-center gap-2 h-9 px-2.5 rounded-xl text-xs font-bold text-foreground hover:bg-muted transition-colors outline-none cursor-pointer">
-              <div className="w-7 h-7 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center">
+            <DropdownMenuTrigger className="flex items-center gap-1.5 sm:gap-2 h-9 px-2 sm:px-2.5 rounded-xl text-xs font-bold text-foreground hover:bg-muted transition-colors outline-none cursor-pointer shrink-0">
+              <div className="w-7 h-7 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
                 <span className="text-primary font-extrabold text-xs">{user?.name ? user.name[0] : "U"}</span>
               </div>
               <span className="hidden sm:block truncate max-w-[100px]">{user?.name?.split(" ")[0] || "User"}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
+              <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 rounded-2xl p-1.5 shadow-xl">
               <DropdownMenuLabel className="px-3 py-2">

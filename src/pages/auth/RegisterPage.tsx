@@ -1,6 +1,6 @@
 import { NavLink, useNavigate } from "react-router-dom"
 import { motion } from "framer-motion"
-import { Sparkles, ArrowRight, ShieldCheck } from "lucide-react"
+import { Sparkles, ArrowRight } from "lucide-react"
 
 export function RegisterPage() {
   const navigate = useNavigate()

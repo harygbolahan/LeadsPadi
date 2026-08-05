@@ -2,11 +2,11 @@ import { useState } from "react"
 import { useParams, NavLink } from "react-router-dom"
 import { motion } from "framer-motion"
 import {
-  ArrowLeft, Pause, Play, Copy, XCircle, Zap, DollarSign, Users, Calendar,
+  ArrowLeft, Pause, Play, Copy, XCircle, Zap, DollarSign, Calendar,
   ExternalLink, Check, ShieldCheck, Globe, Clock, Activity, CheckCircle2
 } from "lucide-react"
 import { mockCampaigns } from "@/lib/mockData"
-import { formatCurrency, formatNumber, formatDate, timeAgo } from "@/lib/utils"
+import { formatCurrency, formatNumber, formatDate } from "@/lib/utils"
 import { CAMPAIGN_STATUS } from "@/lib/constants"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"

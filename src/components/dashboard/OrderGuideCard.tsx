@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { ListOrdered, CheckCircle2, ChevronRight, Sparkles, HelpCircle } from "lucide-react"
+import { ListOrdered, CheckCircle2, ChevronRight, HelpCircle } from "lucide-react"
 import { ORDER_GUIDE_STEPS } from "@/lib/constants"
 import { cn } from "@/lib/utils"
 

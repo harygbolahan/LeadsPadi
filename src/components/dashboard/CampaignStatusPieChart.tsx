@@ -40,8 +40,6 @@ export function CampaignStatusPieChart() {
   }))
 
   const total = data.reduce((sum, d) => sum + d.count, 0)
-  const completedCount = data.find((d) => d.status === "completed")?.count || 0
-  const completionPercentage = total > 0 ? Math.round((completedCount / total) * 100) : 0
 
   return (
     <div className="bg-card rounded-3xl border border-border/80 p-6 shadow-sm flex flex-col justify-between h-full space-y-4">

@@ -2,8 +2,8 @@ import { useState } from "react"
 import { NavLink, useNavigate } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import {
-  ArrowLeft, Check, Globe, Zap, DollarSign, ShieldCheck, Rocket,
-  FileText, Calendar, SlidersHorizontal, ChevronRight, X, Sparkles, HelpCircle
+  ArrowLeft, Check, Globe, ShieldCheck, Rocket,
+  FileText, Calendar, ChevronRight, X
 } from "lucide-react"
 import { useCampaignBuilderStore } from "@/stores/campaignBuilderStore"
 import { PLATFORMS, CATEGORIES, QUANTITY_PRESETS, PLATFORM_FEE_PERCENT } from "@/lib/constants"

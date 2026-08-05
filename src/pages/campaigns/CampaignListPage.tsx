@@ -2,8 +2,8 @@ import { useState, useMemo } from "react"
 import { NavLink } from "react-router-dom"
 import { motion } from "framer-motion"
 import {
-  Plus, Search, Filter, Megaphone, ExternalLink, Pause, Play, Copy, Trash2,
-  LayoutGrid, List, CheckCircle2, Zap, DollarSign, Award, X
+  Plus, Search, Megaphone, ExternalLink, Pause, Play, Trash2,
+  LayoutGrid, List, Zap, DollarSign, Award, X
 } from "lucide-react"
 import { mockCampaigns } from "@/lib/mockData"
 import { formatCurrency, formatNumber, timeAgo } from "@/lib/utils"

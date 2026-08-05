@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { motion } from "framer-motion"
 import { Sparkles, DollarSign, Share2, BarChart2, Zap, Check, Copy, Users, CheckCircle2 } from "lucide-react"
-import { cn, formatCurrency } from "@/lib/utils"
+import { formatCurrency } from "@/lib/utils"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
 
 const MOCK_REFERRALS = [

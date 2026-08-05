@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 import { NavLink } from "react-router-dom"
-import { Plus, Zap, ArrowLeftRight, Lock, CreditCard, Sparkles, CheckCircle2 } from "lucide-react"
+import { Plus, Zap, ArrowLeftRight, Lock, CreditCard } from "lucide-react"
 import { mockWallet, mockCampaigns } from "@/lib/mockData"
 import { formatCurrency } from "@/lib/utils"
 

@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { motion } from "framer-motion"
-import { Plus, RefreshCw, ArrowUpRight, CheckCircle2, Lock, CreditCard, ShieldCheck, Zap } from "lucide-react"
-import { mockWallet, mockTransactions } from "@/lib/mockData"
+import { Plus, RefreshCw, CheckCircle2, ShieldCheck, Zap } from "lucide-react"
+import { mockTransactions } from "@/lib/mockData"
 import { formatCurrency, formatDate } from "@/lib/utils"
 import { cn } from "@/lib/utils"
 import { WalletSummaryCard } from "@/components/dashboard/WalletSummaryCard"
@@ -10,7 +10,6 @@ import { staggerContainer, staggerItem } from "@/components/common/PageTransitio
 const PRESET_DEPOSITS = [5000, 10000, 25000, 50000, 100000]
 
 export function WalletPage() {
-  const { available_balance, escrow_balance, total_spent } = mockWallet
   const [depositAmount, setDepositAmount] = useState<number>(10000)
   const [isDepositing, setIsDepositing] = useState(false)
   const [depositSuccess, setDepositSuccess] = useState(false)

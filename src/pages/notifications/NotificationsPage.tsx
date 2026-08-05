@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { motion } from "framer-motion"
-import { Bell, Check, CheckCheck, Info, AlertTriangle, CheckCircle2, Megaphone, Wallet } from "lucide-react"
+import { Bell, Check, CheckCheck, Info, AlertTriangle, CheckCircle2 } from "lucide-react"
 import { mockNotifications } from "@/lib/mockData"
 import { timeAgo } from "@/lib/utils"
 import { EmptyState } from "@/components/common/EmptyState"

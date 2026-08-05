@@ -22,7 +22,7 @@ interface CustomTooltipProps {
 function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-card/95 backdrop-blur-md border border-border/80 rounded-2xl p-3 shadow-xl text-xs space-y-1.5 min-w-[140px]">
+    <div className="bg-card/95 backdrop-blur-md border border-border/80 rounded-2xl p-3 shadow-xl text-xs space-y-1.5 min-w-35">
       <p className="text-muted-foreground font-bold border-b border-border/60 pb-1">{label}</p>
       {payload.map((item) => (
         <div key={item.name} className="flex items-center justify-between gap-2">
@@ -91,13 +91,13 @@ export function CampaignPerformanceChart() {
       <div className="grid grid-cols-2 gap-2 sm:gap-3 bg-muted/40 p-3 sm:p-4 rounded-2xl border border-border/60">
         <div>
           <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-primary flex-shrink-0" /> Total Engagements
+            <span className="w-2 h-2 rounded-full bg-primary shrink-0" /> Total Engagements
           </span>
           <p className="text-base sm:text-lg font-black text-foreground mt-0.5">{formatNumber(totalEngagements)}</p>
         </div>
         <div>
           <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: COLORS.spend }} /> Total Spend
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: COLORS.spend }} /> Total Spend
           </span>
           <p className="text-base sm:text-lg font-black text-foreground mt-0.5">{formatCurrency(totalSpend)}</p>
         </div>

@@ -91,12 +91,12 @@ export function CampaignStatusPieChart() {
           return (
             <div key={item.status} className="flex items-center justify-between text-xs p-1.5 rounded-xl hover:bg-muted/40 transition-colors">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: item.color }} />
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: item.color }} />
                 <span className="text-muted-foreground font-semibold">{item.name}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-foreground">{item.count}</span>
-                <span className="text-[10px] font-bold text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md min-w-[32px] text-center">
+                <span className="text-[10px] font-bold text-muted-foreground bg-muted px-1.5 py-0.5 rounded-md min-w-8 text-center">
                   {pct}%
                 </span>
               </div>

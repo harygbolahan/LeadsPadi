@@ -1,13 +1,19 @@
+import { useState } from "react"
 import { NavLink, useNavigate } from "react-router-dom"
 import { motion } from "framer-motion"
-import { Sparkles, ArrowRight } from "lucide-react"
+import { ArrowRight } from "lucide-react"
+import { useAuthStore } from "@/stores/authStore"
 
 export function RegisterPage() {
   const navigate = useNavigate()
+  const { register } = useAuthStore()
+  const [name, setName] = useState("Oyekanmi Mubarak")
+  const [email, setEmail] = useState("mubarak@company.com")
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault()
-    navigate("/")
+    register(name, email)
+    navigate("/dashboard")
   }
 
   return (
@@ -22,12 +28,11 @@ export function RegisterPage() {
         className="w-full max-w-md bg-card rounded-3xl border border-border/80 p-6 sm:p-8 shadow-2xl relative z-10 space-y-6"
       >
         <div className="flex flex-col items-center text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-2xl shadow-md shadow-primary/30">
+          <NavLink to="/" className="w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-2xl shadow-md shadow-primary/30">
             C
-          </div>
-          <h1 className="text-2xl font-black text-foreground tracking-tight flex items-center gap-1.5">
+          </NavLink>
+          <h1 className="text-2xl font-black text-foreground tracking-tight">
             <span>Create Account</span>
-            <Sparkles className="w-4 h-4 text-primary" />
           </h1>
           <p className="text-xs text-muted-foreground">Start launching high-conversion engagement campaigns</p>
         </div>
@@ -38,6 +43,8 @@ export function RegisterPage() {
             <input
               type="text"
               required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               placeholder="Oyekanmi Mubarak"
               className="w-full h-11 px-3.5 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium transition-all"
             />
@@ -48,6 +55,8 @@ export function RegisterPage() {
             <input
               type="email"
               required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="mubarak@company.com"
               className="w-full h-11 px-3.5 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium transition-all"
             />
@@ -58,6 +67,7 @@ export function RegisterPage() {
             <input
               type="password"
               required
+              defaultValue="password123"
               placeholder="••••••••••••"
               className="w-full h-11 px-3.5 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-mono transition-all"
             />
@@ -67,7 +77,7 @@ export function RegisterPage() {
             type="submit"
             className="w-full h-11 rounded-xl bg-primary text-white font-extrabold text-xs sm:text-sm shadow-md shadow-primary/25 hover:bg-primary/90 transition-all flex items-center justify-center gap-2"
           >
-            <span>Create Advertiser Account</span>
+            <span>Create Account</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>

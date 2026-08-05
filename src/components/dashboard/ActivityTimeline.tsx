@@ -66,7 +66,7 @@ export function ActivityTimeline() {
                 <div key={item.id} className="flex gap-4 relative group">
                   <div
                     className={cn(
-                      "w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 bg-card border border-border/80 shadow-xs z-10 group-hover:scale-110 transition-transform",
+                      "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-card border border-border/80 shadow-xs z-10 group-hover:scale-110 transition-transform",
                       item.color,
                     )}
                   >

@@ -1,13 +1,18 @@
+import { useState } from "react"
 import { NavLink, useNavigate } from "react-router-dom"
 import { motion } from "framer-motion"
-import { Sparkles, ArrowRight } from "lucide-react"
+import { ArrowRight } from "lucide-react"
+import { useAuthStore } from "@/stores/authStore"
 
 export function LoginPage() {
   const navigate = useNavigate()
+  const { login } = useAuthStore()
+  const [email, setEmail] = useState("mubarak@campaignhq.com")
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault()
-    navigate("/")
+    login(email)
+    navigate("/dashboard")
   }
 
   return (
@@ -22,14 +27,13 @@ export function LoginPage() {
         className="w-full max-w-md bg-card rounded-3xl border border-border/80 p-6 sm:p-8 shadow-2xl relative z-10 space-y-6"
       >
         <div className="flex flex-col items-center text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-2xl shadow-md shadow-primary/30">
+          <NavLink to="/" className="w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-2xl shadow-md shadow-primary/30">
             C
-          </div>
-          <h1 className="text-2xl font-black text-foreground tracking-tight flex items-center gap-1.5">
+          </NavLink>
+          <h1 className="text-2xl font-black text-foreground tracking-tight">
             <span>Welcome back</span>
-            <Sparkles className="w-4 h-4 text-primary" />
           </h1>
-          <p className="text-xs text-muted-foreground">Sign in to access your CampaignHQ advertiser portal</p>
+          <p className="text-xs text-muted-foreground">Sign in to access your CampaignHQ portal</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">
@@ -38,6 +42,8 @@ export function LoginPage() {
             <input
               type="email"
               required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="mubarak@company.com"
               className="w-full h-11 px-3.5 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium transition-all"
             />
@@ -50,6 +56,7 @@ export function LoginPage() {
             <input
               type="password"
               required
+              defaultValue="password123"
               placeholder="••••••••••••"
               className="w-full h-11 px-3.5 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-mono transition-all"
             />
@@ -66,7 +73,7 @@ export function LoginPage() {
 
         <div className="pt-2 text-center border-t border-border/60">
           <p className="text-xs text-muted-foreground">
-            Don't have an advertiser account?{" "}
+            Don't have an account?{" "}
             <NavLink to="/register" className="text-primary font-bold hover:underline">
               Create Account
             </NavLink>

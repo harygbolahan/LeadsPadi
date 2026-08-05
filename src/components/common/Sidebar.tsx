@@ -9,7 +9,7 @@ import { useUIStore } from "@/stores/uiStore"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 const NAV_ITEMS = [
-  { label: "Dashboard", path: "/", icon: LayoutDashboard, exact: true },
+  { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard, exact: false },
   { label: "Create Campaign", path: "/campaigns/new", icon: Plus, accent: true },
   { label: "Campaign History", path: "/campaigns", icon: Megaphone, exact: false },
   { label: "Wallet", path: "/wallet", icon: Wallet, exact: false },

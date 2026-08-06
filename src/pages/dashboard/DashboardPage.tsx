@@ -2,10 +2,7 @@ import { motion } from "framer-motion"
 import { QuickCampaignCard } from "@/components/dashboard/QuickCampaignCard"
 import { OrderGuideCard } from "@/components/dashboard/OrderGuideCard"
 import { CampaignPerformanceChart } from "@/components/dashboard/CampaignPerformanceChart"
-import { CampaignStatusPieChart } from "@/components/dashboard/CampaignStatusPieChart"
 import { RecentCampaignsTable } from "@/components/dashboard/RecentCampaignsTable"
-import { ActivityTimeline } from "@/components/dashboard/ActivityTimeline"
-import { RecentTransactions } from "@/components/dashboard/RecentTransactions"
 import { WalletSummaryCard } from "@/components/dashboard/WalletSummaryCard"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
 
@@ -36,28 +33,11 @@ export function DashboardPage() {
         </div>
       </motion.div>
 
-      {/* ── ANALYTICS & ACTIVITY BENTO ROW (4 + 5 + 3 cols) ─────────────────── */}
-      <motion.div variants={staggerItem} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Status Donut Bento (4 Cols) */}
-        <div className="lg:col-span-4">
-          <CampaignStatusPieChart />
-        </div>
-
-        {/* Recent Campaigns Bento Table (5 Cols) */}
-        <div className="lg:col-span-5">
-          <RecentCampaignsTable />
-        </div>
-
-        {/* Live Activity Timeline Bento (3 Cols) */}
-        <div className="lg:col-span-3">
-          <ActivityTimeline />
-        </div>
-      </motion.div>
-
-      {/* ── FULL LEDGER BENTO ROW: Recent Transactions (12 Cols) ─────────────── */}
+      {/* ── RECENT CAMPAIGNS BENTO ROW ───────────────────────────────────────── */}
       <motion.div variants={staggerItem}>
-        <RecentTransactions />
+        <RecentCampaignsTable />
       </motion.div>
     </motion.div>
   )
 }
+

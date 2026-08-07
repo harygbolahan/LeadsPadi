@@ -1,8 +1,8 @@
 import { motion, AnimatePresence } from "framer-motion"
-import { X, Bell, CheckCircle2, AlertTriangle, Info, Check } from "lucide-react"
-import { mockNotifications } from "@/lib/mockData"
+import { X, Bell, CheckCircle2, AlertTriangle, XCircle, Info, Check } from "lucide-react"
+import { useNotifications, useMarkAllNotificationsRead } from "@/hooks/api/useNotifications"
+import { getNotificationVariant } from "@/types/notification"
 import { timeAgo } from "@/lib/utils"
-import { useState } from "react"
 import { NavLink } from "react-router-dom"
 
 interface NotificationsDrawerProps {
@@ -10,12 +10,17 @@ interface NotificationsDrawerProps {
   onClose: () => void
 }
 
-export function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProps) {
-  const [notifications, setNotifications] = useState(mockNotifications)
+const VARIANT_ICON = {
+  success: <CheckCircle2 className="w-4 h-4 text-success" />,
+  warning: <AlertTriangle className="w-4 h-4 text-warning" />,
+  error: <XCircle className="w-4 h-4 text-destructive" />,
+  info: <Info className="w-4 h-4 text-info" />,
+}
 
-  const markAllRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })))
-  }
+export function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProps) {
+  const { data } = useNotifications({ per_page: 10 }, isOpen)
+  const notifications = data?.data ?? []
+  const markAllRead = useMarkAllNotificationsRead()
 
   return (
     <AnimatePresence>
@@ -59,27 +64,32 @@ export function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProp
 
             {/* Content */}
             <div className="flex-1 overflow-y-auto divide-y divide-border">
-              {notifications.map((item) => (
-                <div key={item.id} className="p-4 flex items-start gap-3 hover:bg-muted/30 transition-colors">
-                  <div className="w-8 h-8 rounded-xl bg-brand-surface flex items-center justify-center flex-shrink-0 mt-0.5">
-                    {item.type === "success" && <CheckCircle2 className="w-4 h-4 text-success" />}
-                    {item.type === "warning" && <AlertTriangle className="w-4 h-4 text-warning" />}
-                    {item.type === "info" && <Info className="w-4 h-4 text-info" />}
+              {notifications.length === 0 ? (
+                <div className="p-8 text-center text-xs text-muted-foreground">You're all caught up!</div>
+              ) : (
+                notifications.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`p-4 flex items-start gap-3 hover:bg-muted/30 transition-colors ${item.is_read ? "" : "bg-brand-surface/40 dark:bg-muted/30"}`}
+                  >
+                    <div className="w-8 h-8 rounded-xl bg-brand-surface flex items-center justify-center flex-shrink-0 mt-0.5">
+                      {VARIANT_ICON[getNotificationVariant(item.type)]}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{item.message}</p>
+                      <span className="text-[10px] text-muted-foreground mt-1 block">{timeAgo(item.created_at)}</span>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-foreground">{item.title}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{item.message}</p>
-                    <span className="text-[10px] text-muted-foreground mt-1 block">{timeAgo(item.created_at)}</span>
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
 
             {/* Footer */}
             <div className="p-4 border-t border-border flex items-center justify-between bg-muted/30">
               <button
-                onClick={markAllRead}
-                className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
+                onClick={() => markAllRead.mutate()}
+                disabled={markAllRead.isPending}
+                className="text-xs font-bold text-primary hover:underline flex items-center gap-1 disabled:opacity-50"
               >
                 <Check className="w-3.5 h-3.5" /> Mark all read
               </button>

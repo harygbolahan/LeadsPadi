@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import { useUIStore } from "@/stores/uiStore"
 import { useAuthStore } from "@/stores/authStore"
 import { useCurrentMembership } from "@/hooks/api/useOrganization"
+import { useUnreadNotificationCount } from "@/hooks/api/useNotifications"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 const NAV_ITEMS = [
@@ -18,7 +19,7 @@ const NAV_ITEMS = [
   { label: "Transactions", path: "/transactions", icon: ArrowLeftRight, exact: false },
   { label: "Analytics", path: "/analytics", icon: BarChart3, exact: false },
   { label: "Affiliate & Earn", path: "/affiliate", icon: Share2, exact: false },
-  { label: "Notifications", path: "/notifications", icon: Bell, exact: false, badge: 2 },
+  { label: "Notifications", path: "/notifications", icon: Bell, exact: false },
   { label: "Support Center", path: "/support", icon: MessageCircle, exact: false },
   { label: "User Settings", path: "/settings", icon: Settings, exact: false },
 ]
@@ -28,6 +29,7 @@ export function Sidebar() {
   const location = useLocation()
   const user = useAuthStore((state) => state.user)
   const { membership } = useCurrentMembership(user?.current_organization_id)
+  const { data: unreadCount } = useUnreadNotificationCount()
 
   const isActive = (path: string, exact = false) => {
     if (exact) return location.pathname === path
@@ -78,6 +80,7 @@ export function Sidebar() {
         {NAV_ITEMS.map((item) => {
           const active = isActive(item.path, item.exact)
           const Icon = item.icon
+          const badge = item.path === "/notifications" ? unreadCount : undefined
 
           const navLink = (
             <NavLink
@@ -101,18 +104,18 @@ export function Sidebar() {
               {!sidebarCollapsed && (
                 <>
                   <span className="flex-1 truncate">{item.label}</span>
-                  {item.badge && item.badge > 0 && (
+                  {!!badge && badge > 0 && (
                     <span className={cn(
                       "flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold",
                       active ? "bg-white text-primary" : "bg-primary text-primary-foreground",
                     )}>
-                      {item.badge}
+                      {badge}
                     </span>
                   )}
                 </>
               )}
 
-              {sidebarCollapsed && item.badge && item.badge > 0 && (
+              {sidebarCollapsed && !!badge && badge > 0 && (
                 <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-primary" />
               )}
             </NavLink>

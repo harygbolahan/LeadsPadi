@@ -4,7 +4,7 @@ import { useUIStore } from "@/stores/uiStore"
 import { useAuthStore } from "@/stores/authStore"
 import { useOrganization } from "@/hooks/api/useOrganization"
 import { useWallet } from "@/hooks/api/useWallet"
-import { mockNotifications } from "@/lib/mockData"
+import { useUnreadNotificationCount } from "@/hooks/api/useNotifications"
 import { centsToAmount, formatCurrency } from "@/lib/utils"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
@@ -33,13 +33,12 @@ export function Header() {
   const { user, logout } = useAuthStore()
   const { data: organization } = useOrganization(user?.current_organization_id)
   const { data: wallet } = useWallet(user?.current_organization_id)
+  const { data: unreadCount } = useUnreadNotificationCount()
   const location = useLocation()
   const navigate = useNavigate()
 
   const [fundModalOpen, setFundModalOpen] = useState(false)
   const [notifDrawerOpen, setNotifDrawerOpen] = useState(false)
-
-  const unreadCount = mockNotifications.filter((n) => !n.is_read).length
   const currentTitle =
     PAGE_TITLES[location.pathname] ??
     (location.pathname.startsWith("/campaigns/")
@@ -113,7 +112,7 @@ export function Header() {
             aria-label="View notifications"
           >
             <Bell className="w-5 h-5" />
-            {unreadCount > 0 && (
+            {!!unreadCount && unreadCount > 0 && (
               <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-primary ring-2 ring-card" />
             )}
           </button>

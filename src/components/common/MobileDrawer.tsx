@@ -6,6 +6,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useUIStore } from "@/stores/uiStore"
+import { useUnreadNotificationCount } from "@/hooks/api/useNotifications"
 
 const NAV_ITEMS = [
   { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard, exact: false },
@@ -15,7 +16,7 @@ const NAV_ITEMS = [
   { label: "Transactions", path: "/transactions", icon: ArrowLeftRight, exact: false },
   { label: "Analytics", path: "/analytics", icon: BarChart3, exact: false },
   { label: "Affiliate & Earn", path: "/affiliate", icon: Share2, exact: false },
-  { label: "Notifications", path: "/notifications", icon: Bell, exact: false, badge: 2 },
+  { label: "Notifications", path: "/notifications", icon: Bell, exact: false },
   { label: "Support Center", path: "/support", icon: MessageCircle, exact: false },
   { label: "User Settings", path: "/settings", icon: Settings, exact: false },
 ]
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
 export function MobileDrawer() {
   const { mobileMenuOpen, setMobileMenuOpen } = useUIStore()
   const location = useLocation()
+  const { data: unreadCount } = useUnreadNotificationCount()
 
   const isActive = (path: string, exact = false) => {
     if (exact) return location.pathname === path
@@ -72,6 +74,7 @@ export function MobileDrawer() {
               {NAV_ITEMS.map((item) => {
                 const active = isActive(item.path, item.exact)
                 const Icon = item.icon
+                const badge = item.path === "/notifications" ? unreadCount : undefined
                 return (
                   <NavLink
                     key={item.path}
@@ -86,9 +89,9 @@ export function MobileDrawer() {
                   >
                     <Icon className="w-5 h-5 flex-shrink-0" />
                     <span className="flex-1">{item.label}</span>
-                    {item.badge && (
+                    {!!badge && badge > 0 && (
                       <span className="px-2 py-0.5 rounded-full bg-white text-primary text-[10px] font-extrabold">
-                        {item.badge}
+                        {badge}
                       </span>
                     )}
                   </NavLink>

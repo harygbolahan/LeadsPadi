@@ -46,4 +46,8 @@ export const queryKeys = {
     list: (organizationId: string, params?: unknown) => ["support-tickets", organizationId, params] as const,
     detail: (organizationId: string, ticketId: string) => ["support-tickets", organizationId, ticketId] as const,
   },
+  notifications: {
+    list: (params?: unknown) => ["notifications", "list", params] as const,
+    unreadCount: ["notifications", "unread-count"] as const,
+  },
 }

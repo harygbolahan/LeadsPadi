@@ -2,8 +2,8 @@ import { useState, useEffect, useRef } from "react"
 import { NavLink, useNavigate } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import {
-  ArrowLeft, Check, Globe, ShieldCheck, Rocket,
-  FileText, Calendar, ChevronDown, ChevronUp, X, Sparkles, Zap, Wallet, Info
+  ArrowLeft, Check, Globe, ShieldCheck, Rocket, TrendingUp, Video, Zap,
+  FileText, Calendar, ChevronDown, ChevronUp, X, Sparkles, Wallet
 } from "lucide-react"
 import { useCampaignBuilderStore } from "@/stores/campaignBuilderStore"
 import { PLATFORMS, CATEGORIES, QUANTITY_PRESETS } from "@/lib/constants"
@@ -32,7 +32,7 @@ const CAMPAIGN_PRESETS = [
   {
     id: "viral_starter",
     title: "Viral Starter",
-    icon: "🚀",
+    icon: Rocket,
     platform: "twitter",
     category: "Likes / Retweets",
     quantity: 1000,
@@ -42,7 +42,7 @@ const CAMPAIGN_PRESETS = [
   {
     id: "audience_surge",
     title: "Audience Surge",
-    icon: "📈",
+    icon: TrendingUp,
     platform: "instagram",
     category: "Followers",
     quantity: 500,
@@ -52,7 +52,7 @@ const CAMPAIGN_PRESETS = [
   {
     id: "video_boost",
     title: "Video Engagement",
-    icon: "🎥",
+    icon: Video,
     platform: "youtube",
     category: "Views",
     quantity: 5000,
@@ -62,7 +62,7 @@ const CAMPAIGN_PRESETS = [
   {
     id: "express_tiktok",
     title: "Express TikTok",
-    icon: "⚡",
+    icon: Zap,
     platform: "tiktok",
     category: "Likes",
     quantity: 2000,
@@ -194,30 +194,35 @@ export function CampaignBuilderPage() {
           </button>
         </motion.div>
 
-        {/* 🚀 Quick Presets Bar */}
+        {/* Quick Presets Bar */}
         <motion.div variants={staggerItem} className="space-y-2">
           <div className="flex items-center gap-1.5">
             <Sparkles className="w-4 h-4 text-primary" />
             <span className="text-xs font-extrabold text-foreground uppercase tracking-wider">1-Click Campaign Templates</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {CAMPAIGN_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => applyPreset(preset)}
-                className="bg-card rounded-2xl border border-border/80 p-3.5 text-left hover:border-primary/50 hover:shadow-md transition-all group relative overflow-hidden"
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-lg">{preset.icon}</span>
-                  <span className="text-[10px] font-extrabold text-primary bg-brand-surface px-2 py-0.5 rounded-full border border-brand-light">
-                    {formatCurrency(preset.quantity * preset.unit_price)}
-                  </span>
-                </div>
-                <h4 className="text-xs font-black text-foreground group-hover:text-primary transition-colors">{preset.title}</h4>
-                <p className="text-[10px] text-muted-foreground truncate mt-0.5">{preset.description}</p>
-              </button>
-            ))}
+            {CAMPAIGN_PRESETS.map((preset) => {
+              const PresetIcon = preset.icon
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => applyPreset(preset)}
+                  className="bg-card rounded-2xl border border-border/80 p-3.5 text-left hover:border-primary/50 hover:shadow-md transition-all group relative overflow-hidden"
+                >
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+                      <PresetIcon className="w-3.5 h-3.5" />
+                    </div>
+                    <span className="text-[10px] font-extrabold text-primary bg-brand-surface px-2 py-0.5 rounded-full border border-brand-light">
+                      {formatCurrency(preset.quantity * preset.unit_price)}
+                    </span>
+                  </div>
+                  <h4 className="text-xs font-black text-foreground group-hover:text-primary transition-colors">{preset.title}</h4>
+                  <p className="text-[10px] text-muted-foreground truncate mt-0.5">{preset.description}</p>
+                </button>
+              )
+            })}
           </div>
         </motion.div>
 
@@ -233,8 +238,8 @@ export function CampaignBuilderPage() {
                   <span>Target Platform & Category</span>
                 </h3>
                 {autoDetected && (
-                  <span className="text-[10px] font-extrabold text-primary bg-brand-surface px-2.5 py-1 rounded-lg border border-brand-light animate-bounce">
-                    ✨ Auto-detected {autoDetected}
+                  <span className="text-[10px] font-extrabold text-primary bg-brand-surface px-2.5 py-1 rounded-lg border border-brand-light animate-bounce flex items-center gap-1">
+                    <Sparkles className="w-3 h-3 text-primary inline" /> Auto-detected {autoDetected}
                   </span>
                 )}
               </div>

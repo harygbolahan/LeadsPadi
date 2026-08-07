@@ -2,7 +2,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { NavLink, useLocation } from "react-router-dom"
 import {
   X, LayoutDashboard, Plus, Megaphone, Wallet, ArrowLeftRight,
-  BarChart3, Share2, Receipt, Bell, MessageCircle, Settings, Send, HelpCircle
+  BarChart3, Share2, Bell, MessageCircle, Settings, Send, HelpCircle
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useUIStore } from "@/stores/uiStore"

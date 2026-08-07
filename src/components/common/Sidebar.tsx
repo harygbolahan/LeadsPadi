@@ -1,7 +1,7 @@
 import { NavLink, useLocation } from "react-router-dom"
 import {
   LayoutDashboard, Plus, Megaphone, Wallet, ArrowLeftRight,
-  BarChart3, Share2, Receipt, Bell, MessageCircle, Settings,
+  BarChart3, Share2, Bell, MessageCircle, Settings,
   ChevronLeft, ChevronRight, HelpCircle, Send
 } from "lucide-react"
 import { cn } from "@/lib/utils"

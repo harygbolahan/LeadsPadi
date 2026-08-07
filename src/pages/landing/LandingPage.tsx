@@ -31,15 +31,15 @@ const WORKING_PROCESS_STEPS = [
   },
   {
     step: "02",
-    title: "Escrow Lock & Budget Allocation",
-    short: "Funds are safely locked in escrow until verified.",
-    detail: "Your campaign budget is calculated transparently with a flat 10% platform fee and locked securely into smart escrow. You only pay for 100% verified task completions."
+    title: "Campaign Budget Allocation",
+    short: "Funds are safely allocated for campaign tasks.",
+    detail: "Your campaign cost is calculated transparently based on your target engagement volume. You only pay for 100% verified results."
   },
   {
     step: "03",
-    title: "Worker Dispatch & Task Execution",
-    short: "Real active workers receive and execute tasks immediately.",
-    detail: "Our automated dispatch engine distributes your campaign to over 50,000+ verified workers across target regions who complete individual engagements on genuine accounts."
+    title: "Automated Campaign Dispatch & Execution",
+    short: "Real targeted engagements execute immediately upon order placement.",
+    detail: "Our automated dispatch engine executes your campaign across verified active channels in your target regions."
   },
   {
     step: "04",
@@ -49,35 +49,35 @@ const WORKING_PROCESS_STEPS = [
   },
   {
     step: "05",
-    title: "Automated Instant Payouts",
-    short: "Incremental releases to workers as tasks pass SLA.",
-    detail: "Once a worker submission passes validation, their micro-payout is credited instantly from escrow. Any unused campaign budget remains fully refundable."
+    title: "Instant Campaign Delivery",
+    short: "Incremental progress as engagements pass SLA.",
+    detail: "Your campaign budget delivers 100% verified engagements. Any unused campaign budget remains fully refundable."
   },
   {
     step: "06",
     title: "Analytics & Scale Optimization",
     short: "Track real-time fulfillment rates & export proof logs.",
-    detail: "Monitor campaign completion velocity in real time, view geographic distribution of workers, export proof validation logs, and duplicate high-performing campaigns with 1-click."
+    detail: "Monitor campaign completion velocity in real time, view geographic distribution of delivery, export proof validation logs, and duplicate high-performing campaigns with 1-click."
   }
 ]
 
 const TESTIMONIALS_DATA = [
   {
-    quote: "CampaignHQ delivered 25,000 verified retweets and likes for our Web3 launch in under 6 hours. The escrow guarantee gave us complete peace of mind.",
+    quote: "CampaignHQ delivered 25,000 verified retweets and likes for our Web3 launch in under 6 hours. The performance guarantee gave us complete peace of mind.",
     name: "Alex Thorne",
     role: "Head of Growth, Apex Protocol",
     avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200",
     rating: 5
   },
   {
-    quote: "As a YouTube creator, reaching monetization thresholds used to take months. With CampaignHQ's targeted worker pool, I passed watch-hour criteria safely and organically.",
+    quote: "As a YouTube creator, reaching monetization thresholds used to take months. With CampaignHQ's targeted direct delivery, I passed watch-hour criteria safely and organically.",
     name: "Sarah Jenkins",
     role: "Tech Creator & Influencer",
     avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&q=80&w=200",
     rating: 5
   },
   {
-    quote: "We run multi-platform campaigns for over 30 client brands. CampaignHQ is the most reliable, transparent escrow-backed engagement marketplace in the industry.",
+    quote: "We run multi-platform campaigns for over 30 client brands. CampaignHQ is the most reliable, transparent engagement marketplace in the industry.",
     name: "Michael Chen",
     role: "Managing Director, Momentum Media",
     avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200",
@@ -87,24 +87,24 @@ const TESTIMONIALS_DATA = [
 
 const FAQS = [
   {
-    q: "How does CampaignHQ ensure worker actions are authentic?",
-    a: "Every worker task submission undergoes multi-tier automated validation algorithms (checking account age, activity, link verification) combined with manual proof sampling. Rewards are held safely in escrow until task completion is verified.",
+    q: "How does CampaignHQ ensure engagements are authentic?",
+    a: "Every submission undergoes multi-tier automated validation algorithms (checking account age, activity, link verification) combined with quality proof sampling.",
   },
   {
-    q: "How does the Escrow Payment System work?",
-    a: "When you launch a campaign, your budget is locked safely in escrow. Money is only released to workers incrementally as individual tasks pass SLA verification. Any unspent funds can be refunded or reused anytime.",
+    q: "How does the Campaign Payment System work?",
+    a: "When you launch a campaign, your budget is allocated securely for execution. Any unspent funds can be refunded or reused anytime.",
   },
   {
     q: "Can I target specific countries or niches?",
-    a: "Yes! You can filter worker targeting by specific countries (e.g. Nigeria, United States, United Kingdom, Ghana, Kenya) or choose Worldwide to access our global worker pool.",
+    a: "Yes! You can filter targeting by specific countries (e.g. Nigeria, United States, United Kingdom, Ghana, Kenya) or choose Worldwide reach.",
   },
   {
     q: "What is the minimum budget to create a campaign?",
-    a: "You can launch a campaign with as few as 100 actions at a minimum rate of ₦10.00 per verified action, making it suitable for both small creators and enterprise agencies.",
+    a: "You can launch a campaign with as few as 100 actions at a minimum rate of ₦10.00 per unit, making it suitable for both small creators and enterprise agencies.",
   },
   {
     q: "How fast do campaigns start executing?",
-    a: "Worker task dispatch occurs within 60 seconds of campaign launch. Average fulfillment time for 1,000 actions is under 2.4 hours.",
+    a: "Campaign dispatch occurs within 60 seconds of launch. Average fulfillment time for 1,000 actions is under 2.4 hours.",
   }
 ]
 
@@ -118,9 +118,7 @@ export function LandingPage() {
   const [openProcess, setOpenProcess] = useState<number | null>(0)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
-  const calcSubtotal = calcQuantity * calcRate
-  const calcFee = calcSubtotal * 0.10
-  const calcTotal = calcSubtotal + calcFee
+  const calcTotal = calcQuantity * calcRate
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-[#B9FF66] selection:text-black">
@@ -289,19 +287,19 @@ export function LandingPage() {
           <div className="text-center space-y-6 max-w-4xl mx-auto">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#B9FF66]/20 border-2 border-slate-900 text-slate-950 dark:text-white text-xs font-black tracking-wide uppercase shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
               <Zap className="w-4 h-4 text-emerald-600 dark:text-emerald-400 fill-current" />
-              Fast • Reliable • Escrow-Backed Fulfillment
+              Fast • Reliable • Guaranteed Fulfillment
             </div>
 
             <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black text-foreground tracking-tight leading-[1.1]">
               Navigating Social Growth For Real Success With{" "}
               <span className="bg-[#B9FF66] text-slate-950 px-3 py-1 rounded-2xl border-2 border-slate-900 inline-block shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] my-1">
-                Verified Worker
+                Verified Direct
               </span>{" "}
               Engagement.
             </h1>
 
             <p className="text-base sm:text-xl text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed">
-              Launch high-converting targeted campaigns across X, Instagram, YouTube, TikTok, and Telegram with guaranteed escrow fulfillment and real-time SLA verification.
+              Launch high-converting targeted campaigns across X, Instagram, YouTube, TikTok, and Telegram with guaranteed fulfillment and real-time SLA verification.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
@@ -331,7 +329,7 @@ export function LandingPage() {
                 <div className="bg-card border-2 border-slate-900 dark:border-slate-800 rounded-[28px] p-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] space-y-4 relative">
                   <div className="flex items-center justify-between pb-3 border-b border-border">
                     <span className="text-xs font-black uppercase tracking-wider text-muted-foreground">Supported Networks</span>
-                    <span className="text-xs font-extrabold bg-[#B9FF66] text-slate-950 px-2 py-0.5 rounded border border-slate-900">Live Escrow</span>
+                    <span className="text-xs font-extrabold bg-[#B9FF66] text-slate-950 px-2 py-0.5 rounded border border-slate-900">Live Orders</span>
                   </div>
 
                   <div className="space-y-2.5">
@@ -362,12 +360,12 @@ export function LandingPage() {
                 {/* Floating Pill Badges */}
                 <div className="absolute top-4 left-0 hidden md:flex items-center gap-2 bg-card border-2 border-slate-900 px-4 py-2 rounded-full shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] z-20 animate-bounce">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-                  <span className="text-xs font-black text-foreground">High Quality Workers</span>
+                  <span className="text-xs font-black text-foreground">High Quality Delivery</span>
                 </div>
 
                 <div className="absolute bottom-6 right-0 hidden md:flex items-center gap-2 bg-card border-2 border-slate-900 px-4 py-2 rounded-full shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] z-20">
                   <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  <span className="text-xs font-black text-foreground">100% Escrow Refundable</span>
+                  <span className="text-xs font-black text-foreground">100% Budget Refundable</span>
                 </div>
 
                 <div className="w-full max-w-md bg-[#B9FF66]/10 rounded-[36px] border-2 border-slate-900 p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] flex items-center justify-center">
@@ -389,13 +387,13 @@ export function LandingPage() {
                   </div>
                   <div>
                     <h3 className="text-base font-black text-white">Live Campaign Fulfillment Engine</h3>
-                    <p className="text-xs text-slate-400">Automated proof sample verification & instant escrow release</p>
+                    <p className="text-xs text-slate-400">Automated proof sample verification & instant fulfillment</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-full">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-                  <span className="text-xs font-black text-emerald-400 uppercase tracking-wider">50,000+ Active Workers Online</span>
+                  <span className="text-xs font-black text-emerald-400 uppercase tracking-wider">Live Delivery Network Active</span>
                 </div>
               </div>
 
@@ -405,7 +403,7 @@ export function LandingPage() {
                   <span className="text-2xl font-black text-white mt-1 block">10,482,900</span>
                 </div>
                 <div className="bg-slate-900/80 p-4 rounded-2xl border border-slate-800">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">WORKER PAYOUTS</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">TOTAL DELIVERED</span>
                   <span className="text-2xl font-black text-[#B9FF66] mt-1 block">₦250M+</span>
                 </div>
                 <div className="bg-slate-900/80 p-4 rounded-2xl border border-slate-800">
@@ -466,7 +464,7 @@ export function LandingPage() {
                   Organic Followers & Subscribers
                 </span>
                 <p className="text-sm sm:text-base text-muted-foreground font-medium leading-relaxed max-w-sm">
-                  Real accounts from verified human workers who subscribe, follow, and engage with content in your target niche.
+                  Real accounts from verified profiles who subscribe, follow, and engage with content in your target niche.
                 </p>
               </div>
 
@@ -541,7 +539,7 @@ export function LandingPage() {
                   Geo-Targeted Country Campaigns
                 </span>
                 <p className="text-sm sm:text-base text-muted-foreground font-medium leading-relaxed max-w-sm">
-                  Filter worker fulfillment by specific target demographics (Nigeria, US, UK, EU, SA) for localized brand authority.
+                  Filter campaign delivery by specific target demographics (Nigeria, US, UK, EU, SA) for localized brand authority.
                 </p>
               </div>
 
@@ -604,7 +602,7 @@ export function LandingPage() {
               Case Studies
             </span>
             <p className="text-sm sm:text-base text-muted-foreground font-medium max-w-xl">
-              Explore Real-Life Examples of Our Proven Digital Growth Success Through Verified Worker Escrow Fulfillment.
+              Explore Real-Life Examples of Our Proven Digital Growth Success Through Verified Direct Fulfillment.
             </p>
           </div>
 
@@ -653,7 +651,7 @@ export function LandingPage() {
               Our Working Process
             </span>
             <p className="text-sm sm:text-base text-muted-foreground font-medium max-w-xl">
-              Step-by-Step Guide to Achieving Your Targeted Engagement Goals safely with Escrow.
+              Step-by-Step Guide to Achieving Your Targeted Engagement Goals safely.
             </p>
           </div>
 
@@ -706,7 +704,7 @@ export function LandingPage() {
               Pricing Calculator
             </span>
             <p className="text-sm sm:text-base text-muted-foreground font-medium">
-              Calculate your exact campaign cost with zero hidden fees and instant escrow locking.
+              Calculate your exact campaign cost with zero hidden fees.
             </p>
           </div>
 
@@ -716,9 +714,9 @@ export function LandingPage() {
             <div className="md:col-span-7 space-y-6">
               <div className="space-y-2">
                 <div className="flex justify-between items-center text-sm font-extrabold">
-                  <span>Number of Worker Actions</span>
+                  <span>Target Engagement Quantity</span>
                   <span className="bg-[#B9FF66] text-slate-950 px-3 py-1 rounded-lg border border-slate-900 font-black text-base">
-                    {formatNumber(calcQuantity)} Actions
+                    {formatNumber(calcQuantity)} Engagements
                   </span>
                 </div>
                 <input
@@ -739,9 +737,9 @@ export function LandingPage() {
 
               <div className="space-y-2">
                 <div className="flex justify-between items-center text-sm font-extrabold">
-                  <span>Reward Rate per Worker</span>
+                  <span>Unit Rate</span>
                   <span className="bg-[#B9FF66] text-slate-950 px-3 py-1 rounded-lg border border-slate-900 font-black text-base">
-                    ₦{calcRate}.00 / task
+                    ₦{calcRate}.00 / unit
                   </span>
                 </div>
                 <input
@@ -764,17 +762,17 @@ export function LandingPage() {
             {/* Price Output Box (5 cols) */}
             <div className="md:col-span-5 bg-slate-950 text-white rounded-[24px] border-2 border-slate-900 p-6 space-y-4 shadow-[4px_4px_0px_0px_rgba(185,255,102,1)]">
               <div className="flex justify-between text-xs font-bold text-slate-300">
-                <span>Worker Pool Subtotal</span>
-                <span className="text-white font-black">{formatCurrency(calcSubtotal)}</span>
+                <span>Quantity</span>
+                <span className="text-white font-black">{formatNumber(calcQuantity)} units</span>
               </div>
 
               <div className="flex justify-between text-xs font-bold text-slate-300">
-                <span>Platform Escrow Fee (10%)</span>
-                <span className="text-white font-black">{formatCurrency(calcFee)}</span>
+                <span>Unit Rate</span>
+                <span className="text-white font-black">₦{calcRate}.00 / unit</span>
               </div>
 
               <div className="border-t border-slate-800 pt-4 flex justify-between items-center">
-                <span className="text-xs font-black uppercase text-slate-400">TOTAL COST</span>
+                <span className="text-xs font-black uppercase text-slate-400">TOTAL PRICE</span>
                 <span className="text-3xl font-black text-[#B9FF66]">{formatCurrency(calcTotal)}</span>
               </div>
 
@@ -800,7 +798,7 @@ export function LandingPage() {
               Testimonials
             </span>
             <p className="text-sm sm:text-base text-muted-foreground font-medium max-w-xl">
-              Hear from Our Satisfied Clients: Read Our Testimonials to Learn More About Our Escrow Growth Marketplace.
+              Hear from Our Satisfied Clients: Read Our Testimonials to Learn More About Our Growth Marketplace.
             </p>
           </div>
 
@@ -847,7 +845,7 @@ export function LandingPage() {
               Frequently Asked Questions
             </span>
             <p className="text-sm sm:text-base text-muted-foreground font-medium">
-              Everything you need to know about CampaignHQ verified worker fulfillment and escrow security.
+              Everything you need to know about CampaignHQ verified direct fulfillment.
             </p>
           </div>
 
@@ -893,7 +891,7 @@ export function LandingPage() {
               Ready to Skyrocket Your Social Presence?
             </h2>
             <p className="text-sm sm:text-base text-slate-900 font-bold max-w-xl mx-auto">
-              Whether you’re a creator, brand, or agency, launch your first verified worker campaign with escrow security today.
+              Whether you’re a creator, brand, or agency, launch your first verified campaign today.
             </p>
             <NavLink
               to={isAuthenticated ? "/dashboard" : "/register"}
@@ -915,7 +913,7 @@ export function LandingPage() {
             </div>
 
             <p className="text-xs text-slate-400 font-medium text-center sm:text-left">
-              © {new Date().getFullYear()} CampaignHQ. Enterprise Escrow Social Growth Platform. All rights reserved.
+              © {new Date().getFullYear()} CampaignHQ. Enterprise Social Growth Platform. All rights reserved.
             </p>
 
             <div className="flex items-center gap-6 text-xs font-bold text-slate-400">

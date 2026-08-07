@@ -27,7 +27,7 @@ export function RecentCampaignsTable() {
             <h3 className="text-sm sm:text-base font-black text-foreground tracking-tight">Recent Campaigns</h3>
             <span className="w-2 h-2 rounded-full bg-primary animate-ping" />
           </div>
-          <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">Worker fulfillment and campaign budgets</p>
+          <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">Campaign status and fulfillment budgets</p>
         </div>
 
         <div className="flex items-center justify-between sm:justify-start gap-2">

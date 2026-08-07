@@ -1,11 +1,11 @@
 import { useMemo } from "react"
 import { NavLink } from "react-router-dom"
-import { Plus, Zap, ArrowLeftRight, Lock, CreditCard } from "lucide-react"
+import { Plus, Zap, ArrowLeftRight } from "lucide-react"
 import { mockWallet, mockCampaigns } from "@/lib/mockData"
 import { formatCurrency } from "@/lib/utils"
 
 export function WalletSummaryCard() {
-  const { available_balance, escrow_balance, total_spent } = mockWallet
+  const { available_balance } = mockWallet
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours()

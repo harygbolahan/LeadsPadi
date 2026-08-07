@@ -109,7 +109,7 @@ export function CampaignListPage() {
             <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Total Budget</span>
           </div>
           <p className="text-xl sm:text-2xl font-black text-foreground tracking-tight">{formatCurrency(stats.totalSpend)}</p>
-          <p className="text-[11px] text-muted-foreground font-semibold">Escrow allocated</p>
+          <p className="text-[11px] text-muted-foreground font-semibold">Across all campaigns</p>
         </div>
 
         <div className="bg-card rounded-2xl sm:rounded-3xl border border-border/80 p-4 sm:p-5 shadow-sm space-y-1">
@@ -229,179 +229,240 @@ export function CampaignListPage() {
               </NavLink>
             }
           />
-        ) : viewMode === "grid" ? (
-          /* Bento Grid Cards View */
-          <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filtered.map((campaign) => {
-              const status = CAMPAIGN_STATUS[campaign.status] || { label: campaign.status, bg: "bg-muted", color: "text-muted-foreground" }
-              const progress = campaign.quantity > 0
-                ? Math.min(100, Math.round((campaign.quantity_completed / campaign.quantity) * 100))
-                : 0
-
-              return (
-                <div
-                  key={campaign.id}
-                  className="bg-card rounded-2xl border border-border/80 p-5 shadow-xs hover:border-primary/50 hover:shadow-md transition-all duration-200 flex flex-col justify-between space-y-4 group"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-10 h-10 rounded-2xl bg-brand-surface text-primary flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                          <PlatformIcon platform={campaign.platform} className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <Badge className={cn("text-[10px] font-black px-2 py-0.5 border-0 rounded-md capitalize", status.bg, status.color)}>
-                            {status.label}
-                          </Badge>
-                          <p className="text-[11px] text-muted-foreground capitalize mt-0.5">{campaign.platform}</p>
-                        </div>
-                      </div>
-                      <span className="text-[11px] font-semibold text-muted-foreground">{timeAgo(campaign.created_at)}</span>
-                    </div>
-
-                    <div>
-                      <h3 className="text-sm font-extrabold text-foreground group-hover:text-primary transition-colors leading-snug">
-                        {campaign.title}
-                      </h3>
-                      <p className="text-xs text-muted-foreground mt-0.5">{campaign.category}</p>
-                    </div>
-
-                    <div className="space-y-1.5 pt-1">
-                      <div className="flex items-center justify-between text-xs font-bold">
-                        <span className="text-muted-foreground">Fulfillment</span>
-                        <span className="text-foreground">{formatNumber(campaign.quantity_completed)} / {formatNumber(campaign.quantity)} ({progress}%)</span>
-                      </div>
-                      <Progress value={progress} className="h-2 rounded-full" />
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-border/60 flex items-center justify-between gap-2">
-                    <div>
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">Budget</span>
-                      <span className="text-sm font-black text-foreground">{formatCurrency(campaign.total_budget)}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <NavLink
-                        to={`/campaigns/${campaign.id}`}
-                        className="h-8 px-3 rounded-xl bg-brand-surface text-primary font-bold text-xs flex items-center gap-1 hover:bg-primary hover:text-white transition-all"
-                      >
-                        <span>Details</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </NavLink>
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
         ) : (
-          /* Table View */
-          <div className="overflow-x-auto">
-            <div className="min-w-[750px]">
-              {/* Table Header */}
-              <div className="grid grid-cols-[auto_1fr_auto_auto_auto_auto] items-center gap-4 px-6 py-3 border-b border-border/60 text-[11px] font-black text-muted-foreground uppercase tracking-wider bg-muted/30">
-                <input type="checkbox" checked={allSelected} onChange={toggleAll} className="rounded cursor-pointer" />
-                <span>Campaign Name & Category</span>
-                <span className="w-32 text-center">Fulfillment</span>
-                <span className="w-24 text-right">Budget</span>
-                <span className="w-24 text-center">Status</span>
-                <span className="w-20 text-right">Actions</span>
-              </div>
+          <>
+            {/* Mobile Cards List (<768px) */}
+            <div className="block md:hidden divide-y divide-border/60">
+              {filtered.map((campaign) => {
+                const status = CAMPAIGN_STATUS[campaign.status] || { label: campaign.status, bg: "bg-muted", color: "text-muted-foreground" }
+                const progress = campaign.quantity > 0
+                  ? Math.min(100, Math.round((campaign.quantity_completed / campaign.quantity) * 100))
+                  : 0
 
-              {/* Rows */}
-              <div className="divide-y divide-border/60">
-                {filtered.map((campaign) => {
-                  const status = CAMPAIGN_STATUS[campaign.status] || { label: campaign.status, bg: "bg-muted", color: "text-muted-foreground" }
-                  const progress = campaign.quantity > 0
-                    ? Math.min(100, Math.round((campaign.quantity_completed / campaign.quantity) * 100))
-                    : 0
-                  const isSelected = selectedIds.includes(campaign.id)
-
-                  return (
-                    <div
-                      key={campaign.id}
-                      className={cn(
-                        "grid grid-cols-[auto_1fr_auto_auto_auto_auto] items-center gap-4 px-6 py-4 hover:bg-muted/30 transition-colors group",
-                        isSelected && "bg-brand-surface/70",
-                      )}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => toggleSelect(campaign.id)}
-                        className="rounded cursor-pointer"
-                      />
-
-                      {/* Campaign info */}
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-2xl bg-brand-surface text-primary flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                          <PlatformIcon platform={campaign.platform} className="w-5 h-5" />
+                return (
+                  <NavLink
+                    key={campaign.id}
+                    to={`/campaigns/${campaign.id}`}
+                    className="block p-4 space-y-3 hover:bg-muted/30 active:bg-muted/50 transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-9 h-9 rounded-xl bg-brand-surface text-primary flex items-center justify-center shrink-0">
+                          <PlatformIcon platform={campaign.platform} className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-xs sm:text-sm font-extrabold text-foreground truncate">{campaign.title}</p>
-                          <p className="text-[11px] font-semibold text-muted-foreground mt-0.5">
-                            {campaign.category} · {timeAgo(campaign.created_at)}
+                          <h3 className="text-xs font-extrabold text-foreground truncate">{campaign.title}</h3>
+                          <p className="text-[10px] font-semibold text-muted-foreground capitalize mt-0.5">
+                            {campaign.platform} · {campaign.category}
                           </p>
                         </div>
                       </div>
-
-                      {/* Progress */}
-                      <div className="w-32">
-                        <div className="flex justify-between text-[10px] font-bold text-muted-foreground mb-1">
-                          <span>{progress}%</span>
-                          <span>{formatNumber(campaign.quantity_completed)}/{formatNumber(campaign.quantity)}</span>
-                        </div>
-                        <Progress value={progress} className="h-2 rounded-full" />
-                      </div>
-
-                      {/* Budget */}
-                      <div className="w-24 text-right">
-                        <p className="text-xs sm:text-sm font-black text-foreground">{formatCurrency(campaign.total_budget)}</p>
-                      </div>
-
-                      {/* Status */}
-                      <div className="w-24 flex justify-center">
-                        <Badge className={cn("text-[10px] font-extrabold px-2.5 py-0.5 border-0 rounded-md capitalize", status.bg, status.color)}>
-                          {status.label}
-                        </Badge>
-                      </div>
-
-                      {/* Actions */}
-                      <div className="w-20 flex items-center justify-end gap-1">
-                        {campaign.status === "running" && (
-                          <button className="p-1.5 rounded-xl text-muted-foreground hover:text-warning hover:bg-warning/10 transition-colors" title="Pause">
-                            <Pause className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                        {campaign.status === "paused" && (
-                          <button className="p-1.5 rounded-xl text-muted-foreground hover:text-success hover:bg-success/10 transition-colors" title="Resume">
-                            <Play className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                        <NavLink
-                          to={`/campaigns/${campaign.id}`}
-                          className="p-1.5 rounded-xl text-muted-foreground hover:text-primary hover:bg-brand-surface transition-colors"
-                          title="View Details"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </NavLink>
-                      </div>
+                      <Badge className={cn("text-[9px] font-black px-2 py-0.5 border-0 rounded-md capitalize shrink-0", status.bg, status.color)}>
+                        {status.label}
+                      </Badge>
                     </div>
-                  )
-                })}
-              </div>
 
-              {/* Pagination Footer */}
-              <div className="flex items-center justify-between px-6 py-4 border-t border-border/60 text-xs font-semibold text-muted-foreground bg-muted/20">
-                <span>Showing 1–{filtered.length} of {mockCampaigns.length} campaigns</span>
-                <div className="flex items-center gap-1.5">
-                  <button className="h-8 px-3 rounded-xl bg-muted text-xs font-bold disabled:opacity-50" disabled>Previous</button>
-                  <button className="h-8 px-3 rounded-xl bg-primary text-white text-xs font-bold">1</button>
-                  <button className="h-8 px-3 rounded-xl bg-muted text-xs font-bold disabled:opacity-50" disabled>Next</button>
+                    {/* Progress bar */}
+                    <div className="space-y-1 bg-muted/30 p-2.5 rounded-xl border border-border/40">
+                      <div className="flex justify-between text-[10px] font-bold">
+                        <span className="text-muted-foreground">Fulfillment</span>
+                        <span className="text-foreground">{formatNumber(campaign.quantity_completed)} / {formatNumber(campaign.quantity)} ({progress}%)</span>
+                      </div>
+                      <Progress value={progress} className="h-1.5 rounded-full" />
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs pt-1">
+                      <div>
+                        <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider block">Budget</span>
+                        <p className="font-black text-foreground">{formatCurrency(campaign.total_budget)}</p>
+                      </div>
+                      <span className="text-xs font-bold text-primary flex items-center gap-1 bg-brand-surface px-2.5 py-1 rounded-lg">
+                        Details <ExternalLink className="w-3 h-3" />
+                      </span>
+                    </div>
+                  </NavLink>
+                )
+              })}
+            </div>
+
+            {/* Desktop View (>=768px): Grid or Table */}
+            <div className="hidden md:block">
+              {viewMode === "grid" ? (
+                /* Bento Grid Cards View */
+                <div className="p-6 grid grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filtered.map((campaign) => {
+                    const status = CAMPAIGN_STATUS[campaign.status] || { label: campaign.status, bg: "bg-muted", color: "text-muted-foreground" }
+                    const progress = campaign.quantity > 0
+                      ? Math.min(100, Math.round((campaign.quantity_completed / campaign.quantity) * 100))
+                      : 0
+
+                    return (
+                      <div
+                        key={campaign.id}
+                        className="bg-card rounded-2xl border border-border/80 p-5 shadow-xs hover:border-primary/50 hover:shadow-md transition-all duration-200 flex flex-col justify-between space-y-4 group"
+                      >
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-10 h-10 rounded-2xl bg-brand-surface text-primary flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                                <PlatformIcon platform={campaign.platform} className="w-5 h-5" />
+                              </div>
+                              <div>
+                                <Badge className={cn("text-[10px] font-black px-2 py-0.5 border-0 rounded-md capitalize", status.bg, status.color)}>
+                                  {status.label}
+                                </Badge>
+                                <p className="text-[11px] text-muted-foreground capitalize mt-0.5">{campaign.platform}</p>
+                              </div>
+                            </div>
+                            <span className="text-[11px] font-semibold text-muted-foreground">{timeAgo(campaign.created_at)}</span>
+                          </div>
+
+                          <div>
+                            <h3 className="text-sm font-extrabold text-foreground group-hover:text-primary transition-colors leading-snug">
+                              {campaign.title}
+                            </h3>
+                            <p className="text-xs text-muted-foreground mt-0.5">{campaign.category}</p>
+                          </div>
+
+                          <div className="space-y-1.5 pt-1">
+                            <div className="flex items-center justify-between text-xs font-bold">
+                              <span className="text-muted-foreground">Fulfillment</span>
+                              <span className="text-foreground">{formatNumber(campaign.quantity_completed)} / {formatNumber(campaign.quantity)} ({progress}%)</span>
+                            </div>
+                            <Progress value={progress} className="h-2 rounded-full" />
+                          </div>
+                        </div>
+
+                        <div className="pt-3 border-t border-border/60 flex items-center justify-between gap-2">
+                          <div>
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">Budget</span>
+                            <span className="text-sm font-black text-foreground">{formatCurrency(campaign.total_budget)}</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <NavLink
+                              to={`/campaigns/${campaign.id}`}
+                              className="h-8 px-3 rounded-xl bg-brand-surface text-primary font-bold text-xs flex items-center gap-1 hover:bg-primary hover:text-white transition-all"
+                            >
+                              <span>Details</span>
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </NavLink>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
+              ) : (
+                /* Table View */
+                <div className="overflow-x-auto">
+                  <div className="min-w-[750px]">
+                    {/* Table Header */}
+                    <div className="grid grid-cols-[auto_1fr_auto_auto_auto_auto] items-center gap-4 px-6 py-3 border-b border-border/60 text-[11px] font-black text-muted-foreground uppercase tracking-wider bg-muted/30">
+                      <input type="checkbox" checked={allSelected} onChange={toggleAll} className="rounded cursor-pointer" />
+                      <span>Campaign Name & Category</span>
+                      <span className="w-32 text-center">Fulfillment</span>
+                      <span className="w-24 text-right">Budget</span>
+                      <span className="w-24 text-center">Status</span>
+                      <span className="w-20 text-right">Actions</span>
+                    </div>
+
+                    {/* Rows */}
+                    <div className="divide-y divide-border/60">
+                      {filtered.map((campaign) => {
+                        const status = CAMPAIGN_STATUS[campaign.status] || { label: campaign.status, bg: "bg-muted", color: "text-muted-foreground" }
+                        const progress = campaign.quantity > 0
+                          ? Math.min(100, Math.round((campaign.quantity_completed / campaign.quantity) * 100))
+                          : 0
+                        const isSelected = selectedIds.includes(campaign.id)
+
+                        return (
+                          <div
+                            key={campaign.id}
+                            className={cn(
+                              "grid grid-cols-[auto_1fr_auto_auto_auto_auto] items-center gap-4 px-6 py-4 hover:bg-muted/30 transition-colors group",
+                              isSelected && "bg-brand-surface/70",
+                            )}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleSelect(campaign.id)}
+                              className="rounded cursor-pointer"
+                            />
+
+                            {/* Campaign info */}
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-10 h-10 rounded-2xl bg-brand-surface text-primary flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                                <PlatformIcon platform={campaign.platform} className="w-5 h-5" />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs sm:text-sm font-extrabold text-foreground truncate">{campaign.title}</p>
+                                <p className="text-[11px] font-semibold text-muted-foreground mt-0.5">
+                                  {campaign.category} · {timeAgo(campaign.created_at)}
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Progress */}
+                            <div className="w-32">
+                              <div className="flex justify-between text-[10px] font-bold text-muted-foreground mb-1">
+                                <span>{progress}%</span>
+                                <span>{formatNumber(campaign.quantity_completed)}/{formatNumber(campaign.quantity)}</span>
+                              </div>
+                              <Progress value={progress} className="h-2 rounded-full" />
+                            </div>
+
+                            {/* Budget */}
+                            <div className="w-24 text-right">
+                              <p className="text-xs sm:text-sm font-black text-foreground">{formatCurrency(campaign.total_budget)}</p>
+                            </div>
+
+                            {/* Status */}
+                            <div className="w-24 flex justify-center">
+                              <Badge className={cn("text-[10px] font-extrabold px-2.5 py-0.5 border-0 rounded-md capitalize", status.bg, status.color)}>
+                                {status.label}
+                              </Badge>
+                            </div>
+
+                            {/* Actions */}
+                            <div className="w-20 flex items-center justify-end gap-1">
+                              {campaign.status === "running" && (
+                                <button className="p-1.5 rounded-xl text-muted-foreground hover:text-warning hover:bg-warning/10 transition-colors" title="Pause">
+                                  <Pause className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                              {campaign.status === "paused" && (
+                                <button className="p-1.5 rounded-xl text-muted-foreground hover:text-success hover:bg-success/10 transition-colors" title="Resume">
+                                  <Play className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                              <NavLink
+                                to={`/campaigns/${campaign.id}`}
+                                className="p-1.5 rounded-xl text-muted-foreground hover:text-primary hover:bg-brand-surface transition-colors"
+                                title="View Details"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </NavLink>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Pagination Footer */}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-4 border-t border-border/60 text-xs font-semibold text-muted-foreground bg-muted/20">
+              <span>Showing 1–{filtered.length} of {mockCampaigns.length} campaigns</span>
+              <div className="flex items-center gap-1.5">
+                <button className="h-8 px-3 rounded-xl bg-muted text-xs font-bold disabled:opacity-50" disabled>Previous</button>
+                <button className="h-8 px-3 rounded-xl bg-primary text-white text-xs font-bold">1</button>
+                <button className="h-8 px-3 rounded-xl bg-muted text-xs font-bold disabled:opacity-50" disabled>Next</button>
               </div>
             </div>
-          </div>
+          </>
         )}
       </motion.div>
     </motion.div>

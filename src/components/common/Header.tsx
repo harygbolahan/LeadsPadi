@@ -21,14 +21,13 @@ const PAGE_TITLES: Record<string, string> = {
   "/transactions": "Transaction History",
   "/analytics": "Analytics & Reports",
   "/affiliate": "Affiliate Program",
-  "/invoices": "Tax Invoices",
   "/notifications": "Notifications",
   "/support": "Support & Help Desk",
   "/settings": "Account Settings",
 }
 
 export function Header() {
-  const { theme, setTheme, toggleSidebar } = useUIStore()
+  const { theme, setTheme, toggleSidebar, setMobileMenuOpen } = useUIStore()
   const { user, logout } = useAuthStore()
   const location = useLocation()
   const navigate = useNavigate()
@@ -48,13 +47,24 @@ export function Header() {
   return (
     <>
       <header className="h-[64px] bg-card/80 backdrop-blur-md border-b border-border/80 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30 shadow-xs">
-        {/* Left: Mobile Menu Toggle & Search Bar */}
+        {/* Left: Mobile Menu Toggle & Title */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          {/* Mobile Menu Button (<768px) */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted md:hidden transition-colors shrink-0 cursor-pointer"
+            aria-label="Open mobile menu"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+
+          {/* Desktop Sidebar Toggle (>=768px) */}
           <button
             type="button"
             onClick={toggleSidebar}
-            className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted md:hidden transition-colors shrink-0 cursor-pointer"
-            aria-label="Toggle navigation menu"
+            className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted hidden md:flex transition-colors shrink-0 cursor-pointer"
+            aria-label="Toggle sidebar"
           >
             <Menu className="w-5 h-5" />
           </button>

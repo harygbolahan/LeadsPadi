@@ -16,7 +16,6 @@ const NAV_ITEMS = [
   { label: "Transactions", path: "/transactions", icon: ArrowLeftRight, exact: false },
   { label: "Analytics", path: "/analytics", icon: BarChart3, exact: false },
   { label: "Affiliate & Earn", path: "/affiliate", icon: Share2, exact: false },
-  { label: "Invoices", path: "/invoices", icon: Receipt, exact: false },
   { label: "Notifications", path: "/notifications", icon: Bell, exact: false, badge: 2 },
   { label: "Support Center", path: "/support", icon: MessageCircle, exact: false },
   { label: "User Settings", path: "/settings", icon: Settings, exact: false },
@@ -28,7 +27,7 @@ export function Sidebar() {
 
   const isActive = (path: string, exact = false) => {
     if (exact) return location.pathname === path
-    if (path === "/") return location.pathname === "/"
+    if (path === "/dashboard") return location.pathname === "/dashboard" || location.pathname === "/"
     return location.pathname.startsWith(path)
   }
 

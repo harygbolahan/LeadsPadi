@@ -76,7 +76,7 @@ export function SupportPage() {
           <div className="space-y-1">
             <h3 className="font-extrabold text-foreground text-base sm:text-lg">Check Knowledge Base & FAQs</h3>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Explore tutorials on campaign targeting rules, worker verification SLAs, and wallet funding.
+              Explore tutorials on campaign targeting rules, SLA verification, and wallet funding.
             </p>
           </div>
         </div>

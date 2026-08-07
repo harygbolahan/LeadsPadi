@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { NavLink } from "react-router-dom"
-import { ArrowUpRight, ArrowDownLeft, RotateCcw, ExternalLink, Receipt, Lock, Unlock } from "lucide-react"
+import { ArrowUpRight, ArrowDownLeft, RotateCcw, ExternalLink, Receipt } from "lucide-react"
 import { mockTransactions } from "@/lib/mockData"
 import { formatCurrency, timeAgo } from "@/lib/utils"
 import { cn } from "@/lib/utils"
@@ -10,17 +10,14 @@ const TX_CONFIG: Record<TransactionType, { icon: typeof ArrowUpRight; color: str
   deposit: { icon: ArrowUpRight, color: "text-success bg-success/10 border-success/20", label: "Deposit" },
   debit: { icon: ArrowDownLeft, color: "text-destructive bg-destructive/10 border-destructive/20", label: "Debit" },
   refund: { icon: RotateCcw, color: "text-info bg-info/10 border-info/20", label: "Refund" },
-  escrow_lock: { icon: Lock, color: "text-warning bg-warning/10 border-warning/20", label: "Escrow Lock" },
-  escrow_release: { icon: Unlock, color: "text-success bg-success/10 border-success/20", label: "Escrow Release" },
 }
 
 export function RecentTransactions() {
-  const [filter, setFilter] = useState<"all" | "deposit" | "debit" | "escrow">("all")
+  const [filter, setFilter] = useState<"all" | "deposit" | "debit">("all")
 
   const filteredTransactions = mockTransactions.filter((tx) => {
     if (filter === "deposit") return tx.type === "deposit" || tx.type === "refund"
     if (filter === "debit") return tx.type === "debit"
-    if (filter === "escrow") return tx.type === "escrow_lock" || tx.type === "escrow_release"
     return true
   }).slice(0, 5)
 
@@ -33,7 +30,7 @@ export function RecentTransactions() {
             <span>Recent Transactions</span>
             <Receipt className="w-4 h-4 text-primary" />
           </h3>
-          <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">Wallet deposits, debits, and escrow settlements</p>
+          <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">Wallet deposits, debits, and refunds</p>
         </div>
 
         <div className="flex items-center justify-between sm:justify-start gap-2">
@@ -61,13 +58,13 @@ export function RecentTransactions() {
             </button>
             <button
               type="button"
-              onClick={() => setFilter("escrow")}
+              onClick={() => setFilter("debit")}
               className={cn(
                 "px-2.5 py-1 font-bold rounded-lg transition-all",
-                filter === "escrow" ? "bg-primary text-white shadow-xs" : "text-muted-foreground hover:text-foreground",
+                filter === "debit" ? "bg-primary text-white shadow-xs" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              Escrow
+              Debits
             </button>
           </div>
 
@@ -90,7 +87,7 @@ export function RecentTransactions() {
           filteredTransactions.map((tx) => {
             const config = TX_CONFIG[tx.type] || TX_CONFIG.debit
             const Icon = config.icon
-            const isPositive = tx.type === "deposit" || tx.type === "refund" || tx.type === "escrow_release"
+            const isPositive = tx.type === "deposit" || tx.type === "refund"
 
             return (
               <div

@@ -48,14 +48,13 @@ export const CATEGORIES: Record<string, string[]> = {
 
 // ─── Nav Items ─────────────────────────────────────────────────────────────────
 export const NAV_ITEMS = [
-  { id: "dashboard", label: "Dashboard", path: "/", icon: "LayoutDashboard", exact: true },
+  { id: "dashboard", label: "Dashboard", path: "/dashboard", icon: "LayoutDashboard", exact: false },
   { id: "create", label: "Create Campaign", path: "/campaigns/new", icon: "Plus", accent: true },
   { id: "campaigns", label: "Campaign History", path: "/campaigns", icon: "Megaphone" },
   { id: "wallet", label: "Wallet", path: "/wallet", icon: "Wallet" },
   { id: "transactions", label: "Transactions", path: "/transactions", icon: "ArrowLeftRight" },
   { id: "analytics", label: "Analytics", path: "/analytics", icon: "BarChart3" },
   { id: "affiliate", label: "Affiliate & Earn", path: "/affiliate", icon: "Share2" },
-  { id: "invoices", label: "Invoices", path: "/invoices", icon: "Receipt" },
   { id: "notifications", label: "Notifications", path: "/notifications", icon: "Bell" },
   { id: "support", label: "Support Center", path: "/support", icon: "MessageCircle" },
   { id: "settings", label: "User Settings", path: "/settings", icon: "Settings" },
@@ -64,14 +63,11 @@ export const NAV_ITEMS = [
 // ─── Quantity Presets ──────────────────────────────────────────────────────────
 export const QUANTITY_PRESETS = [100, 500, 1000, 5000, 10000]
 
-// ─── Platform Fee ──────────────────────────────────────────────────────────────
-export const PLATFORM_FEE_PERCENT = 10
-
 // ─── How to Order Steps ───────────────────────────────────────────────────────
 export const ORDER_GUIDE_STEPS = [
   { num: "01", title: "Select a platform and category", desc: "Choose from Instagram, TikTok, YouTube, X, or Custom Services." },
   { num: "02", title: "Choose a service that fits your needs", desc: "Select standard, high quality, or targeted speed tiers." },
   { num: "03", title: "Paste the link to your profile or post", desc: "Ensure your profile is public before placing an order." },
   { num: "04", title: "Set the quantity you want", desc: "Use quantity presets or enter any custom count." },
-  { num: "05", title: "Hit 'Execute Order' and you're done!", desc: "Funds lock securely in escrow until fulfillment." },
+  { num: "05", title: "Hit 'Execute Order' and you're done!", desc: "Orders start processing immediately after payment." },
 ]

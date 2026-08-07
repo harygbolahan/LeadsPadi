@@ -12,7 +12,7 @@ export function ActivityTimeline() {
   const [filter, setFilter] = useState<"all" | "wallet" | "campaign">("all")
 
   const filteredActivity = mockActivity.filter((item) => {
-    if (filter === "wallet") return item.icon === "Wallet" || item.message.toLowerCase().includes("fund") || item.message.toLowerCase().includes("escrow")
+    if (filter === "wallet") return item.icon === "Wallet" || item.message.toLowerCase().includes("fund")
     if (filter === "campaign") return item.icon === "Zap" || item.icon === "CheckCircle" || item.icon === "Plus"
     return true
   })

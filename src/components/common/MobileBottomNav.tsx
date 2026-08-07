@@ -16,10 +16,10 @@ export function MobileBottomNav() {
     <div className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-card/95 backdrop-blur-md border-t border-border px-3 py-1.5 flex items-center justify-around shadow-lg">
       {/* Dashboard */}
       <NavLink
-        to="/"
+        to="/dashboard"
         className={cn(
           "flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition-all",
-          isActive("/", true) ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground",
+          isActive("/dashboard", true) ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground",
         )}
       >
         <LayoutDashboard className="w-5 h-5" />

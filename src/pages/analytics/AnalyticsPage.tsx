@@ -98,7 +98,7 @@ export function AnalyticsPage() {
             <TrendingUp className="w-4 h-4 text-success" />
           </div>
           <p className="text-2xl font-black text-foreground tracking-tight">94.8%</p>
-          <p className="text-[11px] font-bold text-success">High worker availability</p>
+          <p className="text-[11px] font-bold text-success">High execution availability</p>
         </div>
 
         <div className="bg-card rounded-3xl border border-border/80 p-5 shadow-sm space-y-1">
@@ -116,7 +116,7 @@ export function AnalyticsPage() {
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-base font-black text-foreground tracking-tight">Engagement Velocity</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">Daily verified worker actions across campaigns</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Daily verified engagements across campaigns</p>
           </div>
         </div>
 

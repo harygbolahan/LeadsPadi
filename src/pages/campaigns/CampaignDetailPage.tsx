@@ -14,13 +14,13 @@ import { cn } from "@/lib/utils"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
 
-// Mock worker submissions log for campaign details
-const MOCK_WORKER_SUBMISSIONS = [
-  { id: "sub-01", worker: "Worker #8492", country: "NG", action: "Follow & Like Verified", time: "5 mins ago", payout: "₦15.00" },
-  { id: "sub-02", worker: "Worker #3910", country: "US", action: "Retweet Verified", time: "12 mins ago", payout: "₦15.00" },
-  { id: "sub-03", worker: "Worker #1204", country: "GB", action: "Comment Submitted", time: "25 mins ago", payout: "₦15.00" },
-  { id: "sub-04", worker: "Worker #7712", country: "NG", action: "Follow Verified", time: "42 mins ago", payout: "₦15.00" },
-  { id: "sub-05", worker: "Worker #5591", country: "CA", action: "Engagement Verified", time: "1 hour ago", payout: "₦15.00" },
+// Mock engagement submissions log for campaign details
+const MOCK_ENGAGEMENT_SUBMISSIONS = [
+  { id: "sub-01", account: "Account #8492", country: "NG", action: "Follow & Like Verified", time: "5 mins ago", status: "Verified" },
+  { id: "sub-02", account: "Account #3910", country: "US", action: "Retweet Verified", time: "12 mins ago", status: "Verified" },
+  { id: "sub-03", account: "Account #1204", country: "GB", action: "Comment Submitted", time: "25 mins ago", status: "Verified" },
+  { id: "sub-04", account: "Account #7712", country: "NG", action: "Follow Verified", time: "42 mins ago", status: "Verified" },
+  { id: "sub-05", account: "Account #5591", country: "CA", action: "Engagement Verified", time: "1 hour ago", status: "Verified" },
 ]
 
 export function CampaignDetailPage() {
@@ -44,6 +44,8 @@ export function CampaignDetailPage() {
   const progress = campaign.quantity > 0
     ? Math.min(100, Math.round((campaign.quantity_completed / campaign.quantity) * 100))
     : 0
+
+  const unitRate = campaign.unit_price || 15.00
 
   const handleCopyUrl = () => {
     navigator.clipboard.writeText(campaign.target_url)
@@ -180,28 +182,28 @@ export function CampaignDetailPage() {
             <span className="text-xs font-black text-foreground">{progress}%</span>
           </div>
           <p className="text-2xl font-black text-foreground tracking-tight">{formatNumber(campaign.quantity_completed)}</p>
-          <p className="text-xs font-semibold text-muted-foreground">Target: {formatNumber(campaign.quantity)} actions</p>
+          <p className="text-xs font-semibold text-muted-foreground">Target: {formatNumber(campaign.quantity)} engagements</p>
           <Progress value={progress} className="h-2 rounded-full mt-2" />
         </div>
 
         {/* Total Budget */}
         <div className="bg-card rounded-3xl border border-border/80 p-5 shadow-sm space-y-2">
           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-            <DollarSign className="w-3.5 h-3.5 text-primary" /> Campaign Budget
+            <DollarSign className="w-3.5 h-3.5 text-primary" /> Total Price
           </span>
           <p className="text-2xl font-black text-foreground tracking-tight">{formatCurrency(campaign.total_budget)}</p>
-          <p className="text-xs font-semibold text-muted-foreground">Platform Fee: {formatCurrency(campaign.platform_fee)} (10%)</p>
-          <p className="text-[11px] font-semibold text-primary">Worker Pool: {formatCurrency(campaign.total_budget - campaign.platform_fee)}</p>
+          <p className="text-xs font-semibold text-muted-foreground">Direct Order Price</p>
+          <p className="text-[11px] font-semibold text-primary">All-Inclusive Total</p>
         </div>
 
-        {/* Escrow Locked */}
+        {/* Unit Rate */}
         <div className="bg-card rounded-3xl border border-border/80 p-5 shadow-sm space-y-2">
           <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-warning" /> Escrow Locked
+            <ShieldCheck className="w-3.5 h-3.5 text-warning" /> Unit Rate
           </span>
-          <p className="text-2xl font-black text-foreground tracking-tight">{formatCurrency(campaign.escrow_locked)}</p>
-          <p className="text-xs font-semibold text-muted-foreground">Worker Reward: {formatCurrency(campaign.reward_per_worker)} / action</p>
-          <p className="text-[11px] font-semibold text-success">Fulfillment Guaranteed</p>
+          <p className="text-2xl font-black text-foreground tracking-tight">{formatCurrency(unitRate)}</p>
+          <p className="text-xs font-semibold text-muted-foreground">Per verified engagement</p>
+          <p className="text-[11px] font-semibold text-success">Guaranteed Delivery</p>
         </div>
 
         {/* Target Region */}
@@ -220,21 +222,21 @@ export function CampaignDetailPage() {
                 </span>
               ))
             ) : (
-              <span className="text-xs font-semibold text-muted-foreground">Global Worker Pool</span>
+              <span className="text-xs font-semibold text-muted-foreground">Global Direct Delivery</span>
             )}
           </div>
         </div>
       </motion.div>
 
-      {/* Real-time Worker Fulfillment Feed */}
+      {/* Real-time Engagement Activity Feed */}
       <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 shadow-sm p-6 space-y-5">
         <div className="flex items-center justify-between pb-3 border-b border-border/60">
           <div>
             <h3 className="text-base font-black text-foreground tracking-tight flex items-center gap-2">
-              <span>Live Worker Fulfillment Log</span>
+              <span>Live Engagement Delivery Activity</span>
               <Activity className="w-4 h-4 text-primary animate-pulse" />
             </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">Verified actions executed by real workers</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Verified engagement delivery logs</p>
           </div>
           <span className="px-2.5 py-1 rounded-full bg-success/10 text-success text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3" /> Auto Verified
@@ -242,19 +244,19 @@ export function CampaignDetailPage() {
         </div>
 
         <div className="divide-y divide-border/60">
-          {MOCK_WORKER_SUBMISSIONS.map((sub) => (
+          {MOCK_ENGAGEMENT_SUBMISSIONS.map((sub) => (
             <div key={sub.id} className="flex items-center justify-between gap-4 py-3.5 hover:bg-muted/30 transition-colors rounded-xl px-2">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-xl bg-brand-surface text-primary font-bold text-xs flex items-center justify-center flex-shrink-0">
                   {sub.country}
                 </div>
                 <div>
-                  <p className="text-xs font-extrabold text-foreground">{sub.worker}</p>
+                  <p className="text-xs font-extrabold text-foreground">{sub.account}</p>
                   <p className="text-[11px] font-semibold text-muted-foreground mt-0.5">{sub.action}</p>
                 </div>
               </div>
               <div className="text-right flex-shrink-0">
-                <span className="text-xs font-extrabold text-success">{sub.payout}</span>
+                <span className="text-xs font-extrabold text-success">{sub.status}</span>
                 <span className="text-[10px] font-semibold text-muted-foreground block mt-0.5">{sub.time}</span>
               </div>
             </div>

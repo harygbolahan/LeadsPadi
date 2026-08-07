@@ -23,10 +23,8 @@ export interface Campaign {
   instructions?: string
   quantity: number
   quantity_completed: number
-  reward_per_worker: number
+  unit_price: number
   total_budget: number
-  platform_fee: number
-  escrow_locked: number
   status: CampaignStatus
   target_countries?: string[]
   start_date?: string
@@ -46,7 +44,7 @@ export interface CampaignBuilderPayload {
   target_url?: string
   instructions?: string
   quantity?: number
-  reward_per_worker?: number
+  unit_price?: number
   target_countries?: string[]
   start_date?: string
   end_date?: string
@@ -60,12 +58,11 @@ export interface Wallet {
   id: number
   user_id: number
   available_balance: number
-  escrow_balance: number
   total_spent: number
   currency: string
 }
 
-export type TransactionType = "deposit" | "debit" | "refund" | "escrow_lock" | "escrow_release"
+export type TransactionType = "deposit" | "debit" | "refund"
 
 export interface Transaction {
   id: number

@@ -11,7 +11,6 @@ import { CampaignBuilderPage } from "@/pages/campaigns/CampaignBuilderPage"
 import { WalletPage } from "@/pages/wallet/WalletPage"
 import { TransactionsPage } from "@/pages/transactions/TransactionsPage"
 import { AnalyticsPage } from "@/pages/analytics/AnalyticsPage"
-import { InvoicesPage } from "@/pages/invoices/InvoicesPage"
 import { NotificationsPage } from "@/pages/notifications/NotificationsPage"
 import { SupportPage } from "@/pages/support/SupportPage"
 import { SettingsPage } from "@/pages/settings/SettingsPage"
@@ -59,7 +58,6 @@ export function App() {
               <Route path="/transactions" element={<TransactionsPage />} />
               <Route path="/analytics" element={<AnalyticsPage />} />
               <Route path="/affiliate" element={<AffiliatePage />} />
-              <Route path="/invoices" element={<InvoicesPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/support" element={<SupportPage />} />
               <Route path="/settings" element={<SettingsPage />} />

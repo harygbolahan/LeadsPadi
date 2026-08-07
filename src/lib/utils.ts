@@ -67,3 +67,19 @@ export function getPlatformColor(platform: string): string {
   }
   return colors[platform.toLowerCase()] ?? "#6D28D9"
 }
+
+export function detectPlatformFromUrl(url: string): string | null {
+  if (!url) return null
+  const lower = url.toLowerCase()
+  if (lower.includes("twitter.com") || lower.includes("x.com")) return "twitter"
+  if (lower.includes("instagram.com") || lower.includes("instagr.am")) return "instagram"
+  if (lower.includes("tiktok.com")) return "tiktok"
+  if (lower.includes("youtube.com") || lower.includes("youtu.be")) return "youtube"
+  if (lower.includes("facebook.com") || lower.includes("fb.watch") || lower.includes("fb.com")) return "facebook"
+  if (lower.includes("telegram.org") || lower.includes("t.me")) return "telegram"
+  if (lower.includes("linkedin.com")) return "linkedin"
+  if (lower.includes("spotify.com")) return "spotify"
+  if (lower.includes("threads.net")) return "threads"
+  return null
+}
+

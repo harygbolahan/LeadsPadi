@@ -528,7 +528,7 @@ export function CampaignDetailPage() {
                 <YAxis tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} allowDecimals={false} />
                 <Tooltip
                   contentStyle={{ borderRadius: 16, fontSize: 11, border: "1px solid var(--border)" }}
-                  formatter={(value: number) => [formatNumber(value), campaign.campaign_type.unit_label]}
+                  formatter={(value) => [formatNumber(Number(value) || 0), campaign.campaign_type.unit_label]}
                 />
                 <Area type="monotone" dataKey="units" stroke="#8B5CF6" strokeWidth={2.5} fill="url(#unitsGrad)" />
               </AreaChart>

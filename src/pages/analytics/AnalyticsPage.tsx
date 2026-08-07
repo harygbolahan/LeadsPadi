@@ -116,7 +116,7 @@ export function AnalyticsPage() {
 
   const { data: stats, isLoading: statsLoading } = useOrganizationStats(organizationId, from, to)
   const { data: campaignsPage, isLoading: campaignsLoading } = useCampaigns({ per_page: 100 })
-  const campaigns = useMemo(() => campaignsPage?.data ?? [], [campaignsPage])
+  const campaigns = useMemo(() => campaignsPage ?? [], [campaignsPage])
 
   const chartData: ChartPoint[] = useMemo(() => {
     if (!stats) return []

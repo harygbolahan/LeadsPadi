@@ -43,8 +43,11 @@ export interface ApiListEnvelope<T> {
   }
   meta?: {
     current_page?: number
+    last_page?: number
     per_page?: number
     total?: number
+    from?: number
+    to?: number
     [key: string]: unknown
   }
 }
@@ -122,6 +125,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
 type GetOptions = Omit<RequestOptions, "method" | "body" | "formData">
 type MutateOptions = Omit<RequestOptions, "method" | "body">
+type DeleteOptions = Omit<RequestOptions, "method">
 
 export const apiClient = {
   get: <T>(path: string, options?: GetOptions) => request<T>(path, { ...options, method: "GET" }),
@@ -131,7 +135,7 @@ export const apiClient = {
     request<T>(path, { ...options, method: "PATCH", body }),
   put: <T>(path: string, body?: unknown, options?: MutateOptions) =>
     request<T>(path, { ...options, method: "PUT", body }),
-  delete: <T>(path: string, options?: MutateOptions) => request<T>(path, { ...options, method: "DELETE" }),
+  delete: <T>(path: string, options?: DeleteOptions) => request<T>(path, { ...options, method: "DELETE" }),
   upload: <T>(path: string, formData: FormData, options?: MutateOptions) =>
     request<T>(path, { ...options, method: "POST", formData }),
   getBlob: async (path: string, options?: GetOptions): Promise<{ blob: Blob; filename: string | null }> => {

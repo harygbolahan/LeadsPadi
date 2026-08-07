@@ -160,7 +160,7 @@ export function SupportPage() {
               })}
             </div>
 
-            {meta && meta.last_page !== undefined && meta.last_page > 1 && (
+            {meta && typeof meta.last_page === "number" && meta.last_page > 1 && (
               <div className="flex items-center justify-between px-6 py-4 border-t border-border/60">
                 <button
                   type="button"
@@ -176,7 +176,7 @@ export function SupportPage() {
                 <button
                   type="button"
                   onClick={() => setPage((p) => p + 1)}
-                  disabled={!!meta.last_page && page >= meta.last_page}
+                  disabled={typeof meta.last_page === "number" && page >= meta.last_page}
                   className="flex items-center gap-1 h-9 px-3 rounded-xl border border-border text-xs font-bold text-foreground hover:bg-muted disabled:opacity-40 transition-colors"
                 >
                   Next <ChevronRight className="w-3.5 h-3.5" />

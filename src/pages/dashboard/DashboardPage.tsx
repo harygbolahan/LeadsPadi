@@ -3,6 +3,7 @@ import { QuickCampaignCard } from "@/components/dashboard/QuickCampaignCard"
 import { OrderGuideCard } from "@/components/dashboard/OrderGuideCard"
 import { CampaignPerformanceChart } from "@/components/dashboard/CampaignPerformanceChart"
 import { RecentCampaignsTable } from "@/components/dashboard/RecentCampaignsTable"
+import { RecentTransactions } from "@/components/dashboard/RecentTransactions"
 import { WalletSummaryCard } from "@/components/dashboard/WalletSummaryCard"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
 
@@ -33,9 +34,10 @@ export function DashboardPage() {
         </div>
       </motion.div>
 
-      {/* ── RECENT CAMPAIGNS BENTO ROW ───────────────────────────────────────── */}
-      <motion.div variants={staggerItem}>
+      {/* ── RECENT CAMPAIGNS & TRANSACTIONS ROW ──────────────────────────────── */}
+      <motion.div variants={staggerItem} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <RecentCampaignsTable />
+        <RecentTransactions />
       </motion.div>
     </motion.div>
   )

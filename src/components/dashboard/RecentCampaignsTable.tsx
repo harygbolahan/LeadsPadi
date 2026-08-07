@@ -1,22 +1,33 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { NavLink } from "react-router-dom"
 import { ExternalLink } from "lucide-react"
-import { mockCampaigns } from "@/lib/mockData"
-import { formatCurrency, formatNumber } from "@/lib/utils"
-import { CAMPAIGN_STATUS } from "@/lib/constants"
-import { cn } from "@/lib/utils"
+import { useAuthStore } from "@/stores/authStore"
+import { useOrganization } from "@/hooks/api/useOrganization"
+import { useCampaigns } from "@/hooks/api/useCampaigns"
+import { centsToAmount, formatCurrency, formatNumber, cn } from "@/lib/utils"
+import { CAMPAIGN_STATUS_META, type Campaign } from "@/types/campaign"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
+import { Skeleton } from "@/components/ui/skeleton"
+
+const RUNNING_STATUSES = new Set(["active", "approved", "syncing"])
 
 export function RecentCampaignsTable() {
   const [filter, setFilter] = useState<"all" | "running" | "completed">("all")
+  const organizationId = useAuthStore((state) => state.user?.current_organization_id)
+  const { data: organization } = useOrganization(organizationId)
+  const { data: campaigns, isLoading } = useCampaigns({ per_page: 20 })
 
-  const filteredCampaigns = mockCampaigns.filter((c) => {
-    if (filter === "running") return c.status === "running" || c.status === "approved"
-    if (filter === "completed") return c.status === "completed"
-    return true
-  }).slice(0, 5)
+  const filteredCampaigns = useMemo(() => {
+    const list = campaigns ?? []
+    const filtered = list.filter((c: Campaign) => {
+      if (filter === "running") return RUNNING_STATUSES.has(c.status)
+      if (filter === "completed") return c.status === "completed"
+      return true
+    })
+    return filtered.slice(0, 5)
+  }, [campaigns, filter])
 
   return (
     <div className="bg-card rounded-2xl sm:rounded-3xl border border-border/80 shadow-sm overflow-hidden flex flex-col justify-between h-full space-y-0">
@@ -76,15 +87,22 @@ export function RecentCampaignsTable() {
 
       {/* Campaigns List */}
       <div className="divide-y divide-border/60">
-        {filteredCampaigns.length === 0 ? (
+        {isLoading ? (
+          <div className="p-4 sm:p-6 space-y-3">
+            <Skeleton className="h-14 w-full rounded-xl" />
+            <Skeleton className="h-14 w-full rounded-xl" />
+            <Skeleton className="h-14 w-full rounded-xl" />
+          </div>
+        ) : filteredCampaigns.length === 0 ? (
           <div className="p-6 text-center text-xs text-muted-foreground">
-            No campaigns matching "{filter}" status.
+            {filter === "all" ? "No campaigns yet — create your first one to see it here." : `No campaigns matching "${filter}" status.`}
           </div>
         ) : (
           filteredCampaigns.map((campaign) => {
-            const status = CAMPAIGN_STATUS[campaign.status] || { label: campaign.status, bg: "bg-muted", color: "text-muted-foreground" }
-            const progress = campaign.quantity > 0
-              ? Math.min(100, Math.round((campaign.quantity_completed / campaign.quantity) * 100))
+            const status = CAMPAIGN_STATUS_META[campaign.status]
+            const target = campaign.target_units ?? 0
+            const progress = target > 0
+              ? Math.min(100, Math.round((campaign.completed_units / target) * 100))
               : 0
 
             return (
@@ -94,13 +112,13 @@ export function RecentCampaignsTable() {
               >
                 {/* Platform icon */}
                 <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-brand-surface text-primary flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                  <PlatformIcon platform={campaign.platform} className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <PlatformIcon platform={campaign.campaign_type.platform} className="w-4 h-4 sm:w-5 sm:h-5" />
                 </div>
 
                 {/* Campaign Info & Progress Bar */}
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs sm:text-sm font-extrabold text-foreground truncate">{campaign.title}</p>
+                    <p className="text-xs sm:text-sm font-extrabold text-foreground truncate">{campaign.name}</p>
                     <Badge className={cn("text-[9px] sm:text-[10px] font-extrabold px-1.5 sm:px-2 py-0.5 border-0 rounded-md flex-shrink-0", status.bg, status.color)}>
                       {status.label}
                     </Badge>
@@ -109,15 +127,17 @@ export function RecentCampaignsTable() {
                   <div className="flex items-center gap-2 sm:gap-3">
                     <Progress value={progress} className="flex-1 h-1.5 sm:h-2 rounded-full" />
                     <span className="text-[10px] sm:text-[11px] font-bold text-muted-foreground whitespace-nowrap">
-                      {formatNumber(campaign.quantity_completed)}/{formatNumber(campaign.quantity)} ({progress}%)
+                      {formatNumber(campaign.completed_units)}/{formatNumber(target)} ({progress}%)
                     </span>
                   </div>
                 </div>
 
                 {/* Budget (Desktop & Tablet) */}
                 <div className="text-right flex-shrink-0 hidden md:block">
-                  <p className="text-xs sm:text-sm font-black text-foreground">{formatCurrency(campaign.total_budget)}</p>
-                  <p className="text-[9px] sm:text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{campaign.platform}</p>
+                  <p className="text-xs sm:text-sm font-black text-foreground">
+                    {formatCurrency(centsToAmount(campaign.budget_cents), organization?.currency_code)}
+                  </p>
+                  <p className="text-[9px] sm:text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{campaign.campaign_type.platform}</p>
                 </div>
 
                 {/* Action Link */}

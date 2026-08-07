@@ -37,22 +37,6 @@ export interface Campaign {
   updated_at: string
 }
 
-export interface CampaignBuilderPayload {
-  platform?: string
-  category?: string
-  service?: string
-  target_url?: string
-  instructions?: string
-  quantity?: number
-  unit_price?: number
-  target_countries?: string[]
-  start_date?: string
-  end_date?: string
-  drip_rate?: number
-  coupon_code?: string
-  terms_agreed?: boolean
-}
-
 // ─── Wallet ────────────────────────────────────────────────────────────────────
 export interface Wallet {
   id: number

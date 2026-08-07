@@ -11,6 +11,13 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
+
+# Test artifacts
+playwright-report
+test-results
+blob-report
+playwright/.cache
 
 # Editor directories and files
 .vscode/*

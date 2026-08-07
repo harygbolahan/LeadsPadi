@@ -1,99 +1,216 @@
 import { useState } from "react"
 import { motion } from "framer-motion"
+import QRCode from "qrcode"
 import {
-  User, Lock, Key, Check, ShieldCheck, Moon, Sun, Copy, Bell, Trash2,
-  QrCode, RefreshCw, AlertTriangle, Building, Mail, Sparkles, CheckCircle2,
-  Edit3, ChevronRight, Zap, ShieldAlert
+  User, Lock, ShieldCheck, Moon, Sun, Bell, Trash2,
+  QrCode, AlertTriangle, Building, Mail, Sparkles, CheckCircle2,
+  Edit3, ChevronRight, Zap, Monitor, Smartphone,
 } from "lucide-react"
 import { useUIStore } from "@/stores/uiStore"
-import { cn } from "@/lib/utils"
-import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
 import {
-  Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter
+  useProfile, useUpdateProfile, useChangePassword, useNotificationPreferences,
+  useUpdateNotificationPreferences, useSessions, useRevokeSession,
+  useEnableTwoFactor, useConfirmTwoFactor, useDisableTwoFactor, useResendVerification,
+} from "@/hooks/api/useProfile"
+import { ApiError } from "@/lib/apiClient"
+import { cn, timeAgo } from "@/lib/utils"
+import {
+  NOTIFICATION_CHANNEL_LABELS, NOTIFICATION_TYPE_LABELS, type TwoFactorSetup,
+} from "@/types/profile"
+import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
+import { OrganizationPanel } from "@/components/settings/OrganizationPanel"
+import { Skeleton } from "@/components/ui/skeleton"
+import {
+  Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter,
 } from "@/components/ui/sheet"
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "@/components/ui/dialog"
+
+const inputClass =
+  "w-full h-11 px-3.5 text-xs bg-muted/60 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold"
 
 export function SettingsPage() {
   const { theme, setTheme } = useUIStore()
 
-  // Profile Form State
-  const [profile, setProfile] = useState({
-    fullName: "Oyekanmi Mubarak Gbolahan",
-    email: "mubarak@campaignhq.com",
-    businessName: "CampaignHQ Digital Media Enterprise",
-    role: "Enterprise Advertiser",
-  })
+  const { data: profile, isLoading: profileLoading } = useProfile()
+  const updateProfile = useUpdateProfile()
+  const changePassword = useChangePassword()
 
-  // Drawer States
+  const { data: sessions, isLoading: sessionsLoading } = useSessions()
+  const revokeSession = useRevokeSession()
+
+  const { data: notificationPrefs, isLoading: prefsLoading } = useNotificationPreferences()
+  const updatePrefs = useUpdateNotificationPreferences()
+
+  const enableTwoFactor = useEnableTwoFactor()
+  const confirmTwoFactor = useConfirmTwoFactor()
+  const disableTwoFactor = useDisableTwoFactor()
+  const resendVerification = useResendVerification()
+
+  // Drawer / Modal States
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false)
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false)
   const [is2FAOpen, setIs2FAOpen] = useState(false)
+  const [confirmRevokeSession, setConfirmRevokeSession] = useState<number | null>(null)
 
-  // Modal States
-  const [isRegenerateApiKeyOpen, setIsRegenerateApiKeyOpen] = useState(false)
-  const [isDeactivateAccountOpen, setIsDeactivateAccountOpen] = useState(false)
+  // Forms
+  const [profileForm, setProfileForm] = useState({ name: "", email: "", phone: "" })
+  const [profileError, setProfileError] = useState<string | null>(null)
 
-  // API Key State
-  const [apiKey, setApiKey] = useState("chq_live_98492018402910482901")
-  const [copiedKey, setCopiedKey] = useState(false)
+  const [passwordForm, setPasswordForm] = useState({ current_password: "", password: "", password_confirmation: "" })
+  const [passwordError, setPasswordError] = useState<string | null>(null)
 
-  // Toast / Feedback States
-  const [toastMessage, setToastMessage] = useState<string | null>(null)
-
-  // Notification Preferences
-  const [notifications, setNotifications] = useState({
-    emailAlerts: true,
-    campaignMilestones: true,
-    lowBalanceWarning: true,
-  })
-
-  // 2FA Enabled State
-  const [is2FAEnabled, setIs2FAEnabled] = useState(true)
+  const [twoFactorSetup, setTwoFactorSetup] = useState<TwoFactorSetup | null>(null)
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null)
+  const [recoveryAcknowledged, setRecoveryAcknowledged] = useState(false)
   const [verificationCode, setVerificationCode] = useState("")
+  const [disablePassword, setDisablePassword] = useState("")
+  const [twoFactorError, setTwoFactorError] = useState<string | null>(null)
 
+  const [toastMessage, setToastMessage] = useState<string | null>(null)
   const triggerToast = (msg: string) => {
     setToastMessage(msg)
     setTimeout(() => setToastMessage(null), 3000)
   }
 
-  const handleCopyKey = () => {
-    navigator.clipboard.writeText(apiKey)
-    setCopiedKey(true)
-    triggerToast("API Key copied to clipboard")
-    setTimeout(() => setCopiedKey(false), 2500)
+  const handleResendVerification = async () => {
+    try {
+      const res = await resendVerification.mutateAsync()
+      triggerToast(res.message)
+    } catch (err) {
+      triggerToast(err instanceof ApiError ? err.message : "Couldn't send the verification email. Try again shortly.")
+    }
   }
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const openEditProfile = () => {
+    if (!profile) return
+    setProfileForm({ name: profile.name, email: profile.email, phone: profile.phone ?? "" })
+    setProfileError(null)
+    setIsEditProfileOpen(true)
+  }
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault()
-    setIsEditProfileOpen(false)
-    triggerToast("Profile information updated successfully")
+    if (!profile) return
+    setProfileError(null)
+    try {
+      await updateProfile.mutateAsync({
+        ...(profileForm.name !== profile.name ? { name: profileForm.name } : {}),
+        ...(profileForm.email !== profile.email ? { email: profileForm.email } : {}),
+        ...(profileForm.phone !== (profile.phone ?? "") ? { phone: profileForm.phone || null } : {}),
+      })
+      setIsEditProfileOpen(false)
+      triggerToast("Profile information updated successfully")
+    } catch (err) {
+      setProfileError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.")
+    }
   }
 
-  const handleUpdatePassword = (e: React.FormEvent) => {
+  const openChangePassword = () => {
+    setPasswordForm({ current_password: "", password: "", password_confirmation: "" })
+    setPasswordError(null)
+    setIsChangePasswordOpen(true)
+  }
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault()
-    setIsChangePasswordOpen(false)
-    triggerToast("Password updated successfully")
+    setPasswordError(null)
+    try {
+      await changePassword.mutateAsync(passwordForm)
+      setIsChangePasswordOpen(false)
+      triggerToast("Password updated successfully. Other devices have been signed out.")
+    } catch (err) {
+      if (err instanceof ApiError && err.errorCode === "INVALID_CURRENT_PASSWORD") {
+        setPasswordError("Your current password is incorrect.")
+      } else {
+        setPasswordError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.")
+      }
+    }
   }
 
-  const handleRegenerateKey = () => {
-    const newKey = `chq_live_${Math.random().toString(36).substring(2, 15)}${Math.random().toString(36).substring(2, 15)}`
-    setApiKey(newKey)
-    setIsRegenerateApiKeyOpen(false)
-    triggerToast("New secret API key generated successfully")
+  const open2FADrawer = async () => {
+    if (!profile) return
+    setTwoFactorError(null)
+    setVerificationCode("")
+    setDisablePassword("")
+    setRecoveryAcknowledged(false)
+    setIs2FAOpen(true)
+    if (!profile?.two_factor_enabled) {
+      try {
+        const setup = await enableTwoFactor.mutateAsync()
+        setTwoFactorSetup(setup)
+        const dataUrl = await QRCode.toDataURL(setup.qr_code_url, { width: 200, margin: 1 })
+        setQrDataUrl(dataUrl)
+      } catch (err) {
+        setTwoFactorError(err instanceof ApiError ? err.message : "Couldn't start 2FA setup. Please try again.")
+      }
+    }
   }
 
-  const handleDeactivateAccount = () => {
-    setIsDeactivateAccountOpen(false)
-    triggerToast("Account deactivation request submitted")
+  const handleConfirm2FA = async () => {
+    setTwoFactorError(null)
+    try {
+      await confirmTwoFactor.mutateAsync(verificationCode)
+      setIs2FAOpen(false)
+      setTwoFactorSetup(null)
+      setQrDataUrl(null)
+      triggerToast("Two-factor authentication enabled")
+    } catch (err) {
+      setTwoFactorError(
+        err instanceof ApiError && err.errorCode === "INVALID_TWO_FACTOR_CODE"
+          ? "That code didn't match. Check your authenticator app and try again."
+          : err instanceof ApiError ? err.message : "Something went wrong. Please try again.",
+      )
+    }
   }
 
-  const toggle2FA = () => {
-    setIs2FAEnabled(!is2FAEnabled)
-    setIs2FAOpen(false)
-    triggerToast(!is2FAEnabled ? "2FA authentication enabled" : "2FA authentication disabled")
+  const handleDisable2FA = async () => {
+    setTwoFactorError(null)
+    try {
+      await disableTwoFactor.mutateAsync(disablePassword)
+      setIs2FAOpen(false)
+      triggerToast("Two-factor authentication disabled")
+    } catch (err) {
+      setTwoFactorError(
+        err instanceof ApiError && err.errorCode === "INVALID_CURRENT_PASSWORD"
+          ? "Your password is incorrect."
+          : err instanceof ApiError ? err.message : "Something went wrong. Please try again.",
+      )
+    }
   }
+
+  const handleTogglePreference = async (notificationType: string, channelCode: string, current: boolean) => {
+    try {
+      await updatePrefs.mutateAsync({
+        preferences: [{ notification_type: notificationType, channel_code: channelCode, is_enabled: !current }],
+      })
+      triggerToast("Notification preference saved")
+    } catch (err) {
+      triggerToast(err instanceof ApiError ? err.message : "Couldn't save that preference.")
+    }
+  }
+
+  const handleRevokeSession = async () => {
+    if (confirmRevokeSession === null) return
+    try {
+      await revokeSession.mutateAsync(confirmRevokeSession)
+      setConfirmRevokeSession(null)
+      triggerToast("Device signed out")
+    } catch {
+      setConfirmRevokeSession(null)
+      triggerToast("Couldn't sign out that device.")
+    }
+  }
+
+  // Group notification preferences by type for a compact grid.
+  const groupedPreferences = (notificationPrefs ?? []).reduce<Record<string, typeof notificationPrefs>>((acc, pref) => {
+    acc[pref.notification_type] = [...(acc[pref.notification_type] ?? []), pref]
+    return acc
+  }, {})
+
+  const fullName = profile?.name ?? "…"
+  const initials = fullName.split(" ").map((n) => n[0]).slice(0, 2).join("")
 
   return (
     <motion.div
@@ -123,57 +240,86 @@ export function SettingsPage() {
             <User className="w-6 h-6 text-primary shrink-0" />
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Manage your personal profile, enterprise credentials, security parameters, and API integration.
+            Manage your personal profile, security, notifications, and active sessions.
           </p>
         </div>
       </motion.div>
 
       {/* User Hero Overview Card */}
       <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 p-5 sm:p-7 shadow-sm">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+        {profileLoading ? (
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-primary to-accent text-white flex items-center justify-center font-black text-xl shadow-lg shadow-primary/20 shrink-0">
-              {profile.fullName.split(" ").map(n => n[0]).slice(0, 2).join("")}
+            <Skeleton className="w-16 h-16 rounded-2xl" />
+            <div className="space-y-2">
+              <Skeleton className="h-5 w-40 rounded-md" />
+              <Skeleton className="h-3.5 w-56 rounded-md" />
             </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-lg sm:text-xl font-black text-foreground">{profile.fullName}</h2>
-                <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-black uppercase tracking-wider">
-                  {profile.role}
-                </span>
+          </div>
+        ) : (
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-primary to-accent text-white flex items-center justify-center font-black text-xl shadow-lg shadow-primary/20 shrink-0">
+                {initials}
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5" /> {profile.email}
-              </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5 font-medium flex items-center gap-1.5">
-                <Building className="w-3.5 h-3.5" /> {profile.businessName}
-              </p>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-lg sm:text-xl font-black text-foreground">{fullName}</h2>
+                  {!profile?.email_verified_at && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-warning/10 text-warning text-[10px] font-black uppercase tracking-wider">
+                      Email Unverified
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5" /> {profile?.email}
+                </p>
+                {!profile?.email_verified_at && (
+                  <button
+                    type="button"
+                    onClick={handleResendVerification}
+                    disabled={resendVerification.isPending}
+                    className="mt-1.5 text-[11px] font-bold text-primary hover:underline disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    {resendVerification.isPending ? "Sending…" : "Resend verification email"}
+                  </button>
+                )}
+                {profile?.phone && (
+                  <p className="text-[11px] text-muted-foreground mt-0.5 font-medium flex items-center gap-1.5">
+                    <Building className="w-3.5 h-3.5" /> {profile.phone}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 self-stretch sm:self-auto">
+              <button
+                type="button"
+                onClick={openEditProfile}
+                className="flex-1 sm:flex-none h-10 px-4 rounded-xl bg-primary text-white font-extrabold text-xs flex items-center justify-center gap-2 hover:bg-primary/90 transition-all shadow-md shadow-primary/20"
+              >
+                <Edit3 className="w-3.5 h-3.5" /> Edit Profile
+              </button>
+              <button
+                type="button"
+                onClick={openChangePassword}
+                className="flex-1 sm:flex-none h-10 px-4 rounded-xl border border-border bg-muted/50 text-foreground font-extrabold text-xs flex items-center justify-center gap-2 hover:bg-muted transition-all"
+              >
+                <Lock className="w-3.5 h-3.5" /> Security
+              </button>
             </div>
           </div>
+        )}
+      </motion.div>
 
-          <div className="flex items-center gap-2.5 self-stretch sm:self-auto">
-            <button
-              type="button"
-              onClick={() => setIsEditProfileOpen(true)}
-              className="flex-1 sm:flex-none h-10 px-4 rounded-xl bg-primary text-white font-extrabold text-xs flex items-center justify-center gap-2 hover:bg-primary/90 transition-all shadow-md shadow-primary/20"
-            >
-              <Edit3 className="w-3.5 h-3.5" /> Edit Profile
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsChangePasswordOpen(true)}
-              className="flex-1 sm:flex-none h-10 px-4 rounded-xl border border-border bg-muted/50 text-foreground font-extrabold text-xs flex items-center justify-center gap-2 hover:bg-muted transition-all"
-            >
-              <Lock className="w-3.5 h-3.5" /> Security
-            </button>
-          </div>
-        </div>
+      {/* Organization Workspace & Members */}
+      <motion.div variants={staggerItem}>
+        <OrganizationPanel onNotify={triggerToast} />
       </motion.div>
 
       {/* Main Settings Grid */}
       <motion.div variants={staggerItem} className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
-        {/* Card 1: Profile & Business Details */}
+        {/* Card 1: Profile Details */}
         <div className="bg-card rounded-3xl border border-border/80 p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center justify-between pb-3 border-b border-border/50">
@@ -182,8 +328,8 @@ export function SettingsPage() {
                   <User className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-foreground">Profile & Enterprise Information</h3>
-                  <p className="text-[11px] text-muted-foreground">Account identity and agency registration</p>
+                  <h3 className="text-sm font-black text-foreground">Profile Information</h3>
+                  <p className="text-[11px] text-muted-foreground">Your account identity</p>
                 </div>
               </div>
             </div>
@@ -191,22 +337,22 @@ export function SettingsPage() {
             <div className="space-y-2.5 text-xs">
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40">
                 <span className="text-muted-foreground font-semibold">Full Name</span>
-                <span className="font-extrabold text-foreground">{profile.fullName}</span>
+                <span className="font-extrabold text-foreground">{profile?.name ?? "—"}</span>
               </div>
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40">
                 <span className="text-muted-foreground font-semibold">Email Address</span>
-                <span className="font-extrabold text-foreground">{profile.email}</span>
+                <span className="font-extrabold text-foreground truncate max-w-[180px]">{profile?.email ?? "—"}</span>
               </div>
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40">
-                <span className="text-muted-foreground font-semibold">Business Name</span>
-                <span className="font-extrabold text-foreground truncate max-w-[180px]">{profile.businessName}</span>
+                <span className="text-muted-foreground font-semibold">Phone</span>
+                <span className="font-extrabold text-foreground">{profile?.phone ?? "Not set"}</span>
               </div>
             </div>
           </div>
 
           <button
             type="button"
-            onClick={() => setIsEditProfileOpen(true)}
+            onClick={openEditProfile}
             className="w-full h-10 mt-3 rounded-xl border border-border bg-card text-foreground font-extrabold text-xs flex items-center justify-center gap-1.5 hover:bg-muted transition-all"
           >
             <span>Update Profile Details</span>
@@ -228,21 +374,25 @@ export function SettingsPage() {
                 </div>
               </div>
               <span className={cn(
-                "px-2.5 py-0.5 rounded-full text-[10px] font-black",
-                is2FAEnabled ? "bg-emerald-500/10 text-emerald-500" : "bg-warning/10 text-warning"
+                "px-2.5 py-0.5 rounded-full text-[10px] font-black shrink-0",
+                profile?.two_factor_enabled ? "bg-emerald-500/10 text-emerald-500" : "bg-warning/10 text-warning",
               )}>
-                {is2FAEnabled ? "2FA Enabled" : "2FA Disabled"}
+                {profile?.two_factor_enabled ? "2FA Enabled" : "2FA Disabled"}
               </span>
             </div>
 
             <div className="space-y-2.5 text-xs">
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40">
-                <span className="text-muted-foreground font-semibold">Password Status</span>
-                <span className="font-bold text-foreground">Last updated 14 days ago</span>
+                <span className="text-muted-foreground font-semibold">Two-Factor Authentication</span>
+                <span className="font-extrabold text-foreground">
+                  {profile?.two_factor_enabled ? "Active (Authenticator App)" : "Disabled"}
+                </span>
               </div>
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40">
-                <span className="text-muted-foreground font-semibold">Two-Factor Authentication</span>
-                <span className="font-extrabold text-foreground">{is2FAEnabled ? "Active (Authenticator App)" : "Disabled"}</span>
+                <span className="text-muted-foreground font-semibold">Last Login</span>
+                <span className="font-bold text-foreground">
+                  {profile?.last_login_at ? timeAgo(profile.last_login_at) : "—"}
+                </span>
               </div>
             </div>
           </div>
@@ -250,14 +400,14 @@ export function SettingsPage() {
           <div className="flex items-center gap-2 mt-3">
             <button
               type="button"
-              onClick={() => setIsChangePasswordOpen(true)}
+              onClick={openChangePassword}
               className="flex-1 h-10 rounded-xl border border-border bg-card text-foreground font-extrabold text-xs flex items-center justify-center gap-1.5 hover:bg-muted transition-all"
             >
               <Lock className="w-3.5 h-3.5" /> Change Password
             </button>
             <button
               type="button"
-              onClick={() => setIs2FAOpen(true)}
+              onClick={open2FADrawer}
               className="flex-1 h-10 rounded-xl bg-primary/10 text-primary font-extrabold text-xs flex items-center justify-center gap-1.5 hover:bg-primary/20 transition-all"
             >
               <QrCode className="w-3.5 h-3.5" /> Manage 2FA
@@ -265,49 +415,61 @@ export function SettingsPage() {
           </div>
         </div>
 
-        {/* Card 3: API Key & Automation */}
+        {/* Card 3: Active Sessions */}
         <div className="bg-card rounded-3xl border border-border/80 p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between">
           <div className="space-y-3">
             <div className="flex items-center justify-between pb-3 border-b border-border/50">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-xl bg-purple-500/10 text-purple-500">
-                  <Key className="w-4 h-4" />
+                  <Monitor className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-foreground">API Secret Key Management</h3>
-                  <p className="text-[11px] text-muted-foreground">Automate campaign launches programmatically</p>
+                  <h3 className="text-sm font-black text-foreground">Active Sessions</h3>
+                  <p className="text-[11px] text-muted-foreground">Devices currently signed in to your account</p>
                 </div>
               </div>
             </div>
 
-            <div className="space-y-2 text-xs">
-              <label className="font-extrabold text-muted-foreground uppercase text-[10px] tracking-wider block">Live API Secret Key</label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  value={apiKey}
-                  className="flex-1 h-10 px-3 text-xs font-mono font-bold bg-muted/60 border border-border/80 rounded-xl text-primary focus:outline-none truncate"
-                />
-                <button
-                  type="button"
-                  onClick={handleCopyKey}
-                  className="h-10 px-3.5 rounded-xl bg-primary text-white font-extrabold text-xs flex items-center gap-1 hover:bg-primary/90 transition-all shrink-0"
-                >
-                  {copiedKey ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedKey ? "Copied" : "Copy"}</span>
-                </button>
+            {sessionsLoading ? (
+              <div className="space-y-2">
+                <Skeleton className="h-11 w-full rounded-xl" />
+                <Skeleton className="h-11 w-full rounded-xl" />
               </div>
-            </div>
+            ) : !sessions || sessions.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-4">No active sessions found.</p>
+            ) : (
+              <div className="space-y-2 text-xs max-h-48 overflow-y-auto">
+                {sessions.map((session) => (
+                  <div key={session.id} className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40 gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Smartphone className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                      <div className="min-w-0">
+                        <p className="font-extrabold text-foreground truncate flex items-center gap-1.5">
+                          {session.name}
+                          {session.current && (
+                            <span className="px-1.5 py-0.5 rounded-md bg-success/10 text-success text-[9px] font-black uppercase">This device</span>
+                          )}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground font-medium">
+                          {session.last_used_at ? `Active ${timeAgo(session.last_used_at)}` : "Never used"}
+                        </p>
+                      </div>
+                    </div>
+                    {!session.current && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRevokeSession(session.id)}
+                        className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
+                        title="Sign out this device"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-
-          <button
-            type="button"
-            onClick={() => setIsRegenerateApiKeyOpen(true)}
-            className="w-full h-10 mt-3 rounded-xl border border-warning/40 bg-warning/10 text-warning font-extrabold text-xs flex items-center justify-center gap-1.5 hover:bg-warning/20 transition-all"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> Regenerate API Secret Key
-          </button>
         </div>
 
         {/* Card 4: Appearance & Interface Preferences */}
@@ -337,7 +499,7 @@ export function SettingsPage() {
                   onClick={() => setTheme("light")}
                   className={cn(
                     "px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5",
-                    theme === "light" ? "bg-primary text-white shadow-xs" : "text-muted-foreground hover:text-foreground"
+                    theme === "light" ? "bg-primary text-white shadow-xs" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   <Sun className="w-3.5 h-3.5" /> Light
@@ -347,7 +509,7 @@ export function SettingsPage() {
                   onClick={() => setTheme("dark")}
                   className={cn(
                     "px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5",
-                    theme === "dark" ? "bg-primary text-white shadow-xs" : "text-muted-foreground hover:text-foreground"
+                    theme === "dark" ? "bg-primary text-white shadow-xs" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   <Moon className="w-3.5 h-3.5" /> Dark
@@ -370,104 +532,51 @@ export function SettingsPage() {
               </div>
               <div>
                 <h3 className="text-sm font-black text-foreground">Notification Preferences</h3>
-                <p className="text-[11px] text-muted-foreground">Configure automated email and system alerts</p>
+                <p className="text-[11px] text-muted-foreground">Choose which alerts reach you and where</p>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-3.5 rounded-2xl bg-muted/40 border border-border/50 flex items-center justify-between">
-              <div>
-                <p className="text-xs font-extrabold text-foreground">Email Notifications</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">Campaign status digests</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setNotifications(prev => ({ ...prev, emailAlerts: !prev.emailAlerts }))
-                  triggerToast("Notification preference saved")
-                }}
-                className={cn(
-                  "w-11 h-6 rounded-full transition-colors relative p-0.5",
-                  notifications.emailAlerts ? "bg-primary" : "bg-muted-foreground/30"
-                )}
-              >
-                <div className={cn(
-                  "w-5 h-5 rounded-full bg-white transition-transform shadow-xs",
-                  notifications.emailAlerts ? "translate-x-5" : "translate-x-0"
-                )} />
-              </button>
+          {prefsLoading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Skeleton className="h-16 w-full rounded-2xl" />
+              <Skeleton className="h-16 w-full rounded-2xl" />
+              <Skeleton className="h-16 w-full rounded-2xl" />
+              <Skeleton className="h-16 w-full rounded-2xl" />
             </div>
-
-            <div className="p-3.5 rounded-2xl bg-muted/40 border border-border/50 flex items-center justify-between">
-              <div>
-                <p className="text-xs font-extrabold text-foreground">Milestone Alerts</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">Fulfillment milestone triggers</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setNotifications(prev => ({ ...prev, campaignMilestones: !prev.campaignMilestones }))
-                  triggerToast("Notification preference saved")
-                }}
-                className={cn(
-                  "w-11 h-6 rounded-full transition-colors relative p-0.5",
-                  notifications.campaignMilestones ? "bg-primary" : "bg-muted-foreground/30"
-                )}
-              >
-                <div className={cn(
-                  "w-5 h-5 rounded-full bg-white transition-transform shadow-xs",
-                  notifications.campaignMilestones ? "translate-x-5" : "translate-x-0"
-                )} />
-              </button>
+          ) : Object.keys(groupedPreferences).length === 0 ? (
+            <p className="text-xs text-muted-foreground text-center py-4">No configurable notification types available.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {Object.entries(groupedPreferences).map(([type, prefs]) => (
+                <div key={type} className="p-3.5 rounded-2xl bg-muted/40 border border-border/50 space-y-2.5">
+                  <p className="text-xs font-extrabold text-foreground">{NOTIFICATION_TYPE_LABELS[type] ?? type}</p>
+                  <div className="space-y-2">
+                    {(prefs ?? []).map((pref) => (
+                      <div key={pref.channel_code} className="flex items-center justify-between">
+                        <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
+                          {NOTIFICATION_CHANNEL_LABELS[pref.channel_code] ?? pref.channel_code}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePreference(pref.notification_type, pref.channel_code, pref.is_enabled)}
+                          className={cn(
+                            "w-9 h-5 rounded-full transition-colors relative p-0.5 shrink-0",
+                            pref.is_enabled ? "bg-primary" : "bg-muted-foreground/30",
+                          )}
+                        >
+                          <div className={cn(
+                            "w-4 h-4 rounded-full bg-white transition-transform shadow-xs",
+                            pref.is_enabled ? "translate-x-4" : "translate-x-0",
+                          )} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
-
-            <div className="p-3.5 rounded-2xl bg-muted/40 border border-border/50 flex items-center justify-between">
-              <div>
-                <p className="text-xs font-extrabold text-foreground">Low Balance Warnings</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">Wallet top-up reminders</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setNotifications(prev => ({ ...prev, lowBalanceWarning: !prev.lowBalanceWarning }))
-                  triggerToast("Notification preference saved")
-                }}
-                className={cn(
-                  "w-11 h-6 rounded-full transition-colors relative p-0.5",
-                  notifications.lowBalanceWarning ? "bg-primary" : "bg-muted-foreground/30"
-                )}
-              >
-                <div className={cn(
-                  "w-5 h-5 rounded-full bg-white transition-transform shadow-xs",
-                  notifications.lowBalanceWarning ? "translate-x-5" : "translate-x-0"
-                )} />
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Danger Zone */}
-        <div className="bg-card rounded-3xl border border-destructive/30 p-5 sm:p-6 shadow-sm space-y-3 md:col-span-2">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-destructive/10 text-destructive">
-                <ShieldAlert className="w-4 h-4" />
-              </div>
-              <div>
-                <h3 className="text-sm font-black text-destructive">Account Deactivation</h3>
-                <p className="text-[11px] text-muted-foreground">Permanently pause or deactivate your advertiser profile</p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setIsDeactivateAccountOpen(true)}
-              className="h-9 px-4 rounded-xl bg-destructive text-white font-extrabold text-xs flex items-center justify-center gap-1.5 hover:bg-destructive/90 transition-all self-start sm:self-auto shadow-xs"
-            >
-              <Trash2 className="w-3.5 h-3.5" /> Deactivate Account
-            </button>
-          </div>
+          )}
         </div>
       </motion.div>
 
@@ -479,41 +588,53 @@ export function SettingsPage() {
           <SheetHeader className="p-0 border-b border-border/50 pb-4">
             <SheetTitle className="text-lg font-black text-foreground">Edit Profile Information</SheetTitle>
             <SheetDescription className="text-xs text-muted-foreground">
-              Update your account credentials and enterprise business details.
+              Changing your email requires re-verification before campaigns can be submitted.
             </SheetDescription>
           </SheetHeader>
 
           <form onSubmit={handleSaveProfile} className="space-y-4">
+            {profileError && (
+              <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{profileError}</span>
+              </div>
+            )}
+
             <div>
-              <label className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Full Name</label>
+              <label htmlFor="settings-name" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Full Name</label>
               <input
+                id="settings-name"
                 type="text"
                 required
-                value={profile.fullName}
-                onChange={(e) => setProfile(p => ({ ...p, fullName: e.target.value }))}
-                className="w-full h-11 px-3.5 text-xs bg-muted/60 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold"
+                minLength={2}
+                maxLength={255}
+                value={profileForm.name}
+                onChange={(e) => setProfileForm((f) => ({ ...f, name: e.target.value }))}
+                className={inputClass}
               />
             </div>
 
             <div>
-              <label className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Email Address</label>
+              <label htmlFor="settings-email" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Email Address</label>
               <input
+                id="settings-email"
                 type="email"
                 required
-                value={profile.email}
-                onChange={(e) => setProfile(p => ({ ...p, email: e.target.value }))}
-                className="w-full h-11 px-3.5 text-xs bg-muted/60 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold"
+                value={profileForm.email}
+                onChange={(e) => setProfileForm((f) => ({ ...f, email: e.target.value }))}
+                className={inputClass}
               />
             </div>
 
             <div>
-              <label className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Business / Agency Name</label>
+              <label htmlFor="settings-phone" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Phone</label>
               <input
-                type="text"
-                required
-                value={profile.businessName}
-                onChange={(e) => setProfile(p => ({ ...p, businessName: e.target.value }))}
-                className="w-full h-11 px-3.5 text-xs bg-muted/60 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold"
+                id="settings-phone"
+                type="tel"
+                maxLength={30}
+                value={profileForm.phone}
+                onChange={(e) => setProfileForm((f) => ({ ...f, phone: e.target.value }))}
+                className={inputClass}
               />
             </div>
 
@@ -527,9 +648,10 @@ export function SettingsPage() {
               </button>
               <button
                 type="submit"
-                className="flex-1 h-11 rounded-xl bg-primary text-white font-extrabold text-xs shadow-md shadow-primary/20 hover:bg-primary/90"
+                disabled={updateProfile.isPending}
+                className="flex-1 h-11 rounded-xl bg-primary text-white font-extrabold text-xs shadow-md shadow-primary/20 hover:bg-primary/90 disabled:opacity-60"
               >
-                Save Changes
+                {updateProfile.isPending ? "Saving…" : "Save Changes"}
               </button>
             </SheetFooter>
           </form>
@@ -542,36 +664,54 @@ export function SettingsPage() {
           <SheetHeader className="p-0 border-b border-border/50 pb-4">
             <SheetTitle className="text-lg font-black text-foreground">Change Account Password</SheetTitle>
             <SheetDescription className="text-xs text-muted-foreground">
-              Verify your current password to set up a new secure password.
+              Updating your password signs out all other devices.
             </SheetDescription>
           </SheetHeader>
 
           <form onSubmit={handleUpdatePassword} className="space-y-4">
+            {passwordError && (
+              <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{passwordError}</span>
+              </div>
+            )}
+
             <div>
-              <label className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Current Password</label>
+              <label htmlFor="settings-current-password" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Current Password</label>
               <input
+                id="settings-current-password"
                 type="password"
                 required
+                value={passwordForm.current_password}
+                onChange={(e) => setPasswordForm((f) => ({ ...f, current_password: e.target.value }))}
                 placeholder="••••••••••••"
                 className="w-full h-11 px-3.5 text-xs bg-muted/60 border border-border/80 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
               />
             </div>
 
             <div>
-              <label className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">New Password</label>
+              <label htmlFor="settings-new-password" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">New Password</label>
               <input
+                id="settings-new-password"
                 type="password"
                 required
+                minLength={8}
+                value={passwordForm.password}
+                onChange={(e) => setPasswordForm((f) => ({ ...f, password: e.target.value }))}
                 placeholder="••••••••••••"
                 className="w-full h-11 px-3.5 text-xs bg-muted/60 border border-border/80 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
               />
             </div>
 
             <div>
-              <label className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Confirm New Password</label>
+              <label htmlFor="settings-confirm-password" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Confirm New Password</label>
               <input
+                id="settings-confirm-password"
                 type="password"
                 required
+                minLength={8}
+                value={passwordForm.password_confirmation}
+                onChange={(e) => setPasswordForm((f) => ({ ...f, password_confirmation: e.target.value }))}
                 placeholder="••••••••••••"
                 className="w-full h-11 px-3.5 text-xs bg-muted/60 border border-border/80 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
               />
@@ -587,9 +727,10 @@ export function SettingsPage() {
               </button>
               <button
                 type="submit"
-                className="flex-1 h-11 rounded-xl bg-primary text-white font-extrabold text-xs shadow-md shadow-primary/20 hover:bg-primary/90"
+                disabled={changePassword.isPending}
+                className="flex-1 h-11 rounded-xl bg-primary text-white font-extrabold text-xs shadow-md shadow-primary/20 hover:bg-primary/90 disabled:opacity-60"
               >
-                Update Password
+                {changePassword.isPending ? "Updating…" : "Update Password"}
               </button>
             </SheetFooter>
           </form>
@@ -598,47 +739,96 @@ export function SettingsPage() {
 
       {/* 3. Manage 2FA Drawer */}
       <Sheet open={is2FAOpen} onOpenChange={setIs2FAOpen}>
-        <SheetContent side="right" className="p-6 sm:max-w-md w-full space-y-6">
+        <SheetContent side="right" className="p-6 sm:max-w-md w-full space-y-6 overflow-y-auto">
           <SheetHeader className="p-0 border-b border-border/50 pb-4">
             <SheetTitle className="text-lg font-black text-foreground">Two-Factor Authentication (2FA)</SheetTitle>
             <SheetDescription className="text-xs text-muted-foreground">
-              Add an extra layer of security using Google Authenticator or Authy.
+              Add an extra layer of security using an authenticator app.
             </SheetDescription>
           </SheetHeader>
 
           <div className="space-y-4">
-            {is2FAEnabled ? (
-              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs space-y-2">
-                <div className="flex items-center gap-2 text-emerald-500 font-extrabold">
-                  <ShieldCheck className="w-4 h-4" /> 2FA Protection Active
+            {twoFactorError && (
+              <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{twoFactorError}</span>
+              </div>
+            )}
+
+            {profile?.two_factor_enabled ? (
+              <div className="space-y-3">
+                <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs space-y-2">
+                  <div className="flex items-center gap-2 text-emerald-500 font-extrabold">
+                    <ShieldCheck className="w-4 h-4" /> 2FA Protection Active
+                  </div>
+                  <p className="text-muted-foreground leading-relaxed">
+                    Your account requires an authenticator app code at login.
+                  </p>
                 </div>
-                <p className="text-muted-foreground leading-relaxed">
-                  Your account is protected by an authenticator application code required at login.
-                </p>
+                <div>
+                  <label htmlFor="settings-disable-2fa-password" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Confirm Password to Disable</label>
+                  <input
+                    id="settings-disable-2fa-password"
+                    type="password"
+                    value={disablePassword}
+                    onChange={(e) => setDisablePassword(e.target.value)}
+                    placeholder="••••••••••••"
+                    className="w-full h-11 px-3.5 text-xs bg-muted/60 border border-border/80 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  />
+                </div>
                 <button
                   type="button"
-                  onClick={toggle2FA}
-                  className="mt-2 h-9 px-4 rounded-xl bg-destructive/10 text-destructive font-extrabold text-xs hover:bg-destructive/20 transition-all"
+                  onClick={handleDisable2FA}
+                  disabled={disableTwoFactor.isPending || !disablePassword}
+                  className="w-full h-10 rounded-xl bg-destructive/10 text-destructive font-extrabold text-xs hover:bg-destructive/20 transition-all disabled:opacity-50"
                 >
-                  Disable Two-Factor Authentication
+                  {disableTwoFactor.isPending ? "Disabling…" : "Disable Two-Factor Authentication"}
                 </button>
               </div>
-            ) : (
+            ) : enableTwoFactor.isPending ? (
+              <div className="flex items-center justify-center py-10">
+                <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+              </div>
+            ) : twoFactorSetup ? (
               <div className="space-y-4">
                 <div className="p-4 rounded-2xl bg-muted/60 border border-border/60 text-center space-y-3">
-                  <div className="w-32 h-32 mx-auto bg-white p-2 rounded-xl flex items-center justify-center border border-border">
-                    <QrCode className="w-24 h-24 text-black" />
+                  {qrDataUrl ? (
+                    <img src={qrDataUrl} alt="2FA QR code" className="w-32 h-32 mx-auto rounded-xl border border-border bg-white p-1" />
+                  ) : (
+                    <div className="w-32 h-32 mx-auto bg-white p-2 rounded-xl flex items-center justify-center border border-border">
+                      <QrCode className="w-24 h-24 text-black" />
+                    </div>
+                  )}
+                  <p className="text-[11px] font-mono text-muted-foreground break-all">Secret: {twoFactorSetup.secret}</p>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-warning/10 border border-warning/30 text-xs space-y-2">
+                  <p className="font-extrabold text-foreground">Save your recovery codes</p>
+                  <p className="text-muted-foreground">These are shown once — store them somewhere safe.</p>
+                  <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] text-foreground">
+                    {twoFactorSetup.recovery_codes.map((code) => (
+                      <span key={code} className="bg-card border border-border/60 rounded-lg px-2 py-1 text-center">{code}</span>
+                    ))}
                   </div>
-                  <p className="text-[11px] font-mono text-muted-foreground">Secret: CHQ-8941-2094-SECRET</p>
+                  <label className="flex items-center gap-2 pt-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={recoveryAcknowledged}
+                      onChange={(e) => setRecoveryAcknowledged(e.target.checked)}
+                      className="rounded"
+                    />
+                    <span className="font-semibold text-foreground">I've saved these recovery codes</span>
+                  </label>
                 </div>
 
                 <div>
-                  <label className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">6-Digit Verification Code</label>
+                  <label htmlFor="settings-2fa-code" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">6-Digit Verification Code</label>
                   <input
+                    id="settings-2fa-code"
                     type="text"
                     maxLength={6}
                     value={verificationCode}
-                    onChange={(e) => setVerificationCode(e.target.value)}
+                    onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ""))}
                     placeholder="123456"
                     className="w-full h-11 px-3.5 text-center text-base tracking-widest bg-muted/60 border border-border/80 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold"
                   />
@@ -647,92 +837,60 @@ export function SettingsPage() {
                 <SheetFooter className="p-0 pt-2 flex flex-row gap-2">
                   <button
                     type="button"
-                    onClick={() => setIs2FAOpen(false)}
+                    onClick={() => { setIs2FAOpen(false); setTwoFactorSetup(null); setQrDataUrl(null) }}
                     className="flex-1 h-11 rounded-xl border border-border text-foreground font-bold text-xs hover:bg-muted"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
-                    onClick={toggle2FA}
-                    disabled={verificationCode.length < 6}
+                    onClick={handleConfirm2FA}
+                    disabled={verificationCode.length < 6 || !recoveryAcknowledged || confirmTwoFactor.isPending}
                     className="flex-1 h-11 rounded-xl bg-primary text-white font-extrabold text-xs shadow-md shadow-primary/20 hover:bg-primary/90 disabled:opacity-50"
                   >
-                    Enable 2FA
+                    {confirmTwoFactor.isPending ? "Verifying…" : "Enable 2FA"}
                   </button>
                 </SheetFooter>
               </div>
-            )}
+            ) : null}
           </div>
         </SheetContent>
       </Sheet>
 
       {/* ─── CONFIRMATION MODALS (DIALOG) ────────────────────────────────────── */}
 
-      {/* 1. Regenerate API Key Modal */}
-      <Dialog open={isRegenerateApiKeyOpen} onOpenChange={setIsRegenerateApiKeyOpen}>
-        <DialogContent className="sm:max-w-md rounded-3xl p-6 bg-card border border-border shadow-2xl">
-          <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mb-2">
-              <AlertTriangle className="w-6 h-6" />
-            </div>
-            <DialogTitle className="text-lg font-black text-foreground">Regenerate Secret API Key?</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground leading-relaxed mt-1">
-              Warning: Regenerating your live API key will <span className="font-bold text-foreground">immediately invalidate</span> your current secret key. Any active API integrations or automated scripts using the old key will stop working.
-            </DialogDescription>
-          </DialogHeader>
-
-          <DialogFooter className="mt-4 flex flex-row gap-2">
-            <button
-              type="button"
-              onClick={() => setIsRegenerateApiKeyOpen(false)}
-              className="flex-1 h-11 rounded-xl border border-border text-foreground font-extrabold text-xs hover:bg-muted"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={handleRegenerateKey}
-              className="flex-1 h-11 rounded-xl bg-amber-600 text-white font-extrabold text-xs shadow-md shadow-amber-600/20 hover:bg-amber-700"
-            >
-              Yes, Regenerate Key
-            </button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* 2. Deactivate Account Danger Modal */}
-      <Dialog open={isDeactivateAccountOpen} onOpenChange={setIsDeactivateAccountOpen}>
+      {/* Revoke Session Modal */}
+      <Dialog open={confirmRevokeSession !== null} onOpenChange={(open) => !open && setConfirmRevokeSession(null)}>
         <DialogContent className="sm:max-w-md rounded-3xl p-6 bg-card border border-border shadow-2xl">
           <DialogHeader>
             <div className="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mb-2">
-              <ShieldAlert className="w-6 h-6" />
+              <Trash2 className="w-6 h-6" />
             </div>
-            <DialogTitle className="text-lg font-black text-destructive">Deactivate Advertiser Account?</DialogTitle>
+            <DialogTitle className="text-lg font-black text-foreground">Sign Out This Device?</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed mt-1">
-              Are you sure you want to deactivate your CampaignHQ account? Your running campaigns will be paused and your wallet balance will remain preserved for payout request.
+              This device will be immediately signed out of your account.
             </DialogDescription>
           </DialogHeader>
 
           <DialogFooter className="mt-4 flex flex-row gap-2">
             <button
               type="button"
-              onClick={() => setIsDeactivateAccountOpen(false)}
+              onClick={() => setConfirmRevokeSession(null)}
               className="flex-1 h-11 rounded-xl border border-border text-foreground font-extrabold text-xs hover:bg-muted"
             >
               Cancel
             </button>
             <button
               type="button"
-              onClick={handleDeactivateAccount}
-              className="flex-1 h-11 rounded-xl bg-destructive text-white font-extrabold text-xs shadow-md shadow-destructive/20 hover:bg-destructive/90"
+              onClick={handleRevokeSession}
+              disabled={revokeSession.isPending}
+              className="flex-1 h-11 rounded-xl bg-destructive text-white font-extrabold text-xs shadow-md shadow-destructive/20 hover:bg-destructive/90 disabled:opacity-60"
             >
-              Confirm Deactivation
+              {revokeSession.isPending ? "Signing out…" : "Yes, Sign Out"}
             </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
     </motion.div>
   )
 }

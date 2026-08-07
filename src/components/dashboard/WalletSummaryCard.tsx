@@ -1,11 +1,19 @@
 import { useMemo } from "react"
 import { NavLink } from "react-router-dom"
 import { Plus, Zap, ArrowLeftRight } from "lucide-react"
-import { mockWallet, mockCampaigns } from "@/lib/mockData"
-import { formatCurrency } from "@/lib/utils"
+import { useAuthStore } from "@/stores/authStore"
+import { useWallet } from "@/hooks/api/useWallet"
+import { useCampaigns } from "@/hooks/api/useCampaigns"
+import { centsToAmount, formatCurrency } from "@/lib/utils"
+import { Skeleton } from "@/components/ui/skeleton"
+
+const RUNNING_STATUSES = new Set(["active", "approved", "syncing"])
 
 export function WalletSummaryCard() {
-  const { available_balance } = mockWallet
+  const user = useAuthStore((state) => state.user)
+  const organizationId = user?.current_organization_id
+  const { data: wallet, isLoading: isWalletLoading } = useWallet(organizationId)
+  const { data: campaigns } = useCampaigns({ per_page: 100 })
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours()
@@ -14,11 +22,10 @@ export function WalletSummaryCard() {
     return "Good evening"
   }, [])
 
-  const runningCampaignsCount = useMemo(() => {
-    return mockCampaigns.filter(
-      (c) => c.status === "running" || c.status === "approved"
-    ).length
-  }, [])
+  const runningCampaignsCount = useMemo(
+    () => campaigns?.filter((c) => RUNNING_STATUSES.has(c.status)).length ?? 0,
+    [campaigns],
+  )
 
   return (
     <div className="group relative -mx-4 -mt-4 space-y-6 overflow-hidden rounded-b-[28px] border-b border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 p-6 text-white shadow-xl sm:mx-0 sm:mt-0 sm:rounded-[28px] sm:border sm:p-8 dark:border-border/80 dark:bg-card">
@@ -52,7 +59,7 @@ export function WalletSummaryCard() {
           <p className="mt-0.5 text-xs text-slate-300 sm:text-sm dark:text-muted-foreground">
             {greeting},{" "}
             <span className="font-semibold text-white dark:text-foreground">
-              Oyekanmi Mubarak
+              {user?.name ?? "there"}
             </span>
             . {runningCampaignsCount} active campaigns currently running.
           </p>
@@ -64,9 +71,20 @@ export function WalletSummaryCard() {
         <p className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase sm:text-xs dark:text-muted-foreground">
           Your Available Balance
         </p>
-        <p className="text-3xl font-black tracking-tight text-white sm:text-4xl lg:text-5xl dark:text-foreground">
-          {formatCurrency(available_balance)}
-        </p>
+        {isWalletLoading || !wallet ? (
+          <div className="flex justify-center pt-1">
+            <Skeleton className="h-9 w-40 rounded-xl bg-slate-700/60" />
+          </div>
+        ) : (
+          <p className="text-3xl font-black tracking-tight text-white sm:text-4xl lg:text-5xl dark:text-foreground">
+            {formatCurrency(centsToAmount(wallet.available_balance_cents), wallet.currency_code)}
+          </p>
+        )}
+        {wallet?.is_frozen && (
+          <p className="text-[11px] font-bold text-destructive-foreground bg-destructive/80 inline-block px-2.5 py-0.5 rounded-full mt-1">
+            Wallet frozen
+          </p>
+        )}
       </div>
 
       {/* Translucent Action Bar */}

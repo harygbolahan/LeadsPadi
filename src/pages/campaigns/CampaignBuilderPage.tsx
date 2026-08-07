@@ -1,714 +1,379 @@
-import { useState, useEffect, useRef } from "react"
+import { useMemo, useState } from "react"
 import { NavLink, useNavigate } from "react-router-dom"
-import { motion, AnimatePresence } from "framer-motion"
-import {
-  ArrowLeft, Check, Globe, ShieldCheck, Rocket, TrendingUp, Video, Zap,
-  FileText, Calendar, ChevronDown, ChevronUp, X, Sparkles, Wallet
-} from "lucide-react"
-import { useCampaignBuilderStore } from "@/stores/campaignBuilderStore"
-import { PLATFORMS, CATEGORIES, QUANTITY_PRESETS } from "@/lib/constants"
-import { mockWallet } from "@/lib/mockData"
-import { formatCurrency, formatNumber, detectPlatformFromUrl, cn } from "@/lib/utils"
+import { motion } from "framer-motion"
+import { ArrowLeft, Rocket, ShieldCheck, Wallet, AlertTriangle, Check, ChevronLeft } from "lucide-react"
+import { useAuthStore } from "@/stores/authStore"
+import { useOrganization } from "@/hooks/api/useOrganization"
+import { useWallet } from "@/hooks/api/useWallet"
+import { useCampaignTypes, useCreateCampaign } from "@/hooks/api/useCampaigns"
+import { ApiError } from "@/lib/apiClient"
+import { centsToAmount, formatCurrency, formatNumber, cn } from "@/lib/utils"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
+import { DynamicFieldsForm } from "@/components/campaigns/DynamicFieldsForm"
 import { FundWalletModal } from "@/components/common/FundWalletModal"
+import { Skeleton } from "@/components/ui/skeleton"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
-
-const COUNTRIES_LIST = [
-  { name: "United States", code: "US" },
-  { name: "United Kingdom", code: "GB" },
-  { name: "Canada", code: "CA" },
-  { name: "Australia", code: "AU" },
-  { name: "Germany", code: "DE" },
-  { name: "France", code: "FR" },
-  { name: "Nigeria", code: "NG" },
-  { name: "Ghana", code: "GH" },
-  { name: "Kenya", code: "KE" },
-  { name: "South Africa", code: "ZA" },
-  { name: "India", code: "IN" },
-  { name: "Brazil", code: "BR" },
-]
-
-const CAMPAIGN_PRESETS = [
-  {
-    id: "viral_starter",
-    title: "Viral Starter",
-    icon: Rocket,
-    platform: "twitter",
-    category: "Likes / Retweets",
-    quantity: 1000,
-    unit_price: 15,
-    description: "Boost post reach & engagement rapidly",
-  },
-  {
-    id: "audience_surge",
-    title: "Audience Surge",
-    icon: TrendingUp,
-    platform: "instagram",
-    category: "Followers",
-    quantity: 500,
-    unit_price: 25,
-    description: "Grow authentic follower base",
-  },
-  {
-    id: "video_boost",
-    title: "Video Engagement",
-    icon: Video,
-    platform: "youtube",
-    category: "Views",
-    quantity: 5000,
-    unit_price: 10,
-    description: "High-retention watch time boost",
-  },
-  {
-    id: "express_tiktok",
-    title: "Express TikTok",
-    icon: Zap,
-    platform: "tiktok",
-    category: "Likes",
-    quantity: 2000,
-    unit_price: 20,
-    description: "Algorithm trigger package",
-  },
-]
+import type { CampaignType } from "@/types/campaign"
 
 export function CampaignBuilderPage() {
   const navigate = useNavigate()
-  const { draft, updateDraft, resetDraft } = useCampaignBuilderStore()
-  const { available_balance } = mockWallet
-  const section2Ref = useRef<HTMLDivElement>(null)
+  const organizationId = useAuthStore((state) => state.user?.current_organization_id)
+  const { data: organization } = useOrganization(organizationId)
+  const { data: wallet } = useWallet(organizationId)
+  const { data: campaignTypes, isLoading: isLoadingTypes } = useCampaignTypes()
+  const createCampaign = useCreateCampaign()
 
-  // Collapsible Accordions State
-  const [openAccordions, setOpenAccordions] = useState<{
-    guidelines: boolean
-    countries: boolean
-    schedule: boolean
-  }>({
-    guidelines: true,
-    countries: false,
-    schedule: false,
-  })
-
-  const [showReviewModal, setShowReviewModal] = useState(false)
+  const [selectedTypeId, setSelectedTypeId] = useState<string | null>(null)
+  const [name, setName] = useState("")
+  const [description, setDescription] = useState("")
+  const [targetUnits, setTargetUnits] = useState<number>(1000)
+  const [unitPrice, setUnitPrice] = useState<number>(0)
+  const [fields, setFields] = useState<Record<string, unknown>>({})
+  const [startsAt, setStartsAt] = useState("")
+  const [endsAt, setEndsAt] = useState("")
+  const [error, setError] = useState<string | null>(null)
   const [isFundModalOpen, setIsFundModalOpen] = useState(false)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [agreed, setAgreed] = useState(false)
-  const [autoDetected, setAutoDetected] = useState<string | null>(null)
 
-  // Calculations
-  const platform = draft.platform || "twitter"
-  const categories = CATEGORIES[platform] ?? CATEGORIES.all
-  const category = draft.category || categories[0]
-  const quantity = draft.quantity || 500
-  const reward = draft.unit_price || 15.0
+  const platforms = useMemo(() => Object.entries(campaignTypes ?? {}), [campaignTypes])
 
-  const totalBudget = quantity * reward
-  const hasEnoughFunds = available_balance >= totalBudget
+  const allTypes = useMemo(() => Object.values(campaignTypes ?? {}).flat(), [campaignTypes])
+  const selectedType: CampaignType | undefined = useMemo(
+    () => allTypes.find((t) => t.id === selectedTypeId),
+    [allTypes, selectedTypeId],
+  )
 
-  const lastDetectedUrlRef = useRef<string>("")
+  const currency = organization?.currency_code
+  const availableBalanceCents = wallet?.available_balance_cents ?? 0
+  const budgetCents = targetUnits * unitPrice
+  const hasEnoughFunds = availableBalanceCents >= budgetCents
 
-  const scrollToNextSection = () => {
-    setTimeout(() => {
-      section2Ref.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-    }, 100)
+  const handleSelectType = (type: CampaignType) => {
+    setSelectedTypeId(type.id)
+    setUnitPrice(type.default_unit_price_cents)
+    setFields({})
+    setName((current) => current || type.display_name)
+    setError(null)
   }
 
-  // Auto URL platform detection effect
-  useEffect(() => {
-    if (draft.target_url && draft.target_url !== lastDetectedUrlRef.current) {
-      const detected = detectPlatformFromUrl(draft.target_url)
-      if (detected && PLATFORMS.some((p) => p.id === detected)) {
-        lastDetectedUrlRef.current = draft.target_url
-        if (detected !== platform) {
-          const platformCats = CATEGORIES[detected] ?? CATEGORIES.all
-          updateDraft({
-            platform: detected,
-            category: platformCats[0],
-          })
-        }
-        setAutoDetected(detected)
-        scrollToNextSection()
-        setTimeout(() => setAutoDetected(null), 3000)
+  const handleFieldChange = (key: string, value: unknown) => {
+    setFields((prev) => ({ ...prev, [key]: value }))
+  }
+
+  const isFormValid =
+    !!selectedType &&
+    name.trim().length >= 3 &&
+    targetUnits >= 1 &&
+    unitPrice >= (selectedType?.min_unit_price_cents ?? 1) &&
+    unitPrice <= (selectedType?.max_unit_price_cents ?? Number.MAX_SAFE_INTEGER)
+
+  const handleCreate = async () => {
+    if (!selectedType || !isFormValid) return
+    setError(null)
+    try {
+      const campaign = await createCampaign.mutateAsync({
+        campaign_type_id: selectedType.id,
+        name: name.trim(),
+        description: description.trim() || null,
+        target_units: targetUnits,
+        unit_price_cents: unitPrice,
+        fields,
+        ...(startsAt ? { starts_at: new Date(startsAt).toISOString() } : {}),
+        ...(endsAt ? { ends_at: new Date(endsAt).toISOString() } : {}),
+      })
+      navigate(`/campaigns/${campaign.id}`)
+    } catch (err) {
+      if (err instanceof ApiError && err.errorCode === "CAMPAIGN_TYPE_DISABLED") {
+        setError("This campaign type was just disabled and can no longer be used. Pick a different type.")
+      } else if (err instanceof ApiError && err.errors) {
+        setError(Object.values(err.errors).flat()[0] ?? err.message)
+      } else if (err instanceof ApiError) {
+        setError(err.message)
+      } else {
+        setError("Something went wrong creating the campaign. Please try again.")
       }
     }
-  }, [draft.target_url, platform, updateDraft])
-
-
-  const toggleAccordion = (key: "guidelines" | "countries" | "schedule") => {
-    setOpenAccordions((prev) => ({ ...prev, [key]: !prev[key] }))
-  }
-
-  const handleSelectPlatform = (platformId: string) => {
-    updateDraft({ platform: platformId, category: CATEGORIES[platformId]?.[0] })
-    scrollToNextSection()
-  }
-
-  const applyPreset = (preset: (typeof CAMPAIGN_PRESETS)[0]) => {
-    updateDraft({
-      platform: preset.platform,
-      category: preset.category,
-      quantity: preset.quantity,
-      unit_price: preset.unit_price,
-    })
-    scrollToNextSection()
-  }
-
-
-  const handleLaunch = async () => {
-    setIsSubmitting(true)
-    await new Promise((r) => setTimeout(r, 1200))
-    setIsSubmitting(false)
-    resetDraft()
-    setShowReviewModal(false)
-    navigate("/campaigns")
   }
 
   return (
     <>
-      <motion.div
-        variants={staggerContainer}
-        initial="hidden"
-        animate="show"
-        className="space-y-6 max-w-6xl mx-auto"
-      >
-        {/* Back Link & Header */}
-        <motion.div variants={staggerItem} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <NavLink to="/campaigns" className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-primary transition-colors mb-2">
-              <ArrowLeft className="w-4 h-4" /> Back to Campaigns
-            </NavLink>
-            <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight flex items-center gap-2">
-              <span>Create Campaign</span>
-              <Rocket className="w-6 h-6 text-primary" />
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              Configure parameters and deploy instant growth engagements
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={resetDraft}
-            className="text-xs font-bold text-muted-foreground hover:text-foreground underline self-start sm:self-auto"
-          >
-            Reset Form
-          </button>
+      <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-6 max-w-6xl mx-auto">
+        <motion.div variants={staggerItem}>
+          <NavLink to="/campaigns" className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-primary transition-colors mb-2">
+            <ArrowLeft className="w-4 h-4" /> Back to Campaigns
+          </NavLink>
+          <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight flex items-center gap-2">
+            <span>Create Campaign</span>
+            <Rocket className="w-6 h-6 text-primary" />
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+            {selectedType ? "Configure your campaign details" : "Choose a campaign type to get started"}
+          </p>
         </motion.div>
 
-        {/* Quick Presets Bar */}
-        <motion.div variants={staggerItem} className="space-y-2">
-          <div className="flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-primary" />
-            <span className="text-xs font-extrabold text-foreground uppercase tracking-wider">1-Click Campaign Templates</span>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {CAMPAIGN_PRESETS.map((preset) => {
-              const PresetIcon = preset.icon
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => applyPreset(preset)}
-                  className="bg-card rounded-2xl border border-border/80 p-3.5 text-left hover:border-primary/50 hover:shadow-md transition-all group relative overflow-hidden"
-                >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-                      <PresetIcon className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-[10px] font-extrabold text-primary bg-brand-surface px-2 py-0.5 rounded-full border border-brand-light">
-                      {formatCurrency(preset.quantity * preset.unit_price)}
-                    </span>
-                  </div>
-                  <h4 className="text-xs font-black text-foreground group-hover:text-primary transition-colors">{preset.title}</h4>
-                  <p className="text-[10px] text-muted-foreground truncate mt-0.5">{preset.description}</p>
-                </button>
-              )
-            })}
-          </div>
-        </motion.div>
-
-        {/* Main 2-Column Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column (7 Cols) - Configurator Cards */}
-          <div className="lg:col-span-7 space-y-6">
-            {/* Card 1: Platform & Category */}
-            <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 p-6 shadow-sm space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-border/60">
-                <h3 className="text-base font-black text-foreground tracking-tight flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center font-bold">1</span>
-                  <span>Target Platform & Category</span>
-                </h3>
-                {autoDetected && (
-                  <span className="text-[10px] font-extrabold text-primary bg-brand-surface px-2.5 py-1 rounded-lg border border-brand-light animate-bounce flex items-center gap-1">
-                    <Sparkles className="w-3 h-3 text-primary inline" /> Auto-detected {autoDetected}
-                  </span>
-                )}
+        {!selectedType ? (
+          <motion.div variants={staggerItem} className="space-y-6">
+            {isLoadingTypes ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <Skeleton key={i} className="h-28 rounded-2xl" />
+                ))}
               </div>
-
-              {/* Platform Selector Grid */}
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
-                {PLATFORMS.map((p) => {
-                  const isSelected = platform === p.id
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => handleSelectPlatform(p.id)}
-                      className={cn(
-                        "flex flex-col items-center gap-2 p-3 rounded-2xl border text-center transition-all group relative overflow-hidden",
-                        isSelected
-                          ? "border-primary bg-brand-surface text-primary font-bold shadow-xs ring-1 ring-primary/40"
-                          : "border-border/80 bg-card text-foreground hover:border-primary/40 hover:bg-muted/40",
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "w-9 h-9 rounded-xl flex items-center justify-center transition-transform group-hover:scale-105",
-                          isSelected ? "bg-white text-primary shadow-xs" : "bg-muted text-muted-foreground",
-                        )}
-                      >
-                        <PlatformIcon platform={p.id} className="w-4 h-4" />
-                      </div>
-                      <span className="text-[11px] font-bold truncate w-full">{p.label}</span>
-                    </button>
-                  )
-                })}
+            ) : platforms.length === 0 ? (
+              <div className="bg-card rounded-3xl border border-border/80 p-10 text-center text-sm text-muted-foreground">
+                No campaign types are available right now. Please check back later.
               </div>
-
-              {/* Category Chips */}
-              <div className="space-y-1.5 pt-2">
-                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">Engagement Category</label>
-                <div className="flex flex-wrap gap-2">
-                  {categories.map((cat) => {
-                    const isSelected = (draft.category || categories[0]) === cat
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => updateDraft({ category: cat })}
-                        className={cn(
-                          "px-3.5 py-2 rounded-xl text-xs font-extrabold border transition-all",
-                          isSelected
-                            ? "bg-primary text-white border-primary shadow-xs"
-                            : "bg-muted/40 border-border/70 text-foreground hover:border-primary/50",
-                        )}
-                      >
-                        {cat}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Card 2: Target URL & Guidelines (Inline Accordion) */}
-            <motion.div ref={section2Ref} variants={staggerItem} className="bg-card rounded-3xl border border-border/80 p-6 shadow-sm space-y-4 scroll-mt-6">
-
-              <div className="flex items-center justify-between pb-3 border-b border-border/60">
-                <h3 className="text-base font-black text-foreground tracking-tight flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center font-bold">2</span>
-                  <span>Target Link & Guidelines</span>
-                </h3>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">Target Post or Profile URL</label>
-                <input
-                  type="url"
-                  value={draft.target_url ?? ""}
-                  onChange={(e) => updateDraft({ target_url: e.target.value })}
-                  placeholder="https://instagram.com/p/... or https://x.com/..."
-                  className="w-full h-12 px-4 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium transition-all"
-                />
-              </div>
-
-              {/* Execution Guidelines Collapsible Accordion */}
-              <div className="border border-border/70 rounded-2xl overflow-hidden bg-muted/30">
-                <button
-                  type="button"
-                  onClick={() => toggleAccordion("guidelines")}
-                  className="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-muted/50 transition-colors"
-                >
+            ) : (
+              platforms.map(([platform, types]) => (
+                <div key={platform} className="space-y-2.5">
                   <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-primary" />
-                    <span className="text-xs font-extrabold text-foreground">Custom Execution Guidelines</span>
+                    <div className="w-7 h-7 rounded-lg bg-brand-surface text-primary flex items-center justify-center">
+                      <PlatformIcon platform={platform} className="w-3.5 h-3.5" />
+                    </div>
+                    <h3 className="text-xs font-extrabold text-foreground uppercase tracking-wider">{platform}</h3>
                   </div>
-                  {openAccordions.guidelines ? (
-                    <ChevronUp className="w-4 h-4 text-muted-foreground" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                  )}
-                </button>
-
-                {openAccordions.guidelines && (
-                  <div className="p-4 pt-0 border-t border-border/50 space-y-2">
-                    <textarea
-                      rows={3}
-                      value={draft.instructions ?? ""}
-                      onChange={(e) => updateDraft({ instructions: e.target.value })}
-                      placeholder="Specify task instructions e.g. Like post, retweet, and leave a positive comment..."
-                      className="w-full p-3 text-xs bg-background border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium resize-none"
-                    />
-                    <p className="text-[11px] text-muted-foreground">Clear guidelines ensure high quality fulfillment.</p>
-                  </div>
-                )}
-              </div>
-            </motion.div>
-
-            {/* Card 3: Quantity & Rate */}
-            <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 p-6 shadow-sm space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-border/60">
-                <h3 className="text-base font-black text-foreground tracking-tight flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center font-bold">3</span>
-                  <span>Volume & Service Rate</span>
-                </h3>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Quantity */}
-                <div>
-                  <label className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">Target Engagements</label>
-                  <input
-                    type="number"
-                    min={10}
-                    max={100000}
-                    value={quantity}
-                    onChange={(e) => updateDraft({ quantity: Number(e.target.value) })}
-                    className="w-full h-11 px-4 text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold transition-all"
-                  />
-                  <div className="flex gap-1.5 mt-2">
-                    {QUANTITY_PRESETS.map((preset) => (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                    {types.map((type) => (
                       <button
-                        key={preset}
+                        key={type.id}
                         type="button"
-                        onClick={() => updateDraft({ quantity: preset })}
-                        className={cn(
-                          "flex-1 h-7 text-[10px] font-black rounded-lg border transition-all",
-                          quantity === preset
-                            ? "bg-primary text-white border-primary"
-                            : "bg-muted/40 border-border/60 text-muted-foreground hover:text-foreground",
-                        )}
+                        onClick={() => handleSelectType(type)}
+                        className="bg-card rounded-2xl border border-border/80 p-4 text-left hover:border-primary/50 hover:shadow-md transition-all group"
                       >
-                        {preset >= 1000 ? `${preset / 1000}K` : preset}
+                        <h4 className="text-xs font-black text-foreground group-hover:text-primary transition-colors">
+                          {type.display_name}
+                        </h4>
+                        {type.description && (
+                          <p className="text-[10px] text-muted-foreground mt-1 line-clamp-2">{type.description}</p>
+                        )}
+                        <p className="text-[11px] font-bold text-primary mt-2">
+                          {formatCurrency(centsToAmount(type.default_unit_price_cents), currency)} / {type.unit_label}
+                        </p>
                       </button>
                     ))}
                   </div>
                 </div>
-
-                {/* Reward Rate / Unit price */}
-                <div>
-                  <label className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">Unit Rate (₦ / engagement)</label>
-                  <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground font-bold text-xs">₦</span>
-                    <input
-                      type="number"
-                      min={5}
-                      step={1}
-                      value={reward}
-                      onChange={(e) => updateDraft({ unit_price: Number(e.target.value) })}
-                      className="w-full h-11 pl-8 pr-4 text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-black transition-all"
-                    />
-                  </div>
-                  <div className="flex gap-1.5 mt-2">
-                    {[10, 15, 25, 50].map((rate) => (
-                      <button
-                        key={rate}
-                        type="button"
-                        onClick={() => updateDraft({ unit_price: rate })}
-                        className={cn(
-                          "flex-1 h-7 text-[10px] font-black rounded-lg border transition-all",
-                          reward === rate
-                            ? "bg-primary text-white border-primary"
-                            : "bg-muted/40 border-border/60 text-muted-foreground hover:text-foreground",
-                        )}
-                      >
-                        ₦{rate}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Card 4: Geo-Targeting & Delivery Schedule Accordions */}
-            <motion.div variants={staggerItem} className="space-y-3">
-              {/* Country Targeting Accordion */}
-              <div className="bg-card rounded-3xl border border-border/80 overflow-hidden shadow-sm">
-                <button
-                  type="button"
-                  onClick={() => toggleAccordion("countries")}
-                  className="w-full p-5 flex items-center justify-between text-left hover:bg-muted/30 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <Globe className="w-5 h-5 text-primary" />
-                    <div>
-                      <h4 className="text-xs font-extrabold text-foreground">Target Regions & Geo-Fencing</h4>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        {draft.target_countries?.length ? `${draft.target_countries.length} Countries Selected` : "Worldwide (All Locations)"}
-                      </p>
-                    </div>
-                  </div>
-                  {openAccordions.countries ? (
-                    <ChevronUp className="w-4 h-4 text-muted-foreground" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                  )}
-                </button>
-
-                {openAccordions.countries && (
-                  <div className="p-5 pt-0 border-t border-border/60 space-y-3">
-                    <button
-                      type="button"
-                      onClick={() => updateDraft({ target_countries: [] })}
-                      className={cn(
-                        "w-full p-2.5 rounded-xl border text-xs font-bold flex items-center justify-between transition-all",
-                        (!draft.target_countries || draft.target_countries.length === 0)
-                          ? "border-primary bg-brand-surface text-primary"
-                          : "border-border/80 text-foreground",
-                      )}
-                    >
-                      <span className="flex items-center gap-2"><Globe className="w-4 h-4" /> Worldwide (No restriction)</span>
-                      {(!draft.target_countries || draft.target_countries.length === 0) && <Check className="w-4 h-4" />}
-                    </button>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
-                      {COUNTRIES_LIST.map((c) => {
-                        const isSelected = (draft.target_countries || []).includes(c.code)
-                        return (
-                          <button
-                            key={c.code}
-                            type="button"
-                            onClick={() => {
-                              const current = draft.target_countries || []
-                              const updated = isSelected ? current.filter((code) => code !== c.code) : [...current, c.code]
-                              updateDraft({ target_countries: updated })
-                            }}
-                            className={cn(
-                              "p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between text-left transition-all",
-                              isSelected ? "border-primary bg-brand-surface text-primary" : "border-border/80 text-foreground hover:border-primary/40",
-                            )}
-                          >
-                            <span>{c.name} ({c.code})</span>
-                            {isSelected && <Check className="w-3.5 h-3.5 text-primary" />}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Delivery Speed & Schedule Accordion */}
-              <div className="bg-card rounded-3xl border border-border/80 overflow-hidden shadow-sm">
-                <button
-                  type="button"
-                  onClick={() => toggleAccordion("schedule")}
-                  className="w-full p-5 flex items-center justify-between text-left hover:bg-muted/30 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <Calendar className="w-5 h-5 text-primary" />
-                    <div>
-                      <h4 className="text-xs font-extrabold text-foreground">Delivery Schedule & Drip Feed</h4>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        {draft.start_date ? `Starts ${draft.start_date}` : "Instant Launch"} · {draft.drip_rate ? `${draft.drip_rate}/hr Drip` : "Max Speed"}
-                      </p>
-                    </div>
-                  </div>
-                  {openAccordions.schedule ? (
-                    <ChevronUp className="w-4 h-4 text-muted-foreground" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                  )}
-                </button>
-
-                {openAccordions.schedule && (
-                  <div className="p-5 pt-0 border-t border-border/60 space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-xs font-bold text-foreground mb-1 block uppercase tracking-wider">Start Date</label>
-                        <input
-                          type="date"
-                          value={draft.start_date ?? ""}
-                          onChange={(e) => updateDraft({ start_date: e.target.value })}
-                          className="w-full h-11 px-3.5 text-xs bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-xs font-bold text-foreground mb-1 block uppercase tracking-wider">
-                          Drip Speed ({draft.drip_rate ? `${draft.drip_rate}/hr` : "Instant Launch"})
-                        </label>
-                        <input
-                          type="range"
-                          min={0}
-                          max={500}
-                          step={10}
-                          value={draft.drip_rate ?? 0}
-                          onChange={(e) => updateDraft({ drip_rate: Number(e.target.value) })}
-                          className="w-full accent-primary mt-2"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          </div>
-
-          {/* Right Column (5 Cols) - Sticky Budget Summary */}
-          <div className="lg:col-span-5 lg:sticky lg:top-6 space-y-4">
-            <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 p-6 shadow-sm space-y-5">
-              <div className="flex items-center justify-between pb-3 border-b border-border/60">
-                <h3 className="text-base font-black text-foreground tracking-tight flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-warning" />
-                  <span>Budget Summary</span>
-                </h3>
-                <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">Real-time</span>
-              </div>
-
-              <div className="space-y-3 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground font-medium">Platform & Action</span>
-                  <span className="font-extrabold text-foreground capitalize">{platform} · {category}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground font-medium">Quantity</span>
-                  <span className="font-extrabold text-foreground">{formatNumber(quantity)} engagements</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground font-medium">Unit Rate</span>
-                  <span className="font-extrabold text-foreground">{formatCurrency(reward)} / unit</span>
-                </div>
-
-                <div className="border-t border-border/60 pt-3 flex justify-between items-center">
-                  <span className="font-black text-foreground uppercase tracking-wider text-xs">TOTAL BUDGET</span>
-                  <span className="font-black text-primary text-2xl tracking-tight">{formatCurrency(totalBudget)}</span>
-                </div>
-              </div>
-
-              {/* Wallet Balance Check */}
-              <div className="bg-muted/40 p-4 rounded-2xl border border-border/60 flex items-center justify-between text-xs">
-                <div>
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">AVAILABLE WALLET</span>
-                  <span className="font-black text-foreground">{formatCurrency(available_balance)}</span>
-                </div>
-                {!hasEnoughFunds ? (
+              ))
+            )}
+          </motion.div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left Column: Form */}
+            <div className="lg:col-span-7 space-y-6">
+              <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 p-6 shadow-sm space-y-5">
+                <div className="flex items-center justify-between pb-3 border-b border-border/60">
                   <button
                     type="button"
-                    onClick={() => setIsFundModalOpen(true)}
-                    className="text-xs font-extrabold text-primary hover:underline flex items-center gap-1"
+                    onClick={() => setSelectedTypeId(null)}
+                    className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-primary transition-colors"
                   >
-                    <Wallet className="w-3.5 h-3.5" /> + Top Up
+                    <ChevronLeft className="w-4 h-4" /> Change Type
                   </button>
-                ) : (
-                  <span className="text-[10px] font-bold text-success bg-success/10 px-2 py-0.5 rounded-md">Sufficient Funds</span>
-                )}
-              </div>
-
-              {/* Launch Campaign Modal Trigger Button */}
-              <button
-                type="button"
-                disabled={!draft.target_url}
-                onClick={() => {
-                  if (!hasEnoughFunds) {
-                    setIsFundModalOpen(true)
-                    return
-                  }
-                  setShowReviewModal(true)
-                }}
-                className={cn(
-                  "w-full h-12 rounded-2xl font-black text-xs sm:text-sm shadow-lg transition-all flex items-center justify-center gap-2 active:scale-[0.99]",
-                  hasEnoughFunds
-                    ? "bg-primary text-white shadow-primary/25 hover:bg-primary/90"
-                    : "bg-warning text-white shadow-warning/20 hover:bg-warning/90",
-                  !draft.target_url && "opacity-50 cursor-not-allowed",
-                )}
-              >
-                {hasEnoughFunds ? (
-                  <>
-                    <Rocket className="w-4 h-4" />
-                    <span>Review & Launch Campaign</span>
-                  </>
-                ) : (
-                  <>
-                    <Wallet className="w-4 h-4" />
-                    <span>Top Up Wallet to Launch</span>
-                  </>
-                )}
-              </button>
-            </motion.div>
-          </div>
-        </div>
-
-        {/* ─── REVIEW & LAUNCH MODAL DIALOG ─── */}
-        <AnimatePresence>
-          {showReviewModal && (
-            <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-card rounded-3xl border border-border/80 p-6 sm:p-7 max-w-lg w-full space-y-5 shadow-2xl relative"
-              >
-                <div className="flex items-center justify-between border-b border-border/60 pb-3">
-                  <h3 className="text-lg font-black text-foreground">Confirm Campaign Order</h3>
-                  <button onClick={() => setShowReviewModal(false)} className="text-muted-foreground hover:text-foreground">
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
-
-                <div className="space-y-2 bg-muted/30 p-4 rounded-2xl border border-border/60 text-xs">
-                  <div className="flex justify-between py-1 border-b border-border/40">
-                    <span className="text-muted-foreground font-medium">Platform & Category</span>
-                    <span className="font-extrabold text-foreground capitalize">{platform} · {category}</span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-border/40">
-                    <span className="text-muted-foreground font-medium">Target URL</span>
-                    <span className="font-extrabold text-primary truncate max-w-[200px]">{draft.target_url}</span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-border/40">
-                    <span className="text-muted-foreground font-medium">Engagements Requested</span>
-                    <span className="font-extrabold text-foreground">{formatNumber(quantity)} units</span>
-                  </div>
-                  <div className="flex justify-between py-1 border-b border-border/40">
-                    <span className="text-muted-foreground font-medium">Total Price</span>
-                    <span className="font-black text-primary text-sm">{formatCurrency(totalBudget)}</span>
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-xl bg-brand-surface text-primary flex items-center justify-center">
+                      <PlatformIcon platform={selectedType.platform} className="w-4 h-4" />
+                    </div>
+                    <span className="text-xs font-extrabold text-foreground">{selectedType.display_name}</span>
                   </div>
                 </div>
 
-                <label className="flex items-start gap-3 cursor-pointer p-1">
+                {error && (
+                  <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                <div>
+                  <label htmlFor="campaign-name" className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">
+                    Campaign Name
+                  </label>
                   <input
-                    type="checkbox"
-                    checked={agreed}
-                    onChange={(e) => setAgreed(e.target.checked)}
-                    className="mt-0.5 rounded accent-primary w-4 h-4 cursor-pointer"
+                    id="campaign-name"
+                    type="text"
+                    minLength={3}
+                    maxLength={255}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Spring IG Follow Push"
+                    className="w-full h-11 px-4 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold transition-all"
                   />
-                  <span className="text-xs text-muted-foreground leading-relaxed">
-                    I authorize payment of <strong className="text-foreground">{formatCurrency(totalBudget)}</strong> for campaign execution.
-                  </span>
-                </label>
+                </div>
+
+                <div>
+                  <label htmlFor="campaign-description" className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">
+                    Description <span className="text-muted-foreground normal-case font-medium">(optional)</span>
+                  </label>
+                  <textarea
+                    id="campaign-description"
+                    rows={3}
+                    maxLength={2000}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Notes about this campaign…"
+                    className="w-full p-3 text-xs bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium resize-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="campaign-target-units" className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">
+                      Target {selectedType.unit_label}s
+                    </label>
+                    <input
+                      id="campaign-target-units"
+                      type="number"
+                      min={1}
+                      value={targetUnits}
+                      onChange={(e) => setTargetUnits(Math.max(1, Number(e.target.value)))}
+                      className="w-full h-11 px-4 text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold transition-all"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="campaign-unit-price" className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">
+                      Unit Price ({formatCurrency(centsToAmount(selectedType.min_unit_price_cents), currency)}–
+                      {formatCurrency(centsToAmount(selectedType.max_unit_price_cents), currency)})
+                    </label>
+                    <input
+                      id="campaign-unit-price"
+                      type="number"
+                      min={centsToAmount(selectedType.min_unit_price_cents)}
+                      max={centsToAmount(selectedType.max_unit_price_cents)}
+                      step={0.01}
+                      value={centsToAmount(unitPrice)}
+                      onChange={(e) => setUnitPrice(Math.round(Number(e.target.value) * 100))}
+                      className="w-full h-11 px-4 text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-black transition-all"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="campaign-starts-at" className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">
+                      Start Date <span className="text-muted-foreground normal-case font-medium">(optional)</span>
+                    </label>
+                    <input
+                      id="campaign-starts-at"
+                      type="datetime-local"
+                      value={startsAt}
+                      onChange={(e) => setStartsAt(e.target.value)}
+                      className="w-full h-11 px-3.5 text-xs bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="campaign-ends-at" className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">
+                      End Date <span className="text-muted-foreground normal-case font-medium">(optional)</span>
+                    </label>
+                    <input
+                      id="campaign-ends-at"
+                      type="datetime-local"
+                      value={endsAt}
+                      onChange={(e) => setEndsAt(e.target.value)}
+                      className="w-full h-11 px-3.5 text-xs bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium"
+                    />
+                  </div>
+                </div>
+              </motion.div>
+
+              {Object.keys(selectedType.required_fields_schema?.properties ?? {}).length > 0 && (
+                <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 p-6 shadow-sm space-y-4">
+                  <h3 className="text-sm font-black text-foreground tracking-tight pb-3 border-b border-border/60">
+                    {selectedType.display_name} Details
+                  </h3>
+                  <DynamicFieldsForm schema={selectedType.required_fields_schema} values={fields} onChange={handleFieldChange} />
+                  {selectedType.requires_asset && (
+                    <p className="text-[11px] text-muted-foreground bg-muted/40 rounded-xl p-3 flex items-start gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-warning" />
+                      This campaign type requires a creative asset before it can be submitted — you can upload one from the
+                      campaign page after saving.
+                    </p>
+                  )}
+                </motion.div>
+              )}
+            </div>
+
+            {/* Right Column: Budget Summary */}
+            <div className="lg:col-span-5 lg:sticky lg:top-6 space-y-4">
+              <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 p-6 shadow-sm space-y-5">
+                <div className="flex items-center justify-between pb-3 border-b border-border/60">
+                  <h3 className="text-base font-black text-foreground tracking-tight flex items-center gap-2">
+                    <ShieldCheck className="w-5 h-5 text-warning" />
+                    <span>Budget Summary</span>
+                  </h3>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground font-medium">Campaign Type</span>
+                    <span className="font-extrabold text-foreground text-right">{selectedType.display_name}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground font-medium">Target</span>
+                    <span className="font-extrabold text-foreground">
+                      {formatNumber(targetUnits)} {selectedType.unit_label}s
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground font-medium">Unit Price</span>
+                    <span className="font-extrabold text-foreground">{formatCurrency(centsToAmount(unitPrice), currency)}</span>
+                  </div>
+
+                  <div className="border-t border-border/60 pt-3 flex justify-between items-center">
+                    <span className="font-black text-foreground uppercase tracking-wider text-xs">Budget</span>
+                    <span className="font-black text-primary text-2xl tracking-tight">
+                      {formatCurrency(centsToAmount(budgetCents), currency)}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="bg-muted/40 p-4 rounded-2xl border border-border/60 flex items-center justify-between text-xs">
+                  <div>
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">Available Wallet</span>
+                    <span className="font-black text-foreground">{formatCurrency(centsToAmount(availableBalanceCents), currency)}</span>
+                  </div>
+                  {!hasEnoughFunds ? (
+                    <button
+                      type="button"
+                      onClick={() => setIsFundModalOpen(true)}
+                      className="text-xs font-extrabold text-primary hover:underline flex items-center gap-1"
+                    >
+                      <Wallet className="w-3.5 h-3.5" /> Top Up
+                    </button>
+                  ) : (
+                    <span className="text-[10px] font-bold text-success bg-success/10 px-2 py-0.5 rounded-md">Sufficient Funds</span>
+                  )}
+                </div>
+
+                {!hasEnoughFunds && (
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    You can save this as a draft now — the budget is only reserved when you submit it for review.
+                  </p>
+                )}
 
                 <button
                   type="button"
-                  disabled={!agreed || isSubmitting}
-                  onClick={handleLaunch}
-                  className="w-full h-12 rounded-xl bg-primary text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  disabled={!isFormValid || createCampaign.isPending}
+                  onClick={handleCreate}
+                  className={cn(
+                    "w-full h-12 rounded-2xl font-black text-xs sm:text-sm shadow-lg transition-all flex items-center justify-center gap-2 active:scale-[0.99]",
+                    "bg-primary text-white shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed",
+                  )}
                 >
-                  {isSubmitting ? (
-                    <span>Processing & Launching...</span>
+                  {createCampaign.isPending ? (
+                    <span>Saving…</span>
                   ) : (
                     <>
-                      <Rocket className="w-4 h-4" />
-                      <span>Confirm & Launch Now</span>
+                      <Check className="w-4 h-4" />
+                      <span>Save as Draft</span>
                     </>
                   )}
                 </button>
               </motion.div>
             </div>
-          )}
-        </AnimatePresence>
+          </div>
+        )}
       </motion.div>
 
-      {/* Fund Wallet Modal */}
       <FundWalletModal isOpen={isFundModalOpen} onClose={() => setIsFundModalOpen(false)} />
     </>
   )

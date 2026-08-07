@@ -21,6 +21,12 @@ export function formatCurrency(amount: number, currency = "NGN"): string {
   }).format(amount)
 }
 
+// Backend money fields are always integer cents (see CONVENTIONS.md §7) —
+// convert before handing a value to formatCurrency.
+export function centsToAmount(cents: number): number {
+  return cents / 100
+}
+
 export function formatNumber(num: number): string {
   if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`
   if (num >= 1_000) return `${(num / 1_000).toFixed(1)}K`

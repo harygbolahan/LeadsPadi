@@ -6,6 +6,8 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useUIStore } from "@/stores/uiStore"
+import { useAuthStore } from "@/stores/authStore"
+import { useCurrentMembership } from "@/hooks/api/useOrganization"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 const NAV_ITEMS = [
@@ -24,6 +26,8 @@ const NAV_ITEMS = [
 export function Sidebar() {
   const { sidebarCollapsed, toggleSidebar } = useUIStore()
   const location = useLocation()
+  const user = useAuthStore((state) => state.user)
+  const { membership } = useCurrentMembership(user?.current_organization_id)
 
   const isActive = (path: string, exact = false) => {
     if (exact) return location.pathname === path
@@ -183,12 +187,14 @@ export function Sidebar() {
         sidebarCollapsed && "justify-center",
       )}>
         <div className="w-8 h-8 rounded-full bg-brand-surface border border-brand-light flex items-center justify-center flex-shrink-0">
-          <span className="text-primary font-bold text-xs">O</span>
+          <span className="text-primary font-bold text-xs">{user?.name ? user.name[0] : "U"}</span>
         </div>
         {!sidebarCollapsed && (
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-bold text-foreground truncate">Oyekanmi Mubarak</p>
-            <p className="text-[10px] text-muted-foreground truncate">Tier 1 · Regular</p>
+            <p className="text-xs font-bold text-foreground truncate">{user?.name ?? "…"}</p>
+            <p className="text-[10px] text-muted-foreground truncate capitalize">
+              {membership ? `${membership.role} · Member` : "…"}
+            </p>
           </div>
         )}
       </div>

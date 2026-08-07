@@ -1,32 +1,127 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
-import { X, Wallet, ShieldCheck, ArrowRight, Check } from "lucide-react"
-import { formatCurrency } from "@/lib/utils"
+import { X, Wallet, ShieldCheck, ArrowRight, Check, AlertTriangle, ExternalLink, Landmark } from "lucide-react"
+import { useAuthStore } from "@/stores/authStore"
+import { useWallet, usePaymentProviders, useFundWallet, useSubmitBankTransferProof, useValidateCoupon } from "@/hooks/api/useWallet"
+import { ApiError } from "@/lib/apiClient"
+import { centsToAmount, formatCurrency, cn } from "@/lib/utils"
 
 const PRESETS = [5000, 10000, 25000, 50000, 100000]
+
+const FUND_ERROR_MESSAGES: Record<string, string> = {
+  EMAIL_VERIFICATION_REQUIRED: "Verify your email before funding your wallet.",
+  NOT_FOUND: "That payment provider isn't available right now.",
+  COUPON_INVALID: "That coupon code isn't valid.",
+  COUPON_EXPIRED: "That coupon has expired.",
+  COUPON_MIN_FUNDING_NOT_MET: "This amount is below the coupon's minimum funding requirement.",
+  COUPON_REDEMPTION_LIMIT_REACHED: "That coupon has reached its redemption limit.",
+  COUPON_ALREADY_REDEEMED_BY_ORGANIZATION: "Your organization has already redeemed that coupon.",
+  DUPLICATE_IDEMPOTENCY_KEY: "That request was already submitted with different details. Please try again.",
+  VALIDATION_FAILED: "Please check the amount and try again.",
+}
 
 interface FundWalletModalProps {
   isOpen: boolean
   onClose: () => void
 }
 
+type Step = "form" | "bank-transfer-proof" | "success"
+
 export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
+  const organizationId = useAuthStore((state) => state.user?.current_organization_id)
+  const { data: wallet } = useWallet(organizationId)
+  const { data: providers, isLoading: providersLoading } = usePaymentProviders()
+
+  const fundWallet = useFundWallet(organizationId ?? "")
+  const submitProof = useSubmitBankTransferProof(organizationId ?? "")
+
+  const [step, setStep] = useState<Step>("form")
   const [amount, setAmount] = useState<number>(10000)
-  const [method, setMethod] = useState<"paystack" | "flutterwave">("paystack")
-  const [loading, setLoading] = useState(false)
-  const [success, setSuccess] = useState(false)
+  const [providerCode, setProviderCode] = useState<string>("")
+  const [couponCode, setCouponCode] = useState("")
+  const [debouncedCoupon, setDebouncedCoupon] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  const [fundingId, setFundingId] = useState<string | null>(null)
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null)
+  const [transferReference, setTransferReference] = useState("")
+  const [successMessage, setSuccessMessage] = useState("")
+
+  const amountCents = Math.round((amount || 0) * 100)
+  // Defaults to the first loaded provider until the user picks one explicitly —
+  // derived at render time instead of synced via effect.
+  const effectiveProviderCode = providerCode || providers?.[0]?.code || ""
+  const selectedProvider = providers?.find((p) => p.code === effectiveProviderCode) ?? null
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedCoupon(couponCode.trim()), 400)
+    return () => clearTimeout(timer)
+  }, [couponCode])
+
+  const coupon = useValidateCoupon(debouncedCoupon, amountCents, isOpen && step === "form")
+
+  const minCents = selectedProvider?.min_amount_cents ?? 100
+  const maxCents = selectedProvider?.max_amount_cents ?? undefined
+  const belowMin = amountCents < minCents
+  const aboveMax = maxCents !== undefined && amountCents > maxCents
 
   const handleFund = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!amount || amount < 1000) return
-    setLoading(true)
-    await new Promise((r) => setTimeout(r, 1500))
-    setLoading(false)
-    setSuccess(true)
-    setTimeout(() => {
-      setSuccess(false)
-      onClose()
-    }, 2000)
+    if (!effectiveProviderCode || amountCents < 1 || belowMin || aboveMax) return
+    setError(null)
+    try {
+      const result = await fundWallet.mutateAsync({
+        provider_code: effectiveProviderCode,
+        amount_cents: amountCents,
+        ...(debouncedCoupon && coupon.data?.valid ? { coupon_code: debouncedCoupon } : {}),
+      })
+
+      if (effectiveProviderCode === "bank_transfer") {
+        setFundingId(result.funding_id)
+        setStep("bank-transfer-proof")
+      } else if (result.checkout_url) {
+        window.open(result.checkout_url, "_blank", "noopener,noreferrer")
+        setCheckoutUrl(result.checkout_url)
+        setSuccessMessage(
+          "We opened checkout in a new tab. Once payment completes, your balance updates automatically.",
+        )
+        setStep("success")
+      } else {
+        setSuccessMessage("Your top-up request has been initiated.")
+        setStep("success")
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.errorCode && FUND_ERROR_MESSAGES[err.errorCode]) {
+        setError(FUND_ERROR_MESSAGES[err.errorCode])
+      } else if (err instanceof ApiError) {
+        setError(err.message)
+      } else {
+        setError("This provider couldn't process that request. Please try a different provider.")
+      }
+    }
+  }
+
+  const handleSubmitProof = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!fundingId || !transferReference.trim()) return
+    setError(null)
+    try {
+      await submitProof.mutateAsync({ fundingId, reference: transferReference.trim() })
+      setSuccessMessage("Your transfer reference was recorded. Finance will confirm it shortly.")
+      setStep("success")
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't record that reference. Please try again.")
+    }
+  }
+
+  const handleClose = () => {
+    setStep("form")
+    setError(null)
+    setCouponCode("")
+    setDebouncedCoupon("")
+    setFundingId(null)
+    setCheckoutUrl(null)
+    setTransferReference("")
+    onClose()
   }
 
   return (
@@ -38,7 +133,7 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
+            onClick={handleClose}
             className="fixed inset-0 bg-black/60 backdrop-blur-sm"
           />
 
@@ -62,7 +157,8 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
                 </div>
               </div>
               <button
-                onClick={onClose}
+                onClick={handleClose}
+                aria-label="Close"
                 className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
               >
                 <X className="w-4 h-4" />
@@ -70,25 +166,41 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
             </div>
 
             {/* Content */}
-            {!success ? (
+            {step === "form" && (
               <form onSubmit={handleFund} className="p-6 space-y-5">
+                {error && (
+                  <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
                 {/* Amount input */}
                 <div>
                   <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-2">
-                    Enter Amount (₦)
+                    Enter Amount
                   </label>
                   <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-black text-primary">₦</span>
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-black text-primary">
+                      {wallet?.currency_code === "NGN" || !wallet ? "₦" : wallet.currency_code}
+                    </span>
                     <input
                       type="number"
-                      min={1000}
+                      min={0.01}
+                      step={0.01}
                       value={amount || ""}
                       onChange={(e) => setAmount(Number(e.target.value))}
                       placeholder="10,000"
-                      className="w-full h-12 pl-10 pr-4 text-lg font-extrabold bg-muted/50 border border-border rounded-2xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary focus:bg-background transition-all"
+                      className="w-full h-12 pl-12 pr-4 text-lg font-extrabold bg-muted/50 border border-border rounded-2xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary focus:bg-background transition-all"
                     />
                   </div>
-                  <p className="text-[11px] text-muted-foreground mt-1.5">Minimum deposit: ₦1,000.00</p>
+                  {(belowMin || aboveMax) && (
+                    <p className="text-[11px] text-destructive font-semibold mt-1.5">
+                      {belowMin
+                        ? `Minimum for this provider: ${formatCurrency(centsToAmount(minCents), wallet?.currency_code)}`
+                        : `Maximum for this provider: ${formatCurrency(centsToAmount(maxCents ?? 0), wallet?.currency_code)}`}
+                    </p>
+                  )}
                 </div>
 
                 {/* Preset Chips */}
@@ -104,7 +216,7 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
                           : "bg-muted/50 border-border text-muted-foreground hover:border-primary hover:text-primary"
                       }`}
                     >
-                      {formatCurrency(p)}
+                      {formatCurrency(p, wallet?.currency_code)}
                     </button>
                   ))}
                 </div>
@@ -112,54 +224,79 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
                 {/* Payment Gateway Option */}
                 <div>
                   <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-2">
-                    Select Payment Gateway
+                    Select Payment Method
                   </label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setMethod("paystack")}
-                      className={`p-3.5 rounded-2xl border-2 text-left flex items-center justify-between transition-all ${
-                        method === "paystack"
-                          ? "border-primary bg-brand-surface text-primary"
-                          : "border-border text-foreground hover:border-primary/40"
-                      }`}
-                    >
-                      <div>
-                        <p className="text-xs font-bold">Paystack</p>
-                        <p className="text-[10px] text-muted-foreground">Card, Bank Transfer, USSD</p>
-                      </div>
-                      {method === "paystack" && <Check className="w-4 h-4 text-primary" />}
-                    </button>
+                  {providersLoading ? (
+                    <div className="h-14 rounded-2xl bg-muted/50 animate-pulse" />
+                  ) : !providers || providers.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No payment methods are available right now.</p>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-3">
+                      {providers.map((provider) => (
+                        <button
+                          key={provider.code}
+                          type="button"
+                          onClick={() => setProviderCode(provider.code)}
+                          className={`p-3.5 rounded-2xl border-2 text-left flex items-center justify-between transition-all ${
+                            effectiveProviderCode === provider.code
+                              ? "border-primary bg-brand-surface text-primary"
+                              : "border-border text-foreground hover:border-primary/40"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold truncate">{provider.display_name}</p>
+                            <p className="text-[10px] text-muted-foreground">
+                              {provider.code === "bank_transfer" ? "Manual confirmation" : "Instant"}
+                            </p>
+                          </div>
+                          {effectiveProviderCode === provider.code && <Check className="w-4 h-4 text-primary shrink-0" />}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setMethod("flutterwave")}
-                      className={`p-3.5 rounded-2xl border-2 text-left flex items-center justify-between transition-all ${
-                        method === "flutterwave"
-                          ? "border-primary bg-brand-surface text-primary"
-                          : "border-border text-foreground hover:border-primary/40"
-                      }`}
+                {/* Coupon Code */}
+                <div>
+                  <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-2">
+                    Coupon Code <span className="text-muted-foreground normal-case font-medium">(optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={couponCode}
+                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                    placeholder="WELCOME10"
+                    className="w-full h-11 px-3.5 text-xs bg-muted/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 font-bold uppercase"
+                  />
+                  {debouncedCoupon && !coupon.isFetching && coupon.data && (
+                    <p
+                      className={cn(
+                        "text-[11px] font-semibold mt-1.5",
+                        coupon.data.valid ? "text-success" : "text-destructive",
+                      )}
                     >
-                      <div>
-                        <p className="text-xs font-bold">Flutterwave</p>
-                        <p className="text-[10px] text-muted-foreground">Cards, Mobile Money</p>
-                      </div>
-                      {method === "flutterwave" && <Check className="w-4 h-4 text-primary" />}
-                    </button>
-                  </div>
+                      {coupon.data.valid
+                        ? coupon.data.type === "percentage_bonus"
+                          ? `${coupon.data.value}% bonus will be applied`
+                          : coupon.data.type === "fixed_bonus"
+                            ? `${formatCurrency(centsToAmount(coupon.data.value ?? 0), wallet?.currency_code)} bonus will be applied`
+                            : `${coupon.data.value}% discount will be applied`
+                        : (FUND_ERROR_MESSAGES[coupon.data.error ?? ""] ?? "That coupon isn't valid for this amount.")}
+                    </p>
+                  )}
                 </div>
 
                 {/* Submit button */}
                 <button
                   type="submit"
-                  disabled={loading || !amount || amount < 1000}
+                  disabled={fundWallet.isPending || !effectiveProviderCode || amountCents < 1 || belowMin || aboveMax}
                   className="w-full h-12 rounded-2xl bg-primary text-white font-extrabold text-sm shadow-xl shadow-primary/20 hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {loading ? (
+                  {fundWallet.isPending ? (
                     <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   ) : (
                     <>
-                      <span>Proceed to Pay {formatCurrency(amount || 0)}</span>
+                      <span>Proceed to Pay {formatCurrency(amount || 0, wallet?.currency_code)}</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
@@ -167,18 +304,82 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
 
                 <div className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground pt-1">
                   <ShieldCheck className="w-3.5 h-3.5 text-success" />
-                  <span>256-Bit SSL Encrypted Payment</span>
+                  <span>Secure payment via {selectedProvider?.display_name ?? "your provider"}</span>
                 </div>
               </form>
-            ) : (
+            )}
+
+            {step === "bank-transfer-proof" && (
+              <form onSubmit={handleSubmitProof} className="p-6 space-y-5">
+                <div className="flex items-start gap-3 rounded-2xl border border-border bg-muted/40 p-4">
+                  <Landmark className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                  <div className="text-xs text-muted-foreground leading-relaxed">
+                    Complete the bank transfer for{" "}
+                    <span className="font-bold text-foreground">{formatCurrency(amount, wallet?.currency_code)}</span>{" "}
+                    using your bank's app, then paste the transfer reference below so Finance can verify it.
+                  </div>
+                </div>
+
+                {error && (
+                  <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                <div>
+                  <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-2">
+                    Transfer Reference
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={255}
+                    value={transferReference}
+                    onChange={(e) => setTransferReference(e.target.value)}
+                    placeholder="e.g. TXN-REF-88213445, sent from Zenith Bank"
+                    className="w-full h-11 px-3.5 text-xs bg-muted/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 font-semibold"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitProof.isPending || !transferReference.trim()}
+                  className="w-full h-12 rounded-2xl bg-primary text-white font-extrabold text-sm shadow-xl shadow-primary/20 hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {submitProof.isPending ? (
+                    <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  ) : (
+                    <span>Submit Reference</span>
+                  )}
+                </button>
+              </form>
+            )}
+
+            {step === "success" && (
               <div className="p-8 text-center space-y-4">
                 <div className="w-16 h-16 rounded-3xl bg-success/10 text-success mx-auto flex items-center justify-center">
                   <Check className="w-8 h-8" />
                 </div>
-                <h3 className="text-lg font-bold text-foreground">Wallet Top-Up Successful!</h3>
-                <p className="text-xs text-muted-foreground">
-                  {formatCurrency(amount)} has been added to your available balance.
-                </p>
+                <h3 className="text-lg font-bold text-foreground">Top-Up Initiated</h3>
+                <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">{successMessage}</p>
+                {checkoutUrl && (
+                  <a
+                    href={checkoutUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
+                  >
+                    Reopen checkout <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="w-full h-11 rounded-xl border border-border text-foreground font-bold text-xs hover:bg-muted transition-all mt-2"
+                >
+                  Done
+                </button>
               </div>
             )}
           </motion.div>

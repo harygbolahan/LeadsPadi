@@ -97,14 +97,13 @@ export function useCampaignType(id: string | undefined) {
   })
 }
 
-export function useOrganizationStats(organizationId: string | null | undefined, from: string, to: string) {
+export function useMyCampaignStats(from: string, to: string) {
   return useQuery({
-    queryKey: queryKeys.organizations.stats(organizationId ?? "", from, to),
+    queryKey: queryKeys.campaigns.myStats(from, to),
     queryFn: () =>
       apiClient
-        .get<ApiEnvelope<OrganizationStats>>(`/organizations/${organizationId}/stats?from=${from}&to=${to}`)
+        .get<ApiEnvelope<OrganizationStats>>(`/me/campaign-stats?from=${from}&to=${to}`)
         .then((res) => res.data),
-    enabled: !!organizationId,
   })
 }
 

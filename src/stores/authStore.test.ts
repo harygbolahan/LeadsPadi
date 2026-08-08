@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { getActiveOrganizationId, getAuthToken, setAuthToken } from "@/lib/apiClient"
+import { getAuthToken, setAuthToken } from "@/lib/apiClient"
 import { useAuthStore } from "./authStore"
 
 const jsonResponse = (body: unknown, status = 200) =>
@@ -12,6 +12,7 @@ const fakeUser = {
   phone: null,
   email_verified_at: null,
   two_factor_enabled: false,
+  currency_code: "USD",
   current_organization_id: "3b2e9f10-7a4c-4d1b-9e2a-6c8f1a0b2d33",
   last_login_at: null,
   created_at: "2026-08-07T10:15:00Z",
@@ -32,7 +33,7 @@ describe("authStore", () => {
     vi.unstubAllGlobals()
   })
 
-  it("logs in successfully and persists the token + active org", async () => {
+  it("logs in successfully and persists the token", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ data: { user: fakeUser, token: "1|abc" } }))
 
     await useAuthStore.getState().login({ email: fakeUser.email, password: "secret123" })
@@ -41,7 +42,6 @@ describe("authStore", () => {
     expect(state.isAuthenticated).toBe(true)
     expect(state.user?.email).toBe(fakeUser.email)
     expect(getAuthToken()).toBe("1|abc")
-    expect(getActiveOrganizationId()).toBe(fakeUser.current_organization_id)
   })
 
   it("rejects with the API error and leaves the store unauthenticated on invalid credentials", async () => {

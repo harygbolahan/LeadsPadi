@@ -1,17 +1,13 @@
 import { useState } from "react"
-import { Bell, Sun, Moon, Menu, Wallet, ChevronDown, User, Settings, LogOut, Plus } from "lucide-react"
+import { Bell, Sun, Moon, Menu, ChevronDown, User, Settings, LogOut } from "lucide-react"
 import { useUIStore } from "@/stores/uiStore"
 import { useAuthStore } from "@/stores/authStore"
-import { useOrganization } from "@/hooks/api/useOrganization"
-import { useWallet } from "@/hooks/api/useWallet"
 import { useUnreadNotificationCount } from "@/hooks/api/useNotifications"
-import { centsToAmount, formatCurrency } from "@/lib/utils"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useLocation, useNavigate } from "react-router-dom"
-import { FundWalletModal } from "@/components/common/FundWalletModal"
 import { NotificationsDrawer } from "@/components/common/NotificationsDrawer"
 
 const PAGE_TITLES: Record<string, string> = {
@@ -19,8 +15,6 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard Overview",
   "/campaigns": "Campaign History",
   "/campaigns/new": "Create Campaign",
-  "/wallet": "Wallet & Funds",
-  "/transactions": "Transaction History",
   "/analytics": "Analytics & Reports",
   "/affiliate": "Affiliate Program",
   "/notifications": "Notifications",
@@ -31,13 +25,10 @@ const PAGE_TITLES: Record<string, string> = {
 export function Header() {
   const { theme, setTheme, toggleSidebar, setMobileMenuOpen } = useUIStore()
   const { user, logout } = useAuthStore()
-  const { data: organization } = useOrganization(user?.current_organization_id)
-  const { data: wallet } = useWallet(user?.current_organization_id)
   const { data: unreadCount } = useUnreadNotificationCount()
   const location = useLocation()
   const navigate = useNavigate()
 
-  const [fundModalOpen, setFundModalOpen] = useState(false)
   const [notifDrawerOpen, setNotifDrawerOpen] = useState(false)
   const currentTitle =
     PAGE_TITLES[location.pathname] ??
@@ -81,29 +72,11 @@ export function Header() {
             <span className="text-base font-extrabold text-foreground truncate block">
               {currentTitle}
             </span>
-            {organization && (
-              <span className="text-[11px] text-muted-foreground font-semibold truncate block">
-                {organization.name}
-              </span>
-            )}
           </div>
         </div>
 
         {/* Right Action Bar */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-          {/* Quick Wallet Pill */}
-          <button
-            type="button"
-            onClick={() => setFundModalOpen(true)}
-            className="flex items-center gap-1.5 sm:gap-2 h-9 px-2.5 sm:px-3 rounded-full bg-brand-surface border border-brand-light text-primary hover:bg-primary hover:text-white transition-all cursor-pointer group shrink-0"
-          >
-            <Wallet className="w-3.5 h-3.5 shrink-0" />
-            <span className="text-xs font-black whitespace-nowrap">
-              {wallet ? formatCurrency(centsToAmount(wallet.available_balance_cents), wallet.currency_code) : "—"}
-            </span>
-            <Plus className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100 shrink-0" />
-          </button>
-
           {/* Notifications Button */}
           <button
             type="button"
@@ -140,9 +113,6 @@ export function Header() {
               <DropdownMenuLabel className="px-3 py-2">
                 <p className="font-bold text-foreground text-xs">{user?.name || "Oyekanmi Mubarak"}</p>
                 <p className="text-[11px] text-muted-foreground font-normal truncate">{user?.email || "mubarak@campaignhq.com"}</p>
-                {organization && (
-                  <p className="text-[11px] text-primary font-bold truncate mt-0.5">{organization.name}</p>
-                )}
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => navigate("/settings")} className="cursor-pointer rounded-xl text-xs font-semibold">
@@ -159,9 +129,6 @@ export function Header() {
           </DropdownMenu>
         </div>
       </header>
-
-      {/* Interactive Fund Wallet Modal */}
-      <FundWalletModal isOpen={fundModalOpen} onClose={() => setFundModalOpen(false)} />
 
       {/* Slide-over Notifications Drawer */}
       <NotificationsDrawer isOpen={notifDrawerOpen} onClose={() => setNotifDrawerOpen(false)} />

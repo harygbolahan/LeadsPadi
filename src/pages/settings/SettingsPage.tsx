@@ -18,7 +18,6 @@ import {
   NOTIFICATION_CHANNEL_LABELS, NOTIFICATION_TYPE_LABELS, type TwoFactorSetup,
 } from "@/types/profile"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
-import { OrganizationPanel } from "@/components/settings/OrganizationPanel"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter,
@@ -309,11 +308,6 @@ export function SettingsPage() {
             </div>
           </div>
         )}
-      </motion.div>
-
-      {/* Organization Workspace & Members */}
-      <motion.div variants={staggerItem}>
-        <OrganizationPanel onNotify={triggerToast} />
       </motion.div>
 
       {/* Main Settings Grid */}

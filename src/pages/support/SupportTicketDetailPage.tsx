@@ -2,7 +2,6 @@ import { useState } from "react"
 import { useParams, useNavigate, NavLink } from "react-router-dom"
 import { motion } from "framer-motion"
 import { ArrowLeft, Send, AlertTriangle, ShieldCheck, User } from "lucide-react"
-import { useAuthStore } from "@/stores/authStore"
 import { useSupportTicket, useReplyToTicket } from "@/hooks/api/useSupportTickets"
 import { ApiError } from "@/lib/apiClient"
 import { formatDate, timeAgo, cn } from "@/lib/utils"
@@ -14,10 +13,9 @@ import { staggerContainer, staggerItem } from "@/components/common/PageTransitio
 export function SupportTicketDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const organizationId = useAuthStore((state) => state.user?.current_organization_id)
 
-  const { data: ticket, isLoading } = useSupportTicket(organizationId, id)
-  const replyToTicket = useReplyToTicket(organizationId)
+  const { data: ticket, isLoading } = useSupportTicket(id)
+  const replyToTicket = useReplyToTicket()
 
   const [reply, setReply] = useState("")
   const [replyError, setReplyError] = useState<string | null>(null)

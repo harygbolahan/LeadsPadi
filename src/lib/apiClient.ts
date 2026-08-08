@@ -1,10 +1,8 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL
 
 const TOKEN_STORAGE_KEY = "campaignhq_token"
-const ORG_STORAGE_KEY = "campaignhq_active_org_id"
 
 let authToken: string | null = localStorage.getItem(TOKEN_STORAGE_KEY)
-let activeOrganizationId: string | null = localStorage.getItem(ORG_STORAGE_KEY)
 
 export function setAuthToken(token: string | null) {
   authToken = token
@@ -14,16 +12,6 @@ export function setAuthToken(token: string | null) {
 
 export function getAuthToken() {
   return authToken
-}
-
-export function setActiveOrganizationId(id: string | null) {
-  activeOrganizationId = id
-  if (id) localStorage.setItem(ORG_STORAGE_KEY, id)
-  else localStorage.removeItem(ORG_STORAGE_KEY)
-}
-
-export function getActiveOrganizationId() {
-  return activeOrganizationId
 }
 
 // Single-resource responses: { data: T }. List responses additionally carry
@@ -86,7 +74,6 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   }
 
   if (authToken) headers.Authorization = `Bearer ${authToken}`
-  if (activeOrganizationId) headers["X-Organization-Id"] = activeOrganizationId
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey
 
   let requestBody: BodyInit | undefined
@@ -141,7 +128,6 @@ export const apiClient = {
   getBlob: async (path: string, options?: GetOptions): Promise<{ blob: Blob; filename: string | null }> => {
     const headers: Record<string, string> = {}
     if (authToken) headers.Authorization = `Bearer ${authToken}`
-    if (activeOrganizationId) headers["X-Organization-Id"] = activeOrganizationId
 
     const response = await fetch(`${API_BASE_URL}${path}`, { headers, signal: options?.signal })
 

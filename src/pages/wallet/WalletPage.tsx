@@ -5,7 +5,6 @@ import {
   AlertTriangle, Download, ChevronLeft, ChevronRight, ShieldAlert,
 } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
-import { useOrganization } from "@/hooks/api/useOrganization"
 import {
   useWallet, useFeeComponents, useWithdrawals, useRequestWithdrawal,
   useInvoices, useInvoice, usePayInvoice, useDownloadInvoicePdf,
@@ -31,9 +30,8 @@ function isoDate(d: Date): string {
 
 export function WalletPage() {
   const organizationId = useAuthStore((state) => state.user?.current_organization_id)
-  const { data: organization } = useOrganization(organizationId)
-  const currency = organization?.currency_code
-  const isInvoiceMode = organization?.billing_mode === "invoice"
+  const currency = useAuthStore((state) => state.user?.currency_code)
+  const isInvoiceMode = false
 
   const { data: wallet, isLoading: isWalletLoading } = useWallet(organizationId)
   const { data: feeComponents } = useFeeComponents()

@@ -8,7 +8,6 @@ import {
 } from "lucide-react"
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import { useAuthStore } from "@/stores/authStore"
-import { useOrganization } from "@/hooks/api/useOrganization"
 import {
   useCampaign, useUpdateCampaign, useDeleteCampaign, useSubmitCampaign, useCancelCampaign,
   usePauseCampaign, useResumeCampaign, useIncreaseCampaignBudget, useDecreaseCampaignBudget,
@@ -62,9 +61,7 @@ export function CampaignDetailPage() {
   const navigate = useNavigate()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const organizationId = useAuthStore((state) => state.user?.current_organization_id)
-  const { data: organization } = useOrganization(organizationId)
-  const currency = organization?.currency_code
+  const currency = useAuthStore((state) => state.user?.currency_code)
 
   const { data: campaign, isLoading } = useCampaign(id)
   const updateCampaign = useUpdateCampaign(id ?? "")

@@ -9,8 +9,7 @@ import {
   Tooltip, ResponsiveContainer,
 } from "recharts"
 import { useAuthStore } from "@/stores/authStore"
-import { useOrganization } from "@/hooks/api/useOrganization"
-import { useOrganizationStats, useCampaigns } from "@/hooks/api/useCampaigns"
+import { useMyCampaignStats, useCampaigns } from "@/hooks/api/useCampaigns"
 import { centsToAmount, formatCurrency, formatNumber } from "@/lib/utils"
 import { cn } from "@/lib/utils"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
@@ -99,9 +98,7 @@ function downloadCsv(filename: string, rows: (string | number)[][]) {
 }
 
 export function AnalyticsPage() {
-  const organizationId = useAuthStore((state) => state.user?.current_organization_id)
-  const { data: organization } = useOrganization(organizationId)
-  const currency = organization?.currency_code
+  const currency = useAuthStore((state) => state.user?.currency_code)
 
   const [range, setRange] = useState<"7D" | "30D" | "90D">("30D")
   const [metricMode, setMetricMode] = useState<"engagements" | "spend">("engagements")
@@ -114,7 +111,7 @@ export function AnalyticsPage() {
     return { from: isoDate(start), to: isoDate(now) }
   }, [range])
 
-  const { data: stats, isLoading: statsLoading } = useOrganizationStats(organizationId, from, to)
+  const { data: stats, isLoading: statsLoading } = useMyCampaignStats(from, to)
   const { data: campaignsPage, isLoading: campaignsLoading } = useCampaigns({ per_page: 100 })
   const campaigns = useMemo(() => campaignsPage ?? [], [campaignsPage])
 

@@ -1,25 +1,20 @@
 import { useMemo, useState } from "react"
 import { NavLink, useNavigate } from "react-router-dom"
 import { motion } from "framer-motion"
-import { ArrowLeft, Rocket, ShieldCheck, Wallet, AlertTriangle, Check, ChevronLeft } from "lucide-react"
+import { ArrowLeft, Rocket, ShieldCheck, AlertTriangle, Check, ChevronLeft } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
-import { useOrganization } from "@/hooks/api/useOrganization"
-import { useWallet } from "@/hooks/api/useWallet"
 import { useCampaignTypes, useCreateCampaign } from "@/hooks/api/useCampaigns"
 import { ApiError } from "@/lib/apiClient"
 import { centsToAmount, formatCurrency, formatNumber, cn } from "@/lib/utils"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
 import { DynamicFieldsForm } from "@/components/campaigns/DynamicFieldsForm"
-import { FundWalletModal } from "@/components/common/FundWalletModal"
 import { Skeleton } from "@/components/ui/skeleton"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
 import type { CampaignType } from "@/types/campaign"
 
 export function CampaignBuilderPage() {
   const navigate = useNavigate()
-  const organizationId = useAuthStore((state) => state.user?.current_organization_id)
-  const { data: organization } = useOrganization(organizationId)
-  const { data: wallet } = useWallet(organizationId)
+  const currency = useAuthStore((state) => state.user?.currency_code)
   const { data: campaignTypes, isLoading: isLoadingTypes } = useCampaignTypes()
   const createCampaign = useCreateCampaign()
 
@@ -32,7 +27,6 @@ export function CampaignBuilderPage() {
   const [startsAt, setStartsAt] = useState("")
   const [endsAt, setEndsAt] = useState("")
   const [error, setError] = useState<string | null>(null)
-  const [isFundModalOpen, setIsFundModalOpen] = useState(false)
 
   const platforms = useMemo(() => Object.entries(campaignTypes ?? {}), [campaignTypes])
 
@@ -42,10 +36,7 @@ export function CampaignBuilderPage() {
     [allTypes, selectedTypeId],
   )
 
-  const currency = organization?.currency_code
-  const availableBalanceCents = wallet?.available_balance_cents ?? 0
   const budgetCents = targetUnits * unitPrice
-  const hasEnoughFunds = availableBalanceCents >= budgetCents
 
   const handleSelectType = (type: CampaignType) => {
     setSelectedTypeId(type.id)
@@ -95,9 +86,8 @@ export function CampaignBuilderPage() {
   }
 
   return (
-    <>
-      <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-6 max-w-6xl mx-auto">
-        <motion.div variants={staggerItem}>
+    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-6 max-w-6xl mx-auto">
+      <motion.div variants={staggerItem}>
           <NavLink to="/campaigns" className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-primary transition-colors mb-2">
             <ArrowLeft className="w-4 h-4" /> Back to Campaigns
           </NavLink>
@@ -326,29 +316,10 @@ export function CampaignBuilderPage() {
                   </div>
                 </div>
 
-                <div className="bg-muted/40 p-4 rounded-2xl border border-border/60 flex items-center justify-between text-xs">
-                  <div>
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">Available Wallet</span>
-                    <span className="font-black text-foreground">{formatCurrency(centsToAmount(availableBalanceCents), currency)}</span>
-                  </div>
-                  {!hasEnoughFunds ? (
-                    <button
-                      type="button"
-                      onClick={() => setIsFundModalOpen(true)}
-                      className="text-xs font-extrabold text-primary hover:underline flex items-center gap-1"
-                    >
-                      <Wallet className="w-3.5 h-3.5" /> Top Up
-                    </button>
-                  ) : (
-                    <span className="text-[10px] font-bold text-success bg-success/10 px-2 py-0.5 rounded-md">Sufficient Funds</span>
-                  )}
-                </div>
-
-                {!hasEnoughFunds && (
-                  <p className="text-[11px] text-muted-foreground leading-relaxed">
-                    You can save this as a draft now — the budget is only reserved when you submit it for review.
-                  </p>
-                )}
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  This saves as a draft — the budget is only reserved when you submit it for review from the
+                  campaign page.
+                </p>
 
                 <button
                   type="button"
@@ -372,9 +343,6 @@ export function CampaignBuilderPage() {
             </div>
           </div>
         )}
-      </motion.div>
-
-      <FundWalletModal isOpen={isFundModalOpen} onClose={() => setIsFundModalOpen(false)} />
-    </>
+    </motion.div>
   )
 }

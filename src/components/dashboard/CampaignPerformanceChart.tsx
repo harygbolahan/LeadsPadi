@@ -1,8 +1,7 @@
 import { useMemo } from "react"
 import { TrendingUp, Activity, DollarSign } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
-import { useOrganization } from "@/hooks/api/useOrganization"
-import { useOrganizationStats } from "@/hooks/api/useCampaigns"
+import { useMyCampaignStats } from "@/hooks/api/useCampaigns"
 import { centsToAmount, formatNumber, formatCurrency } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -11,8 +10,7 @@ function isoDate(date: Date) {
 }
 
 export function CampaignPerformanceChart() {
-  const organizationId = useAuthStore((state) => state.user?.current_organization_id)
-  const { data: organization } = useOrganization(organizationId)
+  const currency = useAuthStore((state) => state.user?.currency_code)
 
   const { from, to } = useMemo(() => {
     const now = new Date()
@@ -21,7 +19,7 @@ export function CampaignPerformanceChart() {
     return { from: isoDate(start), to: isoDate(now) }
   }, [])
 
-  const { data: stats, isLoading } = useOrganizationStats(organizationId, from, to)
+  const { data: stats, isLoading } = useMyCampaignStats(from, to)
 
   const { totalEngagements, totalSpendCents } = useMemo(() => {
     if (!stats) return { totalEngagements: 0, totalSpendCents: 0 }
@@ -77,7 +75,7 @@ export function CampaignPerformanceChart() {
               <Skeleton className="h-6 w-20 rounded-md mt-1" />
             ) : (
               <p className="text-lg sm:text-xl font-black text-foreground mt-0.5">
-                {formatCurrency(centsToAmount(totalSpendCents), organization?.currency_code)}
+                {formatCurrency(centsToAmount(totalSpendCents), currency)}
               </p>
             )}
           </div>

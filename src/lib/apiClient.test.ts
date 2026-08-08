@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { apiClient, setActiveOrganizationId, setAuthToken } from "./apiClient"
+import { apiClient, setAuthToken } from "./apiClient"
 
 describe("apiClient", () => {
   const fetchMock = vi.fn()
@@ -7,7 +7,6 @@ describe("apiClient", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", fetchMock)
     setAuthToken(null)
-    setActiveOrganizationId(null)
   })
 
   afterEach(() => {
@@ -15,9 +14,8 @@ describe("apiClient", () => {
     vi.unstubAllGlobals()
   })
 
-  it("sends bearer token and org header when set", async () => {
+  it("sends bearer token when set", async () => {
     setAuthToken("1|abc")
-    setActiveOrganizationId("org-uuid")
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ data: { ok: true } }), {
         status: 200,
@@ -29,10 +27,9 @@ describe("apiClient", () => {
 
     const [, init] = fetchMock.mock.calls[0]
     expect(init.headers.Authorization).toBe("Bearer 1|abc")
-    expect(init.headers["X-Organization-Id"]).toBe("org-uuid")
   })
 
-  it("omits auth/org headers when not set", async () => {
+  it("omits the auth header when not set", async () => {
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ data: { ok: true } }), {
         status: 200,
@@ -44,7 +41,6 @@ describe("apiClient", () => {
 
     const [, init] = fetchMock.mock.calls[0]
     expect(init.headers.Authorization).toBeUndefined()
-    expect(init.headers["X-Organization-Id"]).toBeUndefined()
   })
 
   it("sends a JSON body with a matching content-type on POST", async () => {
@@ -130,7 +126,7 @@ describe("apiClient", () => {
       }),
     )
 
-    await apiClient.post("/organizations/org-1/wallet/fund", { amount_cents: 5000 }, { idempotencyKey: "key-1" })
+    await apiClient.post("/campaigns", { amount_cents: 5000 }, { idempotencyKey: "key-1" })
 
     const [, init] = fetchMock.mock.calls[0]
     expect(init.headers["Idempotency-Key"]).toBe("key-1")

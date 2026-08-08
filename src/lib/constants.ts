@@ -46,20 +46,6 @@ export const CATEGORIES: Record<string, string[]> = {
   linkedin: ["Connections", "Company Followers", "Post Likes", "Comments"],
 }
 
-// ─── Nav Items ─────────────────────────────────────────────────────────────────
-export const NAV_ITEMS = [
-  { id: "dashboard", label: "Dashboard", path: "/dashboard", icon: "LayoutDashboard", exact: false },
-  { id: "create", label: "Create Campaign", path: "/campaigns/new", icon: "Plus", accent: true },
-  { id: "campaigns", label: "Campaign History", path: "/campaigns", icon: "Megaphone" },
-  { id: "wallet", label: "Wallet", path: "/wallet", icon: "Wallet" },
-  { id: "transactions", label: "Transactions", path: "/transactions", icon: "ArrowLeftRight" },
-  { id: "analytics", label: "Analytics", path: "/analytics", icon: "BarChart3" },
-  { id: "affiliate", label: "Affiliate & Earn", path: "/affiliate", icon: "Share2" },
-  { id: "notifications", label: "Notifications", path: "/notifications", icon: "Bell" },
-  { id: "support", label: "Support Center", path: "/support", icon: "MessageCircle" },
-  { id: "settings", label: "User Settings", path: "/settings", icon: "Settings" },
-] as const
-
 // ─── Quantity Presets ──────────────────────────────────────────────────────────
 export const QUANTITY_PRESETS = [100, 500, 1000, 5000, 10000]
 

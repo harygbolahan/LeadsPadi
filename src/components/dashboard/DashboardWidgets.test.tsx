@@ -18,22 +18,9 @@ const user: User = {
   phone: null,
   email_verified_at: "2026-01-01T00:00:00Z",
   two_factor_enabled: false,
+  currency_code: "NGN",
   current_organization_id: ORG_ID,
   last_login_at: null,
-  created_at: "2026-01-01T00:00:00Z",
-  updated_at: "2026-01-01T00:00:00Z",
-}
-
-const organization = {
-  id: ORG_ID,
-  name: "Acme Corp",
-  slug: "acme-corp",
-  currency_code: "NGN",
-  billing_mode: "wallet" as const,
-  is_suspended: false,
-  company_registration_number: null,
-  company_address: null,
-  tax_id: null,
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
 }
@@ -115,7 +102,7 @@ describe("dashboard widgets", () => {
     fetchMock.mockImplementation((url: string) => {
       if (url.includes("/campaigns")) return Promise.resolve(jsonResponse({ data: [campaign] }))
       if (url.includes("/wallet")) return Promise.resolve(jsonResponse({ data: wallet }))
-      return Promise.resolve(jsonResponse({ data: organization }))
+      return Promise.resolve(jsonResponse({ data: [] }))
     })
 
     renderWithProviders(<WalletSummaryCard />)
@@ -128,7 +115,7 @@ describe("dashboard widgets", () => {
   it("RecentCampaignsTable renders a real campaign row", async () => {
     fetchMock.mockImplementation((url: string) => {
       if (url.includes("/campaigns")) return Promise.resolve(jsonResponse({ data: [campaign] }))
-      return Promise.resolve(jsonResponse({ data: organization }))
+      return Promise.resolve(jsonResponse({ data: [] }))
     })
 
     renderWithProviders(<RecentCampaignsTable />)
@@ -141,7 +128,7 @@ describe("dashboard widgets", () => {
   it("RecentCampaignsTable shows an empty state with no campaigns", async () => {
     fetchMock.mockImplementation((url: string) => {
       if (url.includes("/campaigns")) return Promise.resolve(jsonResponse({ data: [] }))
-      return Promise.resolve(jsonResponse({ data: organization }))
+      return Promise.resolve(jsonResponse({ data: [] }))
     })
 
     renderWithProviders(<RecentCampaignsTable />)
@@ -152,7 +139,7 @@ describe("dashboard widgets", () => {
   it("RecentTransactions renders a real credit transaction", async () => {
     fetchMock.mockImplementation((url: string) => {
       if (url.includes("/wallet/transactions")) return Promise.resolve(jsonResponse({ data: [walletTransaction] }))
-      return Promise.resolve(jsonResponse({ data: organization }))
+      return Promise.resolve(jsonResponse({ data: [] }))
     })
 
     renderWithProviders(<RecentTransactions />)
@@ -161,9 +148,9 @@ describe("dashboard widgets", () => {
     expect(screen.getByText("+₦980.00")).toBeInTheDocument()
   })
 
-  it("CampaignPerformanceChart totals the org stats series", async () => {
+  it("CampaignPerformanceChart totals the account-wide stats series", async () => {
     fetchMock.mockImplementation((url: string) => {
-      if (url.includes("/stats")) {
+      if (url.includes("/me/campaign-stats")) {
         return Promise.resolve(
           jsonResponse({
             data: {
@@ -175,7 +162,7 @@ describe("dashboard widgets", () => {
           }),
         )
       }
-      return Promise.resolve(jsonResponse({ data: organization }))
+      return Promise.resolve(jsonResponse({ data: [] }))
     })
 
     renderWithProviders(<CampaignPerformanceChart />)

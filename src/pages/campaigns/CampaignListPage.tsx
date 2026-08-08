@@ -6,7 +6,6 @@ import {
   Zap, DollarSign, Award, X, ChevronLeft, ChevronRight, AlertTriangle,
 } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
-import { useOrganization } from "@/hooks/api/useOrganization"
 import {
   useCampaigns, useCampaignsList, useCancelCampaign, useDeleteCampaign,
   usePauseCampaign, useResumeCampaign, cursorFromUrl,
@@ -42,9 +41,7 @@ const RUNNING = new Set<CampaignStatus>(["active", "approved", "syncing"])
 type ConfirmAction = { type: "cancel" | "delete"; campaign: Campaign }
 
 export function CampaignListPage() {
-  const organizationId = useAuthStore((state) => state.user?.current_organization_id)
-  const { data: organization } = useOrganization(organizationId)
-  const currency = organization?.currency_code
+  const currency = useAuthStore((state) => state.user?.currency_code)
 
   const [statusFilter, setStatusFilter] = useState<CampaignStatus | "all">("all")
   const [search, setSearch] = useState("")

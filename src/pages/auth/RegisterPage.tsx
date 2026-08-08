@@ -11,7 +11,6 @@ export function RegisterPage() {
   const { register } = useAuthStore()
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
-  const [organizationName, setOrganizationName] = useState("")
   const [password, setPassword] = useState("")
   const [passwordConfirmation, setPasswordConfirmation] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -30,7 +29,6 @@ export function RegisterPage() {
         email,
         password,
         password_confirmation: passwordConfirmation,
-        organization_name: organizationName || undefined,
       })
       navigate("/dashboard")
     } catch (err) {
@@ -100,22 +98,6 @@ export function RegisterPage() {
               placeholder="jane@company.com"
               className="w-full h-11 px-3.5 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium transition-all"
             />
-          </div>
-
-          <div>
-            <label htmlFor="register-organization" className="text-xs font-bold text-foreground mb-1 block uppercase tracking-wider">
-              Organization Name <span className="normal-case font-medium text-muted-foreground">(optional)</span>
-            </label>
-            <input
-              id="register-organization"
-              type="text"
-              autoComplete="organization"
-              value={organizationName}
-              onChange={(e) => setOrganizationName(e.target.value)}
-              placeholder="Jane's Agency"
-              className="w-full h-11 px-3.5 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium transition-all"
-            />
-            <p className="mt-1 text-[11px] text-muted-foreground">Leave blank and we'll create a default workspace for you.</p>
           </div>
 
           <PasswordInput

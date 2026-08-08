@@ -2,7 +2,6 @@ import { useMemo, useState } from "react"
 import { NavLink } from "react-router-dom"
 import { ArrowUpRight, ArrowDownLeft, ExternalLink, Receipt } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
-import { useOrganization } from "@/hooks/api/useOrganization"
 import { useWalletTransactions } from "@/hooks/api/useWallet"
 import { centsToAmount, formatCurrency, timeAgo, cn } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -18,7 +17,7 @@ function humanizeType(type: WalletTransaction["type"]) {
 export function RecentTransactions() {
   const [filter, setFilter] = useState<"all" | "credit" | "debit">("all")
   const organizationId = useAuthStore((state) => state.user?.current_organization_id)
-  const { data: organization } = useOrganization(organizationId)
+  const currency = useAuthStore((state) => state.user?.currency_code)
   const { data: transactions, isLoading } = useWalletTransactions(organizationId, { per_page: 20 })
 
   const filteredTransactions = useMemo(() => {
@@ -126,7 +125,7 @@ export function RecentTransactions() {
 
                 <div className="text-right flex-shrink-0">
                   <p className={cn("text-xs sm:text-sm font-black tracking-tight", isCredit ? "text-success" : "text-foreground")}>
-                    {isCredit ? "+" : "-"}{formatCurrency(centsToAmount(tx.amount_cents), organization?.currency_code)}
+                    {isCredit ? "+" : "-"}{formatCurrency(centsToAmount(tx.amount_cents), currency)}
                   </p>
                   <span className="text-[9px] sm:text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mt-0.5">
                     {isCredit ? "Credit" : "Debit"}

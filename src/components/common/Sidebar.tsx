@@ -7,7 +7,6 @@ import {
 import { cn } from "@/lib/utils"
 import { useUIStore } from "@/stores/uiStore"
 import { useAuthStore } from "@/stores/authStore"
-import { useCurrentMembership } from "@/hooks/api/useOrganization"
 import { useUnreadNotificationCount } from "@/hooks/api/useNotifications"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
@@ -28,7 +27,6 @@ export function Sidebar() {
   const { sidebarCollapsed, toggleSidebar } = useUIStore()
   const location = useLocation()
   const user = useAuthStore((state) => state.user)
-  const { membership } = useCurrentMembership(user?.current_organization_id)
   const { data: unreadCount } = useUnreadNotificationCount()
 
   const isActive = (path: string, exact = false) => {
@@ -195,9 +193,7 @@ export function Sidebar() {
         {!sidebarCollapsed && (
           <div className="flex-1 min-w-0">
             <p className="text-xs font-bold text-foreground truncate">{user?.name ?? "…"}</p>
-            <p className="text-[10px] text-muted-foreground truncate capitalize">
-              {membership ? `${membership.role} · Member` : "…"}
-            </p>
+            <p className="text-[10px] text-muted-foreground truncate">{user?.email ?? "…"}</p>
           </div>
         )}
       </div>

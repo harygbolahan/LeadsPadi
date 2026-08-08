@@ -2,7 +2,6 @@ import { useMemo, useState } from "react"
 import { NavLink } from "react-router-dom"
 import { ExternalLink } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
-import { useOrganization } from "@/hooks/api/useOrganization"
 import { useCampaigns } from "@/hooks/api/useCampaigns"
 import { centsToAmount, formatCurrency, formatNumber, cn } from "@/lib/utils"
 import { CAMPAIGN_STATUS_META, type Campaign } from "@/types/campaign"
@@ -15,8 +14,7 @@ const RUNNING_STATUSES = new Set(["active", "approved", "syncing"])
 
 export function RecentCampaignsTable() {
   const [filter, setFilter] = useState<"all" | "running" | "completed">("all")
-  const organizationId = useAuthStore((state) => state.user?.current_organization_id)
-  const { data: organization } = useOrganization(organizationId)
+  const currency = useAuthStore((state) => state.user?.currency_code)
   const { data: campaigns, isLoading } = useCampaigns({ per_page: 20 })
 
   const filteredCampaigns = useMemo(() => {
@@ -135,7 +133,7 @@ export function RecentCampaignsTable() {
                 {/* Budget (Desktop & Tablet) */}
                 <div className="text-right flex-shrink-0 hidden md:block">
                   <p className="text-xs sm:text-sm font-black text-foreground">
-                    {formatCurrency(centsToAmount(campaign.budget_cents), organization?.currency_code)}
+                    {formatCurrency(centsToAmount(campaign.budget_cents), currency)}
                   </p>
                   <p className="text-[9px] sm:text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{campaign.campaign_type.platform}</p>
                 </div>

@@ -2,7 +2,6 @@ import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { motion } from "framer-motion"
 import { MessageCircle, Plus, HelpCircle, ExternalLink, Send, CheckCircle2, ChevronRight, X, AlertTriangle, ChevronLeft } from "lucide-react"
-import { useAuthStore } from "@/stores/authStore"
 import { useSupportTickets, useCreateSupportTicket } from "@/hooks/api/useSupportTickets"
 import { ApiError } from "@/lib/apiClient"
 import { formatDate } from "@/lib/utils"
@@ -17,14 +16,13 @@ const PER_PAGE = 10
 
 export function SupportPage() {
   const navigate = useNavigate()
-  const organizationId = useAuthStore((state) => state.user?.current_organization_id)
 
   const [page, setPage] = useState(1)
-  const { data: page1, isLoading } = useSupportTickets(organizationId, { page, per_page: PER_PAGE })
+  const { data: page1, isLoading } = useSupportTickets({ page, per_page: PER_PAGE })
   const tickets = page1?.data ?? []
   const meta = page1?.meta
 
-  const createTicket = useCreateSupportTicket(organizationId)
+  const createTicket = useCreateSupportTicket()
 
   const [showModal, setShowModal] = useState(false)
   const [subject, setSubject] = useState("")
@@ -90,7 +88,7 @@ export function SupportPage() {
           <div className="space-y-1">
             <h3 className="font-extrabold text-foreground text-base sm:text-lg">Check Knowledge Base & FAQs</h3>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Explore tutorials on campaign targeting rules, SLA verification, and wallet funding.
+              Explore tutorials on campaign targeting rules, SLA verification, and account funding.
             </p>
           </div>
         </div>

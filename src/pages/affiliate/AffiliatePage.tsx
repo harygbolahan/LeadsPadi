@@ -2,7 +2,7 @@ import { useState } from "react"
 import { motion } from "framer-motion"
 import {
   Sparkles, DollarSign, Share2, Check, Copy, Users, CheckCircle2,
-  Wallet, MessageCircle, ExternalLink, Send, ArrowUpRight, ShieldCheck, Gift
+  MessageCircle, ExternalLink, Send, ArrowUpRight, ShieldCheck, Gift
 } from "lucide-react"
 import { formatCurrency } from "@/lib/utils"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
@@ -30,7 +30,7 @@ export function AffiliatePage() {
     setTimeout(() => setCopied(false), 2500)
   }
 
-  const handleTransferToWallet = () => {
+  const handleClaimPayout = () => {
     setIsTransferring(true)
     setTimeout(() => {
       setIsTransferring(false)
@@ -57,7 +57,7 @@ export function AffiliatePage() {
           Earn <span className="text-primary bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">10% Lifetime Cash</span> on Every Referral Deposit.
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-2xl">
-          Invite agencies, creators, and brands to CampaignHQ. Earn 10% recurring cash commissions on every wallet deposit they make, deposited straight to your account.
+          Invite agencies, creators, and brands to CampaignHQ. Earn 10% recurring cash commissions on every funding they make, deposited straight to your account.
         </p>
       </motion.div>
 
@@ -175,7 +175,7 @@ export function AffiliatePage() {
           </div>
           <button
             type="button"
-            onClick={handleTransferToWallet}
+            onClick={handleClaimPayout}
             disabled={isTransferring}
             className="w-full h-9 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-emerald-700 active:scale-98 transition-all shadow-xs"
           >
@@ -184,9 +184,9 @@ export function AffiliatePage() {
             ) : payoutClaimed ? (
               <Check className="w-4 h-4 text-white" />
             ) : (
-              <Wallet className="w-3.5 h-3.5" />
+              <DollarSign className="w-3.5 h-3.5" />
             )}
-            <span>{payoutClaimed ? "Transferred to Wallet!" : isTransferring ? "Processing..." : "Transfer to Wallet"}</span>
+            <span>{payoutClaimed ? "Payout Claimed!" : isTransferring ? "Processing..." : "Claim Payout"}</span>
           </button>
         </div>
 
@@ -259,7 +259,7 @@ export function AffiliatePage() {
               <h4 className="text-xs font-black text-foreground">Advertiser Deposits Funds</h4>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              When your referred contacts register and top up their CampaignHQ wallet to launch campaigns.
+              When your referred contacts register and fund their CampaignHQ account to launch campaigns.
             </p>
           </div>
 
@@ -269,7 +269,7 @@ export function AffiliatePage() {
               <h4 className="text-xs font-black text-foreground">Get 10% Cash Automatically</h4>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Instantly earn 10% of their deposit value. Transfer earnings straight to your wallet anytime.
+              Instantly earn 10% of their deposit value. Claim your earnings as a cash payout anytime.
             </p>
           </div>
         </div>

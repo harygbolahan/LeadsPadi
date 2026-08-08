@@ -6,7 +6,6 @@ import {
 } from "lucide-react"
 import { NavLink } from "react-router-dom"
 import { useAuthStore } from "@/stores/authStore"
-import { useOrganization } from "@/hooks/api/useOrganization"
 import { useWalletTransactionsList, useFinancialStatement, useRequestRefund, cursorFromUrl } from "@/hooks/api/useWallet"
 import { ApiError } from "@/lib/apiClient"
 import { centsToAmount, formatCurrency, formatDate, cn } from "@/lib/utils"
@@ -45,8 +44,7 @@ function isoDate(d: Date): string {
 
 export function TransactionsPage() {
   const organizationId = useAuthStore((state) => state.user?.current_organization_id)
-  const { data: organization } = useOrganization(organizationId)
-  const currency = organization?.currency_code
+  const currency = useAuthStore((state) => state.user?.currency_code)
 
   const [typeFilter, setTypeFilter] = useState<WalletTransactionType | "all">("all")
   const [cursorStack, setCursorStack] = useState<Array<string | undefined>>([undefined])

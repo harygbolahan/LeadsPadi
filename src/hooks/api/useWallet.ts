@@ -16,12 +16,11 @@ import type {
 } from "@/types/wallet"
 import { queryKeys } from "./queryKeys"
 
-export function useWallet(organizationId: string | null | undefined) {
+export function useWallet(enabled = true) {
   return useQuery({
-    queryKey: queryKeys.wallet.detail(organizationId ?? ""),
-    queryFn: () =>
-      apiClient.get<ApiEnvelope<Wallet>>(`/organizations/${organizationId}/wallet`).then((res) => res.data),
-    enabled: !!organizationId,
+    queryKey: queryKeys.wallet.detail,
+    queryFn: () => apiClient.get<ApiEnvelope<Wallet>>("/wallet").then((res) => res.data),
+    enabled,
   })
 }
 
@@ -30,24 +29,18 @@ interface WalletTransactionsParams {
   type?: WalletTransaction["type"]
 }
 
-export function useWalletTransactions(
-  organizationId: string | null | undefined,
-  params: WalletTransactionsParams = {},
-) {
+export function useWalletTransactions(params: WalletTransactionsParams = {}) {
   return useQuery({
-    queryKey: queryKeys.wallet.transactionsFlat(organizationId ?? "", params),
+    queryKey: queryKeys.wallet.transactionsFlat(params),
     queryFn: () => {
       const search = new URLSearchParams()
       if (params.per_page) search.set("per_page", String(params.per_page))
       if (params.type) search.set("type", params.type)
       const query = search.toString()
       return apiClient
-        .get<ApiListEnvelope<WalletTransaction>>(
-          `/organizations/${organizationId}/wallet/transactions${query ? `?${query}` : ""}`,
-        )
+        .get<ApiListEnvelope<WalletTransaction>>(`/wallet/transactions${query ? `?${query}` : ""}`)
         .then((res) => res.data)
     },
-    enabled: !!organizationId,
   })
 }
 
@@ -57,23 +50,17 @@ interface WalletTransactionsListParams extends WalletTransactionsParams {
 
 // Cursor-paginated variant that keeps `links`, for the full ledger page's
 // pagination controls (see useCampaignsList for the analogous pattern).
-export function useWalletTransactionsList(
-  organizationId: string | null | undefined,
-  params: WalletTransactionsListParams = {},
-) {
+export function useWalletTransactionsList(params: WalletTransactionsListParams = {}) {
   return useQuery({
-    queryKey: queryKeys.wallet.transactions(organizationId ?? "", params),
+    queryKey: queryKeys.wallet.transactions(params),
     queryFn: () => {
       const search = new URLSearchParams()
       if (params.per_page) search.set("per_page", String(params.per_page))
       if (params.type) search.set("type", params.type)
       if (params.cursor) search.set("cursor", params.cursor)
       const query = search.toString()
-      return apiClient.get<ApiListEnvelope<WalletTransaction>>(
-        `/organizations/${organizationId}/wallet/transactions${query ? `?${query}` : ""}`,
-      )
+      return apiClient.get<ApiListEnvelope<WalletTransaction>>(`/wallet/transactions${query ? `?${query}` : ""}`)
     },
-    enabled: !!organizationId,
   })
 }
 
@@ -117,23 +104,23 @@ export function useValidateCoupon(code: string, amountCents: number, enabled: bo
   })
 }
 
-function useInvalidateWallet(organizationId: string) {
+function useInvalidateWallet() {
   const queryClient = useQueryClient()
   return () => {
-    queryClient.invalidateQueries({ queryKey: queryKeys.wallet.detail(organizationId) })
-    queryClient.invalidateQueries({ queryKey: ["wallet", organizationId, "transactions"] })
+    queryClient.invalidateQueries({ queryKey: queryKeys.wallet.detail })
+    queryClient.invalidateQueries({ queryKey: ["wallet", "transactions"] })
   }
 }
 
 // Funding never completes synchronously (see wallet-billing.md — confirmation
 // happens later via webhook), so a fresh Idempotency-Key per submit is the
 // right call: this isn't a retry of a prior in-flight request.
-export function useFundWallet(organizationId: string) {
-  const invalidate = useInvalidateWallet(organizationId)
+export function useFundWallet() {
+  const invalidate = useInvalidateWallet()
   return useMutation({
     mutationFn: (payload: FundWalletPayload) =>
       apiClient
-        .post<ApiEnvelope<FundWalletResponse>>(`/organizations/${organizationId}/wallet/fund`, payload, {
+        .post<ApiEnvelope<FundWalletResponse>>("/wallet/fund", payload, {
           idempotencyKey: crypto.randomUUID(),
         })
         .then((res) => res.data),
@@ -141,12 +128,12 @@ export function useFundWallet(organizationId: string) {
   })
 }
 
-export function useSubmitBankTransferProof(organizationId: string) {
+export function useSubmitBankTransferProof() {
   return useMutation({
     mutationFn: ({ fundingId, reference }: { fundingId: string; reference: string }) =>
       apiClient
         .post<ApiEnvelope<{ funding_id: string; status: string }>>(
-          `/organizations/${organizationId}/wallet/fund/bank-transfer/${fundingId}/proof`,
+          `/wallet/fund/bank-transfer/${fundingId}/proof`,
           { reference },
         )
         .then((res) => res.data),
@@ -158,44 +145,41 @@ interface WithdrawalsParams {
   cursor?: string
 }
 
-export function useWithdrawals(organizationId: string | null | undefined, params: WithdrawalsParams = {}) {
+export function useWithdrawals(params: WithdrawalsParams = {}) {
   return useQuery({
-    queryKey: queryKeys.wallet.withdrawals(organizationId ?? "", params),
+    queryKey: queryKeys.wallet.withdrawals(params),
     queryFn: () => {
       const search = new URLSearchParams()
       if (params.per_page) search.set("per_page", String(params.per_page))
       if (params.cursor) search.set("cursor", params.cursor)
       const query = search.toString()
-      return apiClient.get<ApiListEnvelope<WithdrawalRequest>>(
-        `/organizations/${organizationId}/wallet/withdrawals${query ? `?${query}` : ""}`,
-      )
+      return apiClient.get<ApiListEnvelope<WithdrawalRequest>>(`/wallet/withdrawals${query ? `?${query}` : ""}`)
     },
-    enabled: !!organizationId,
   })
 }
 
-export function useRequestWithdrawal(organizationId: string) {
-  const invalidate = useInvalidateWallet(organizationId)
+export function useRequestWithdrawal() {
+  const invalidate = useInvalidateWallet()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (payload: CreateWithdrawalPayload) =>
       apiClient
-        .post<ApiEnvelope<WithdrawalRequest>>(`/organizations/${organizationId}/wallet/withdrawals`, payload)
+        .post<ApiEnvelope<WithdrawalRequest>>("/wallet/withdrawals", payload)
         .then((res) => res.data),
     onSuccess: () => {
       invalidate()
-      queryClient.invalidateQueries({ queryKey: ["wallet", organizationId, "withdrawals"] })
+      queryClient.invalidateQueries({ queryKey: ["wallet", "withdrawals"] })
     },
   })
 }
 
-export function useRequestRefund(organizationId: string) {
-  const invalidate = useInvalidateWallet(organizationId)
+export function useRequestRefund() {
+  const invalidate = useInvalidateWallet()
   return useMutation({
     mutationFn: ({ fundingId, amountCents }: { fundingId: string; amountCents: number }) =>
       apiClient
         .post<ApiEnvelope<WalletFunding>>(
-          `/organizations/${organizationId}/wallet/fundings/${fundingId}/refund-request`,
+          `/wallet/fundings/${fundingId}/refund-request`,
           { amount_cents: amountCents },
         )
         .then((res) => res.data),
@@ -209,57 +193,48 @@ interface InvoicesParams {
   cursor?: string
 }
 
-export function useInvoices(organizationId: string | null | undefined, params: InvoicesParams = {}) {
+export function useInvoices(enabled: boolean, params: InvoicesParams = {}) {
   return useQuery({
-    queryKey: queryKeys.wallet.invoices(organizationId ?? "", params),
+    queryKey: queryKeys.wallet.invoices(params),
     queryFn: () => {
       const search = new URLSearchParams()
       if (params.status) search.set("status", params.status)
       if (params.per_page) search.set("per_page", String(params.per_page))
       if (params.cursor) search.set("cursor", params.cursor)
       const query = search.toString()
-      return apiClient.get<ApiListEnvelope<Invoice>>(
-        `/organizations/${organizationId}/invoices${query ? `?${query}` : ""}`,
-      )
+      return apiClient.get<ApiListEnvelope<Invoice>>(`/invoices${query ? `?${query}` : ""}`)
     },
-    enabled: !!organizationId,
+    enabled,
   })
 }
 
-export function useInvoice(organizationId: string | null | undefined, invoiceId: string | undefined) {
+export function useInvoice(invoiceId: string | undefined) {
   return useQuery({
-    queryKey: queryKeys.wallet.invoice(organizationId ?? "", invoiceId ?? ""),
-    queryFn: () =>
-      apiClient
-        .get<ApiEnvelope<Invoice>>(`/organizations/${organizationId}/invoices/${invoiceId}`)
-        .then((res) => res.data),
-    enabled: !!organizationId && !!invoiceId,
+    queryKey: queryKeys.wallet.invoice(invoiceId ?? ""),
+    queryFn: () => apiClient.get<ApiEnvelope<Invoice>>(`/invoices/${invoiceId}`).then((res) => res.data),
+    enabled: !!invoiceId,
   })
 }
 
-export function usePayInvoice(organizationId: string) {
-  const invalidate = useInvalidateWallet(organizationId)
+export function usePayInvoice() {
+  const invalidate = useInvalidateWallet()
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (invoiceId: string) =>
-      apiClient
-        .post<ApiEnvelope<Invoice>>(`/organizations/${organizationId}/invoices/${invoiceId}/pay`)
-        .then((res) => res.data),
+      apiClient.post<ApiEnvelope<Invoice>>(`/invoices/${invoiceId}/pay`).then((res) => res.data),
     onSuccess: () => {
       invalidate()
-      queryClient.invalidateQueries({ queryKey: ["wallet", organizationId, "invoices"] })
+      queryClient.invalidateQueries({ queryKey: ["wallet", "invoices"] })
     },
   })
 }
 
 // Streams the pre-rendered PDF as a blob and triggers a browser download —
 // there's no public URL to link to directly (see wallet-billing.md).
-export function useDownloadInvoicePdf(organizationId: string) {
+export function useDownloadInvoicePdf() {
   return useMutation({
     mutationFn: async (invoiceId: string) => {
-      const { blob, filename } = await apiClient.getBlob(
-        `/organizations/${organizationId}/invoices/${invoiceId}/pdf`,
-      )
+      const { blob, filename } = await apiClient.getBlob(`/invoices/${invoiceId}/pdf`)
       const url = URL.createObjectURL(blob)
       const link = document.createElement("a")
       link.href = url
@@ -274,15 +249,13 @@ export function useDownloadInvoicePdf(organizationId: string) {
 
 // Statement date range is capped at 366 days server-side (an unstructured 500
 // beyond that, see wallet-billing.md) — enforce the cap client-side too.
-export function useFinancialStatement(organizationId: string | null | undefined, from: string, to: string) {
+export function useFinancialStatement(from: string, to: string) {
   return useQuery({
-    queryKey: queryKeys.wallet.statement(organizationId ?? "", from, to),
+    queryKey: queryKeys.wallet.statement(from, to),
     queryFn: () =>
       apiClient
-        .get<ApiEnvelope<FinancialStatement>>(
-          `/organizations/${organizationId}/reports/statement?from=${from}&to=${to}`,
-        )
+        .get<ApiEnvelope<FinancialStatement>>(`/reports/statement?from=${from}&to=${to}`)
         .then((res) => res.data),
-    enabled: !!organizationId && !!from && !!to,
+    enabled: !!from && !!to,
   })
 }

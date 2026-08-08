@@ -16,9 +16,8 @@ function humanizeType(type: WalletTransaction["type"]) {
 
 export function RecentTransactions() {
   const [filter, setFilter] = useState<"all" | "credit" | "debit">("all")
-  const organizationId = useAuthStore((state) => state.user?.current_organization_id)
   const currency = useAuthStore((state) => state.user?.currency_code)
-  const { data: transactions, isLoading } = useWalletTransactions(organizationId, { per_page: 20 })
+  const { data: transactions, isLoading } = useWalletTransactions({ per_page: 20 })
 
   const filteredTransactions = useMemo(() => {
     const list = transactions ?? []

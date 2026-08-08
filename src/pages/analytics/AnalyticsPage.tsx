@@ -201,7 +201,7 @@ export function AnalyticsPage() {
             <BarChart3 className="w-6 h-6 text-primary shrink-0" />
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Engagement velocity, spend efficiency, and platform distribution across your organization
+            Engagement velocity, spend efficiency, and platform distribution across your account
           </p>
         </div>
 

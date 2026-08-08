@@ -8,7 +8,7 @@ function uniqueEmail() {
   return `e2e-dash-${Date.now()}-${Math.floor(Math.random() * 100000)}@gmail.com`
 }
 
-test("shows real (empty) wallet, campaign, and transaction data for a brand-new organization", async ({ page }) => {
+test("shows real (empty) wallet, campaign, and transaction data for a brand-new account", async ({ page }) => {
   const email = uniqueEmail()
 
   await page.goto("/register")

@@ -4,24 +4,18 @@ export const queryKeys = {
     me: ["auth", "me"] as const,
   },
   wallet: {
-    detail: (organizationId: string) => ["wallet", organizationId] as const,
+    detail: ["wallet"] as const,
     // "flat" (plain array, used by the Dashboard widget) and "list" (cursor
     // envelope with `links`, used by the full ledger page) must stay under
     // distinct key segments — they resolve to different-shaped data for the
-    // same organizationId/params, and sharing a key lets one page's cached
-    // shape leak into the other's render and crash on `.data.length`.
-    transactionsFlat: (organizationId: string, params?: unknown) =>
-      ["wallet", organizationId, "transactions", "flat", params] as const,
-    transactions: (organizationId: string, params?: unknown) =>
-      ["wallet", organizationId, "transactions", "list", params] as const,
-    withdrawals: (organizationId: string, params?: unknown) =>
-      ["wallet", organizationId, "withdrawals", params] as const,
-    invoices: (organizationId: string, params?: unknown) =>
-      ["wallet", organizationId, "invoices", params] as const,
-    invoice: (organizationId: string, invoiceId: string) =>
-      ["wallet", organizationId, "invoices", invoiceId] as const,
-    statement: (organizationId: string, from: string, to: string) =>
-      ["wallet", organizationId, "statement", from, to] as const,
+    // same params, and sharing a key lets one page's cached shape leak into
+    // the other's render and crash on `.data.length`.
+    transactionsFlat: (params?: unknown) => ["wallet", "transactions", "flat", params] as const,
+    transactions: (params?: unknown) => ["wallet", "transactions", "list", params] as const,
+    withdrawals: (params?: unknown) => ["wallet", "withdrawals", params] as const,
+    invoices: (params?: unknown) => ["wallet", "invoices", params] as const,
+    invoice: (invoiceId: string) => ["wallet", "invoices", invoiceId] as const,
+    statement: (from: string, to: string) => ["wallet", "statement", from, to] as const,
   },
   paymentProviders: ["payment-providers"] as const,
   feeComponents: ["platform-fee-components"] as const,

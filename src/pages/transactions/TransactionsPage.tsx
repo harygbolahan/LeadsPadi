@@ -43,7 +43,6 @@ function isoDate(d: Date): string {
 }
 
 export function TransactionsPage() {
-  const organizationId = useAuthStore((state) => state.user?.current_organization_id)
   const currency = useAuthStore((state) => state.user?.currency_code)
 
   const [typeFilter, setTypeFilter] = useState<WalletTransactionType | "all">("all")
@@ -67,7 +66,7 @@ export function TransactionsPage() {
     setCursorIndex(0)
   }
 
-  const { data: page, isLoading } = useWalletTransactionsList(organizationId, {
+  const { data: page, isLoading } = useWalletTransactionsList({
     per_page: 20,
     type: typeFilter === "all" ? undefined : typeFilter,
     cursor: cursorStack[cursorIndex],
@@ -77,9 +76,9 @@ export function TransactionsPage() {
     const now = new Date()
     return { today: isoDate(now), thirtyDaysAgo: isoDate(new Date(now.getTime() - 30 * 86_400_000)) }
   }, [])
-  const { data: statement } = useFinancialStatement(organizationId, thirtyDaysAgo, today)
+  const { data: statement } = useFinancialStatement(thirtyDaysAgo, today)
 
-  const requestRefund = useRequestRefund(organizationId ?? "")
+  const requestRefund = useRequestRefund()
 
   const goNext = () => {
     const next = cursorFromUrl(page?.links.next)
@@ -117,7 +116,7 @@ export function TransactionsPage() {
       } else if (err instanceof ApiError && err.errorCode === "WALLET_FROZEN") {
         setRefundError("Your wallet is frozen — contact support.")
       } else if (err instanceof ApiError && err.errorCode === "FORBIDDEN") {
-        setRefundError("That funding doesn't belong to your organization.")
+        setRefundError("That funding doesn't belong to your account.")
       } else {
         setRefundError(err instanceof ApiError ? err.message : "Couldn't request that refund.")
       }

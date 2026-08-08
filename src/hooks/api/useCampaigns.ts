@@ -6,10 +6,10 @@ import type {
   CampaignStats,
   CampaignStatus,
   CampaignType,
+  CampaignStatsSeries,
   CampaignTypesByPlatform,
   CreateCampaignPayload,
   ListCampaignsParams,
-  OrganizationStats,
   RawCampaignType,
   UpdateCampaignPayload,
 } from "@/types/campaign"
@@ -102,7 +102,7 @@ export function useMyCampaignStats(from: string, to: string) {
     queryKey: queryKeys.campaigns.myStats(from, to),
     queryFn: () =>
       apiClient
-        .get<ApiEnvelope<OrganizationStats>>(`/me/campaign-stats?from=${from}&to=${to}`)
+        .get<ApiEnvelope<CampaignStatsSeries>>(`/campaign-stats?from=${from}&to=${to}`)
         .then((res) => res.data),
   })
 }

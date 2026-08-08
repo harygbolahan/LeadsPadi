@@ -29,11 +29,10 @@ function isoDate(d: Date): string {
 }
 
 export function WalletPage() {
-  const organizationId = useAuthStore((state) => state.user?.current_organization_id)
   const currency = useAuthStore((state) => state.user?.currency_code)
   const isInvoiceMode = false
 
-  const { data: wallet, isLoading: isWalletLoading } = useWallet(organizationId)
+  const { data: wallet, isLoading: isWalletLoading } = useWallet()
   const { data: feeComponents } = useFeeComponents()
 
   const [isFundModalOpen, setIsFundModalOpen] = useState(false)
@@ -50,11 +49,11 @@ export function WalletPage() {
   // ── Withdrawals ──────────────────────────────────────────────────────
   const [withdrawalCursorStack, setWithdrawalCursorStack] = useState<Array<string | undefined>>([undefined])
   const [withdrawalCursorIndex, setWithdrawalCursorIndex] = useState(0)
-  const { data: withdrawalsPage, isLoading: isWithdrawalsLoading } = useWithdrawals(organizationId, {
+  const { data: withdrawalsPage, isLoading: isWithdrawalsLoading } = useWithdrawals({
     per_page: 10,
     cursor: withdrawalCursorStack[withdrawalCursorIndex],
   })
-  const requestWithdrawal = useRequestWithdrawal(organizationId ?? "")
+  const requestWithdrawal = useRequestWithdrawal()
 
   const [isWithdrawOpen, setIsWithdrawOpen] = useState(false)
   const [withdrawAmount, setWithdrawAmount] = useState(0)
@@ -111,14 +110,14 @@ export function WalletPage() {
   // ── Invoices ─────────────────────────────────────────────────────────
   const [invoiceCursorStack, setInvoiceCursorStack] = useState<Array<string | undefined>>([undefined])
   const [invoiceCursorIndex, setInvoiceCursorIndex] = useState(0)
-  const { data: invoicesPage, isLoading: isInvoicesLoading } = useInvoices(
-    isInvoiceMode ? organizationId : undefined,
-    { per_page: 10, cursor: invoiceCursorStack[invoiceCursorIndex] },
-  )
-  const payInvoice = usePayInvoice(organizationId ?? "")
-  const downloadInvoicePdf = useDownloadInvoicePdf(organizationId ?? "")
+  const { data: invoicesPage, isLoading: isInvoicesLoading } = useInvoices(isInvoiceMode, {
+    per_page: 10,
+    cursor: invoiceCursorStack[invoiceCursorIndex],
+  })
+  const payInvoice = usePayInvoice()
+  const downloadInvoicePdf = useDownloadInvoicePdf()
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null)
-  const { data: selectedInvoice } = useInvoice(organizationId, selectedInvoiceId ?? undefined)
+  const { data: selectedInvoice } = useInvoice(selectedInvoiceId ?? undefined)
   const [invoiceActionError, setInvoiceActionError] = useState<string | null>(null)
 
   const invoiceGoNext = () => {
@@ -170,7 +169,6 @@ export function WalletPage() {
   const [appliedRange, setAppliedRange] = useState({ from: isoDate(thirtyDaysAgo), to: isoDate(today) })
   const [rangeError, setRangeError] = useState<string | null>(null)
   const { data: statement, isLoading: isStatementLoading } = useFinancialStatement(
-    organizationId,
     appliedRange.from,
     appliedRange.to,
   )
@@ -335,14 +333,14 @@ export function WalletPage() {
         )}
       </motion.div>
 
-      {/* Invoices (invoice-mode organizations only) */}
+      {/* Invoices (invoice-mode accounts only) */}
       {isInvoiceMode && (
         <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 shadow-sm overflow-hidden">
           <div className="px-5 sm:px-6 py-4 sm:py-5 border-b border-border/60">
             <h3 className="text-base font-black text-foreground tracking-tight flex items-center gap-2">
               <FileText className="w-4 h-4 text-primary" /> Invoices
             </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">Your organization is billed via invoice</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Your account is billed via invoice</p>
           </div>
 
           {invoiceActionError && (

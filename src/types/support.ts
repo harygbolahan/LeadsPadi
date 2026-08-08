@@ -40,7 +40,7 @@ export interface SupportTicketMessage {
 
 export interface SupportTicket {
   id: string
-  organization_id: string
+  user_id: string
   subject: string
   status: TicketStatus
   priority: TicketPriority

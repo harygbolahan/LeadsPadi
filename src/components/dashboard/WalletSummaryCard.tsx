@@ -11,8 +11,7 @@ const RUNNING_STATUSES = new Set(["active", "approved", "syncing"])
 
 export function WalletSummaryCard() {
   const user = useAuthStore((state) => state.user)
-  const organizationId = user?.current_organization_id
-  const { data: wallet, isLoading: isWalletLoading } = useWallet(organizationId)
+  const { data: wallet, isLoading: isWalletLoading } = useWallet()
   const { data: campaigns } = useCampaigns({ per_page: 100 })
 
   const greeting = useMemo(() => {

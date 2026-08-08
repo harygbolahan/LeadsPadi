@@ -110,7 +110,7 @@ export interface Campaign {
   description: string | null
   status: CampaignStatus
   campaign_type: CampaignType
-  organization_id: string
+  user_id: string
   target_units: number | null
   completed_units: number
   unit_price_cents: number | null
@@ -130,9 +130,9 @@ export interface Campaign {
 // Raw daily-rollup row shape — series entries and the "today" partial use
 // different key names for the same concepts (backend inconsistency, see
 // campaign-analytics.md).
-export interface OrganizationDailyStat {
+export interface UserDailyStat {
   id: number
-  organization_id: number
+  user_id: number
   date: string
   units_completed: number
   amount_spent_cents: number
@@ -140,15 +140,15 @@ export interface OrganizationDailyStat {
   updated_at: string
 }
 
-export interface OrganizationStatsToday {
+export interface CampaignStatsToday {
   label: "today_partial"
   completed_units: number
   spend_cents: number
 }
 
-export interface OrganizationStats {
-  series: OrganizationDailyStat[]
-  today: OrganizationStatsToday | Record<string, never>
+export interface CampaignStatsSeries {
+  series: UserDailyStat[]
+  today: CampaignStatsToday | Record<string, never>
 }
 
 export interface CampaignDailyStat {
@@ -163,7 +163,7 @@ export interface CampaignDailyStat {
 
 export interface CampaignStats {
   series: CampaignDailyStat[]
-  today: OrganizationStatsToday | Record<string, never>
+  today: CampaignStatsToday | Record<string, never>
 }
 
 // GET /campaign-types — flat map keyed by platform, unpaginated.

@@ -153,7 +153,7 @@ export interface InvoiceLineItem {
 export interface Invoice {
   id: number
   uuid: string
-  organization_id: number
+  user_id: number
   status: InvoiceStatus
   currency_code: string
   subtotal_cents: number

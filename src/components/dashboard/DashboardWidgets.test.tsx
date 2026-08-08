@@ -9,17 +9,16 @@ import { RecentCampaignsTable } from "./RecentCampaignsTable"
 import { RecentTransactions } from "./RecentTransactions"
 import { CampaignPerformanceChart } from "./CampaignPerformanceChart"
 
-const ORG_ID = "3b2e9f10-7a4c-4d1b-9e2a-6c8f1a0b2d33"
+const USER_ID = "9c1f6b2e-1a3d-4e2f-8b3a-2f6a9d0c1e11"
 
 const user: User = {
-  id: "9c1f6b2e-1a3d-4e2f-8b3a-2f6a9d0c1e11",
+  id: USER_ID,
   name: "Jane Advertiser",
   email: "jane@example.com",
   phone: null,
   email_verified_at: "2026-01-01T00:00:00Z",
   two_factor_enabled: false,
   currency_code: "NGN",
-  current_organization_id: ORG_ID,
   last_login_at: null,
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
@@ -41,7 +40,7 @@ const campaign = {
   description: null,
   status: "active" as const,
   campaign_type: { id: "type-1", slug: "instagram_follow", platform: "instagram", action: "follow" },
-  organization_id: ORG_ID,
+  user_id: USER_ID,
   target_units: 1000,
   completed_units: 240,
   unit_price_cents: 15,
@@ -150,12 +149,12 @@ describe("dashboard widgets", () => {
 
   it("CampaignPerformanceChart totals the account-wide stats series", async () => {
     fetchMock.mockImplementation((url: string) => {
-      if (url.includes("/me/campaign-stats")) {
+      if (url.includes("/campaign-stats")) {
         return Promise.resolve(
           jsonResponse({
             data: {
               series: [
-                { id: 1, organization_id: 1, date: "2026-08-01", units_completed: 100, amount_spent_cents: 5000, created_at: "", updated_at: "" },
+                { id: 1, user_id: 1, date: "2026-08-01", units_completed: 100, amount_spent_cents: 5000, created_at: "", updated_at: "" },
               ],
               today: { label: "today_partial", completed_units: 10, spend_cents: 500 },
             },

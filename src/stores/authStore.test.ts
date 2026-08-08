@@ -13,7 +13,6 @@ const fakeUser = {
   email_verified_at: null,
   two_factor_enabled: false,
   currency_code: "USD",
-  current_organization_id: "3b2e9f10-7a4c-4d1b-9e2a-6c8f1a0b2d33",
   last_login_at: null,
   created_at: "2026-08-07T10:15:00Z",
   updated_at: "2026-08-07T10:15:00Z",

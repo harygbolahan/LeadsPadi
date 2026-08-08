@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { X, Wallet, ShieldCheck, ArrowRight, Check, AlertTriangle, ExternalLink, Landmark } from "lucide-react"
-import { useAuthStore } from "@/stores/authStore"
 import { useWallet, usePaymentProviders, useFundWallet, useSubmitBankTransferProof, useValidateCoupon } from "@/hooks/api/useWallet"
 import { ApiError } from "@/lib/apiClient"
 import { centsToAmount, formatCurrency, cn } from "@/lib/utils"
@@ -15,7 +14,7 @@ const FUND_ERROR_MESSAGES: Record<string, string> = {
   COUPON_EXPIRED: "That coupon has expired.",
   COUPON_MIN_FUNDING_NOT_MET: "This amount is below the coupon's minimum funding requirement.",
   COUPON_REDEMPTION_LIMIT_REACHED: "That coupon has reached its redemption limit.",
-  COUPON_ALREADY_REDEEMED_BY_ORGANIZATION: "Your organization has already redeemed that coupon.",
+  COUPON_ALREADY_REDEEMED_BY_USER: "You've already redeemed that coupon.",
   DUPLICATE_IDEMPOTENCY_KEY: "That request was already submitted with different details. Please try again.",
   VALIDATION_FAILED: "Please check the amount and try again.",
 }
@@ -28,12 +27,11 @@ interface FundWalletModalProps {
 type Step = "form" | "bank-transfer-proof" | "success"
 
 export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
-  const organizationId = useAuthStore((state) => state.user?.current_organization_id)
-  const { data: wallet } = useWallet(organizationId)
+  const { data: wallet } = useWallet()
   const { data: providers, isLoading: providersLoading } = usePaymentProviders()
 
-  const fundWallet = useFundWallet(organizationId ?? "")
-  const submitProof = useSubmitBankTransferProof(organizationId ?? "")
+  const fundWallet = useFundWallet()
+  const submitProof = useSubmitBankTransferProof()
 
   const [step, setStep] = useState<Step>("form")
   const [amount, setAmount] = useState<number>(10000)

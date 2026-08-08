@@ -16,7 +16,7 @@ export function useSupportTickets(params: ListTicketsParams = {}) {
       if (params.page) search.set("page", String(params.page))
       if (params.per_page) search.set("per_page", String(params.per_page))
       const query = search.toString()
-      return apiClient.get<ApiListEnvelope<SupportTicket>>(`/me/support-tickets${query ? `?${query}` : ""}`)
+      return apiClient.get<ApiListEnvelope<SupportTicket>>(`/support-tickets${query ? `?${query}` : ""}`)
     },
   })
 }
@@ -25,7 +25,7 @@ export function useSupportTicket(ticketId: string | undefined) {
   return useQuery({
     queryKey: queryKeys.supportTickets.detail(ticketId ?? ""),
     queryFn: () =>
-      apiClient.get<ApiEnvelope<SupportTicket>>(`/me/support-tickets/${ticketId}`).then((res) => res.data),
+      apiClient.get<ApiEnvelope<SupportTicket>>(`/support-tickets/${ticketId}`).then((res) => res.data),
     enabled: !!ticketId,
   })
 }
@@ -34,7 +34,7 @@ export function useCreateSupportTicket() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (payload: CreateTicketPayload) =>
-      apiClient.post<ApiEnvelope<SupportTicket>>("/me/support-tickets", payload).then((res) => res.data),
+      apiClient.post<ApiEnvelope<SupportTicket>>("/support-tickets", payload).then((res) => res.data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["support-tickets"] })
     },
@@ -46,7 +46,7 @@ export function useReplyToTicket() {
   return useMutation({
     mutationFn: ({ ticketId, body }: { ticketId: string; body: string }) =>
       apiClient
-        .post<ApiEnvelope<SupportTicket>>(`/me/support-tickets/${ticketId}/messages`, { body })
+        .post<ApiEnvelope<SupportTicket>>(`/support-tickets/${ticketId}/messages`, { body })
         .then((res) => res.data),
     onSuccess: (ticket, { ticketId }) => {
       // A reply can land on a different ticket than the one posted to (resolved →

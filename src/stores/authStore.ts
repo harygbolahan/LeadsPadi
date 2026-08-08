@@ -9,7 +9,6 @@ export interface User {
   email_verified_at: string | null
   two_factor_enabled: boolean
   currency_code: string
-  current_organization_id: string | null
   last_login_at: string | null
   created_at: string
   updated_at: string

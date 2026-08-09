@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiClient, type ApiEnvelope, type ApiMessage } from "@/lib/apiClient"
 import { useAuthStore, type User } from "@/stores/authStore"
 import type {
+  ApiKey,
   ChangePasswordPayload,
+  CreatedApiKey,
   NotificationPreference,
   Session,
   TwoFactorSetup,
@@ -78,6 +80,34 @@ export function useRevokeSession() {
     mutationFn: (sessionId: number) => apiClient.delete(`/auth/sessions/${sessionId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["auth", "sessions"] })
+    },
+  })
+}
+
+export function useApiKeys() {
+  return useQuery({
+    queryKey: ["auth", "api-keys"] as const,
+    queryFn: () => apiClient.get<ApiEnvelope<ApiKey[]>>("/auth/api-keys").then((res) => res.data),
+  })
+}
+
+export function useCreateApiKey() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (name: string) =>
+      apiClient.post<ApiEnvelope<CreatedApiKey>>("/auth/api-keys", { name }).then((res) => res.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["auth", "api-keys"] })
+    },
+  })
+}
+
+export function useRevokeApiKey() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (keyId: number) => apiClient.delete(`/auth/api-keys/${keyId}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["auth", "api-keys"] })
     },
   })
 }

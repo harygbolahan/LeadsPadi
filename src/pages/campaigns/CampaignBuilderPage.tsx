@@ -1,13 +1,17 @@
 import { useMemo, useState } from "react"
 import { NavLink, useNavigate } from "react-router-dom"
 import { motion } from "framer-motion"
-import { ArrowLeft, Rocket, ShieldCheck, AlertTriangle, Check, ChevronLeft } from "lucide-react"
+import { ArrowLeft, Rocket, AlertTriangle, Check, ChevronDown, Search, Info, SlidersHorizontal, Wallet } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
 import { useCampaignTypes, useCreateCampaign } from "@/hooks/api/useCampaigns"
+import { useWallet } from "@/hooks/api/useWallet"
 import { ApiError } from "@/lib/apiClient"
-import { centsToAmount, formatCurrency, formatNumber, cn } from "@/lib/utils"
+import { centsToAmount, formatCurrency, cn } from "@/lib/utils"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
 import { DynamicFieldsForm } from "@/components/campaigns/DynamicFieldsForm"
+import { ServicePickerModal } from "@/components/campaigns/ServicePickerModal"
+import { PlatformFilterRow } from "@/components/campaigns/PlatformFilterRow"
+import { FundWalletModal } from "@/components/common/FundWalletModal"
 import { Skeleton } from "@/components/ui/skeleton"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
 import type { CampaignType } from "@/types/campaign"
@@ -16,11 +20,18 @@ export function CampaignBuilderPage() {
   const navigate = useNavigate()
   const currency = useAuthStore((state) => state.user?.currency_code)
   const { data: campaignTypes, isLoading: isLoadingTypes } = useCampaignTypes()
+  const { data: wallet } = useWallet()
   const createCampaign = useCreateCampaign()
+
+  const [activePlatform, setActivePlatform] = useState("all")
+  const [search, setSearch] = useState("")
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [fundModalOpen, setFundModalOpen] = useState(false)
 
   const [selectedTypeId, setSelectedTypeId] = useState<string | null>(null)
   const [name, setName] = useState("")
-  const [description, setDescription] = useState("")
+  const [notes, setNotes] = useState("")
+  const [showAdvanced, setShowAdvanced] = useState(false)
   const [targetUnits, setTargetUnits] = useState<number>(1000)
   const [unitPrice, setUnitPrice] = useState<number>(0)
   const [fields, setFields] = useState<Record<string, unknown>>({})
@@ -28,21 +39,33 @@ export function CampaignBuilderPage() {
   const [endsAt, setEndsAt] = useState("")
   const [error, setError] = useState<string | null>(null)
 
-  const platforms = useMemo(() => Object.entries(campaignTypes ?? {}), [campaignTypes])
-
+  const platformKeys = useMemo(() => Object.keys(campaignTypes ?? {}), [campaignTypes])
   const allTypes = useMemo(() => Object.values(campaignTypes ?? {}).flat(), [campaignTypes])
+
+  const filteredTypes = useMemo(() => {
+    let list = activePlatform === "all" ? allTypes : campaignTypes?.[activePlatform] ?? []
+    const q = search.trim().toLowerCase()
+    if (q) {
+      list = list.filter(
+        (type) => type.display_name.toLowerCase().includes(q) || type.slug.toLowerCase().includes(q),
+      )
+    }
+    return list
+  }, [activePlatform, allTypes, campaignTypes, search])
+
   const selectedType: CampaignType | undefined = useMemo(
     () => allTypes.find((t) => t.id === selectedTypeId),
     [allTypes, selectedTypeId],
   )
 
   const budgetCents = targetUnits * unitPrice
+  const hasInsufficientFunds = !!wallet && budgetCents > wallet.available_balance_cents
 
   const handleSelectType = (type: CampaignType) => {
     setSelectedTypeId(type.id)
     setUnitPrice(type.default_unit_price_cents)
     setFields({})
-    setName((current) => current || type.display_name)
+    setName(type.display_name)
     setError(null)
   }
 
@@ -64,7 +87,7 @@ export function CampaignBuilderPage() {
       const campaign = await createCampaign.mutateAsync({
         campaign_type_id: selectedType.id,
         name: name.trim(),
-        description: description.trim() || null,
+        description: notes.trim() || null,
         target_units: targetUnits,
         unit_price_cents: unitPrice,
         fields,
@@ -86,155 +109,197 @@ export function CampaignBuilderPage() {
   }
 
   return (
-    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-6 max-w-6xl mx-auto">
+    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-6 max-w-2xl mx-auto">
       <motion.div variants={staggerItem}>
-          <NavLink to="/campaigns" className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-primary transition-colors mb-2">
-            <ArrowLeft className="w-4 h-4" /> Back to Campaigns
-          </NavLink>
-          <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight flex items-center gap-2">
-            <span>Create Campaign</span>
-            <Rocket className="w-6 h-6 text-primary" />
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            {selectedType ? "Configure your campaign details" : "Choose a campaign type to get started"}
-          </p>
-        </motion.div>
+        <NavLink to="/campaigns" className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-primary transition-colors mb-2">
+          <ArrowLeft className="w-4 h-4" /> Back to Campaigns
+        </NavLink>
+        <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight flex items-center gap-2">
+          <span>Create Campaign</span>
+          <Rocket className="w-6 h-6 text-primary" />
+        </h1>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">Pick a platform and service, then set your quantity and budget.</p>
+      </motion.div>
 
-        {!selectedType ? (
-          <motion.div variants={staggerItem} className="space-y-6">
-            {isLoadingTypes ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                {Array.from({ length: 8 }).map((_, i) => (
-                  <Skeleton key={i} className="h-28 rounded-2xl" />
-                ))}
-              </div>
-            ) : platforms.length === 0 ? (
-              <div className="bg-card rounded-3xl border border-border/80 p-10 text-center text-sm text-muted-foreground">
-                No campaign types are available right now. Please check back later.
-              </div>
-            ) : (
-              platforms.map(([platform, types]) => (
-                <div key={platform} className="space-y-2.5">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-brand-surface text-primary flex items-center justify-center">
-                      <PlatformIcon platform={platform} className="w-3.5 h-3.5" />
-                    </div>
-                    <h3 className="text-xs font-extrabold text-foreground uppercase tracking-wider">{platform}</h3>
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                    {types.map((type) => (
-                      <button
-                        key={type.id}
-                        type="button"
-                        onClick={() => handleSelectType(type)}
-                        className="bg-card rounded-2xl border border-border/80 p-4 text-left hover:border-primary/50 hover:shadow-md transition-all group"
-                      >
-                        <h4 className="text-xs font-black text-foreground group-hover:text-primary transition-colors">
-                          {type.display_name}
-                        </h4>
-                        {type.description && (
-                          <p className="text-[10px] text-muted-foreground mt-1 line-clamp-2">{type.description}</p>
-                        )}
-                        <p className="text-[11px] font-bold text-primary mt-2">
-                          {formatCurrency(centsToAmount(type.default_unit_price_cents), currency)} / {type.unit_label}
-                        </p>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))
-            )}
-          </motion.div>
+      <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 p-6 shadow-sm space-y-5">
+        {isLoadingTypes ? (
+          <div className="space-y-3">
+            <Skeleton className="h-9 w-full rounded-xl" />
+            <Skeleton className="h-11 w-full rounded-xl" />
+            <Skeleton className="h-11 w-full rounded-xl" />
+          </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left Column: Form */}
-            <div className="lg:col-span-7 space-y-6">
-              <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 p-6 shadow-sm space-y-5">
-                <div className="flex items-center justify-between pb-3 border-b border-border/60">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedTypeId(null)}
-                    className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-primary transition-colors"
-                  >
-                    <ChevronLeft className="w-4 h-4" /> Change Type
-                  </button>
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-brand-surface text-primary flex items-center justify-center">
-                      <PlatformIcon platform={selectedType.platform} className="w-4 h-4" />
-                    </div>
-                    <span className="text-xs font-extrabold text-foreground">{selectedType.display_name}</span>
-                  </div>
-                </div>
+          <>
+            <div>
+              <label className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">Platform</label>
+              <PlatformFilterRow platforms={platformKeys} active={activePlatform} onChange={setActivePlatform} />
+            </div>
 
-                {error && (
-                  <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">
-                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>{error}</span>
-                  </div>
+            <div>
+              <label htmlFor="service-search" className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">
+                Search
+              </label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                <input
+                  id="service-search"
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search services…"
+                  className="w-full h-11 pl-9 pr-3 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium transition-all"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">Service</label>
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                className="w-full h-14 px-4 flex items-center gap-3 text-left bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 hover:border-primary/50 transition-all"
+              >
+                <div className="w-8 h-8 rounded-lg bg-brand-surface text-primary flex items-center justify-center shrink-0">
+                  <PlatformIcon platform={selectedType?.platform ?? "all"} className="w-4 h-4" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  {selectedType ? (
+                    <>
+                      <p className="text-xs sm:text-sm font-black text-foreground truncate">{selectedType.display_name}</p>
+                      <p className="text-[10px] font-bold text-primary mt-0.5">
+                        {formatCurrency(
+                          centsToAmount(selectedType.price_per_1000_cents ?? selectedType.default_unit_price_cents * 1000),
+                          currency,
+                        )}{" "}
+                        / 1000 {selectedType.unit_label}s
+                      </p>
+                    </>
+                  ) : (
+                    <span className="text-xs sm:text-sm font-bold text-muted-foreground">Choose a service…</span>
+                  )}
+                </div>
+                <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
+              </button>
+            </div>
+
+            <ServicePickerModal
+              open={pickerOpen}
+              onOpenChange={setPickerOpen}
+              types={filteredTypes}
+              selectedTypeId={selectedTypeId}
+              currency={currency}
+              onSelect={handleSelectType}
+            />
+          </>
+        )}
+      </motion.div>
+
+      {selectedType && (
+        <>
+          {selectedType.description && (
+            <motion.div
+              variants={staggerItem}
+              className="flex items-start gap-2 rounded-2xl border border-border/70 bg-muted/40 px-4 py-3 text-[11px] text-muted-foreground leading-relaxed whitespace-pre-line"
+            >
+              <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-primary" />
+              <span>{selectedType.description}</span>
+            </motion.div>
+          )}
+
+          <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 p-6 shadow-sm space-y-5">
+            {error && (
+              <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="campaign-name" className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">
+                Campaign Name
+              </label>
+              <input
+                id="campaign-name"
+                type="text"
+                minLength={3}
+                maxLength={255}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Spring IG Follow Push"
+                className="w-full h-11 px-4 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold transition-all"
+              />
+            </div>
+
+            {Object.keys(selectedType.required_fields_schema?.properties ?? {}).length > 0 && (
+              <div className="space-y-4 pt-1">
+                <DynamicFieldsForm schema={selectedType.required_fields_schema} values={fields} onChange={handleFieldChange} />
+                {selectedType.requires_asset && (
+                  <p className="text-[11px] text-muted-foreground bg-muted/40 rounded-xl p-3 flex items-start gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-warning" />
+                    This campaign type requires a creative asset before it can be submitted — you can upload one from the
+                    campaign page after saving.
+                  </p>
                 )}
+              </div>
+            )}
 
-                <div>
-                  <label htmlFor="campaign-name" className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">
-                    Campaign Name
-                  </label>
-                  <input
-                    id="campaign-name"
-                    type="text"
-                    minLength={3}
-                    maxLength={255}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Spring IG Follow Push"
-                    className="w-full h-11 px-4 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold transition-all"
-                  />
-                </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="campaign-target-units" className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">
+                  Quantity ({selectedType.unit_label}s)
+                </label>
+                <input
+                  id="campaign-target-units"
+                  type="number"
+                  min={1}
+                  value={targetUnits}
+                  onChange={(e) => setTargetUnits(Math.max(1, Number(e.target.value)))}
+                  className="w-full h-11 px-4 text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold transition-all"
+                />
+              </div>
 
+              <div>
+                <label htmlFor="campaign-unit-price" className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">
+                  Unit Price ({formatCurrency(centsToAmount(selectedType.min_unit_price_cents), currency)}–
+                  {formatCurrency(centsToAmount(selectedType.max_unit_price_cents), currency)})
+                </label>
+                <input
+                  id="campaign-unit-price"
+                  type="number"
+                  min={centsToAmount(selectedType.min_unit_price_cents)}
+                  max={centsToAmount(selectedType.max_unit_price_cents)}
+                  step={0.01}
+                  value={centsToAmount(unitPrice)}
+                  onChange={(e) => setUnitPrice(Math.round(Number(e.target.value) * 100))}
+                  className="w-full h-11 px-4 text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-black transition-all"
+                />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAdvanced((v) => !v)}
+              className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground hover:text-primary transition-colors"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              {showAdvanced ? "Hide" : "Show"} notes &amp; scheduling
+            </button>
+
+            {showAdvanced && (
+              <div className="space-y-4 pt-1">
                 <div>
-                  <label htmlFor="campaign-description" className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">
-                    Description <span className="text-muted-foreground normal-case font-medium">(optional)</span>
+                  <label htmlFor="campaign-notes" className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">
+                    Notes <span className="text-muted-foreground normal-case font-medium">(optional)</span>
                   </label>
                   <textarea
-                    id="campaign-description"
+                    id="campaign-notes"
                     rows={3}
                     maxLength={2000}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
                     placeholder="Notes about this campaign…"
                     className="w-full p-3 text-xs bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium resize-none"
                   />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="campaign-target-units" className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">
-                      Target {selectedType.unit_label}s
-                    </label>
-                    <input
-                      id="campaign-target-units"
-                      type="number"
-                      min={1}
-                      value={targetUnits}
-                      onChange={(e) => setTargetUnits(Math.max(1, Number(e.target.value)))}
-                      className="w-full h-11 px-4 text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold transition-all"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="campaign-unit-price" className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">
-                      Unit Price ({formatCurrency(centsToAmount(selectedType.min_unit_price_cents), currency)}–
-                      {formatCurrency(centsToAmount(selectedType.max_unit_price_cents), currency)})
-                    </label>
-                    <input
-                      id="campaign-unit-price"
-                      type="number"
-                      min={centsToAmount(selectedType.min_unit_price_cents)}
-                      max={centsToAmount(selectedType.max_unit_price_cents)}
-                      step={0.01}
-                      value={centsToAmount(unitPrice)}
-                      onChange={(e) => setUnitPrice(Math.round(Number(e.target.value) * 100))}
-                      className="w-full h-11 px-4 text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-black transition-all"
-                    />
-                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -263,86 +328,60 @@ export function CampaignBuilderPage() {
                     />
                   </div>
                 </div>
-              </motion.div>
+              </div>
+            )}
 
-              {Object.keys(selectedType.required_fields_schema?.properties ?? {}).length > 0 && (
-                <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 p-6 shadow-sm space-y-4">
-                  <h3 className="text-sm font-black text-foreground tracking-tight pb-3 border-b border-border/60">
-                    {selectedType.display_name} Details
-                  </h3>
-                  <DynamicFieldsForm schema={selectedType.required_fields_schema} values={fields} onChange={handleFieldChange} />
-                  {selectedType.requires_asset && (
-                    <p className="text-[11px] text-muted-foreground bg-muted/40 rounded-xl p-3 flex items-start gap-1.5">
-                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-warning" />
-                      This campaign type requires a creative asset before it can be submitted — you can upload one from the
-                      campaign page after saving.
-                    </p>
-                  )}
-                </motion.div>
-              )}
-            </div>
+            <p className="text-[11px] text-muted-foreground leading-relaxed border-t border-border/60 pt-4">
+              This saves as a draft — the budget is only reserved when you submit it for review from the campaign page.
+            </p>
 
-            {/* Right Column: Budget Summary */}
-            <div className="lg:col-span-5 lg:sticky lg:top-6 space-y-4">
-              <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 p-6 shadow-sm space-y-5">
-                <div className="flex items-center justify-between pb-3 border-b border-border/60">
-                  <h3 className="text-base font-black text-foreground tracking-tight flex items-center gap-2">
-                    <ShieldCheck className="w-5 h-5 text-warning" />
-                    <span>Budget Summary</span>
-                  </h3>
-                </div>
+            {hasInsufficientFunds && (
+              <div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-2.5 text-xs font-semibold text-warning">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>Your wallet balance isn't enough to cover this budget. Fund your wallet to continue.</span>
+              </div>
+            )}
 
-                <div className="space-y-3 text-xs">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground font-medium">Campaign Type</span>
-                    <span className="font-extrabold text-foreground text-right">{selectedType.display_name}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground font-medium">Target</span>
-                    <span className="font-extrabold text-foreground">
-                      {formatNumber(targetUnits)} {selectedType.unit_label}s
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground font-medium">Unit Price</span>
-                    <span className="font-extrabold text-foreground">{formatCurrency(centsToAmount(unitPrice), currency)}</span>
-                  </div>
+            {hasInsufficientFunds ? (
+              <button
+                type="button"
+                onClick={() => setFundModalOpen(true)}
+                className="w-full h-12 rounded-2xl font-black text-xs sm:text-sm shadow-lg transition-all flex items-center justify-center gap-2 active:scale-[0.99] bg-primary text-white shadow-primary/25 hover:bg-primary/90"
+              >
+                <Wallet className="w-4 h-4" />
+                <span>Fund Wallet</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={!isFormValid || createCampaign.isPending}
+                onClick={handleCreate}
+                className={cn(
+                  "w-full h-12 rounded-2xl font-black text-xs sm:text-sm shadow-lg transition-all flex items-center justify-center gap-2 active:scale-[0.99]",
+                  "bg-primary text-white shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed",
+                )}
+              >
+                {createCampaign.isPending ? (
+                  <span>Saving…</span>
+                ) : (
+                  <>
+                    <Check className="w-4 h-4" />
+                    <span>Save as Draft</span>
+                  </>
+                )}
+              </button>
+            )}
+          </motion.div>
+        </>
+      )}
 
-                  <div className="border-t border-border/60 pt-3 flex justify-between items-center">
-                    <span className="font-black text-foreground uppercase tracking-wider text-xs">Budget</span>
-                    <span className="font-black text-primary text-2xl tracking-tight">
-                      {formatCurrency(centsToAmount(budgetCents), currency)}
-                    </span>
-                  </div>
-                </div>
+      <FundWalletModal isOpen={fundModalOpen} onClose={() => setFundModalOpen(false)} />
 
-                <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  This saves as a draft — the budget is only reserved when you submit it for review from the
-                  campaign page.
-                </p>
-
-                <button
-                  type="button"
-                  disabled={!isFormValid || createCampaign.isPending}
-                  onClick={handleCreate}
-                  className={cn(
-                    "w-full h-12 rounded-2xl font-black text-xs sm:text-sm shadow-lg transition-all flex items-center justify-center gap-2 active:scale-[0.99]",
-                    "bg-primary text-white shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed",
-                  )}
-                >
-                  {createCampaign.isPending ? (
-                    <span>Saving…</span>
-                  ) : (
-                    <>
-                      <Check className="w-4 h-4" />
-                      <span>Save as Draft</span>
-                    </>
-                  )}
-                </button>
-              </motion.div>
-            </div>
-          </div>
-        )}
+      {!isLoadingTypes && allTypes.length === 0 && (
+        <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 p-10 text-center text-sm text-muted-foreground">
+          No campaign types are available right now. Please check back later.
+        </motion.div>
+      )}
     </motion.div>
   )
 }

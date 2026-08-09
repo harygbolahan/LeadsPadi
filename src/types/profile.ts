@@ -57,6 +57,17 @@ export interface Session {
   current: boolean
 }
 
+export interface ApiKey {
+  id: number
+  name: string
+  last_used_at: string | null
+  created_at: string
+}
+
+export interface CreatedApiKey extends ApiKey {
+  key: string
+}
+
 export interface TwoFactorSetup {
   secret: string
   qr_code_url: string

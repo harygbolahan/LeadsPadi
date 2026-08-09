@@ -17,6 +17,7 @@ const user: User = {
   email: "jane@example.com",
   phone: null,
   email_verified_at: "2026-01-01T00:00:00Z",
+  email_verification_required: false,
   two_factor_enabled: false,
   currency_code: "NGN",
   last_login_at: null,

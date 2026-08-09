@@ -4,13 +4,14 @@ import QRCode from "qrcode"
 import {
   User, Lock, ShieldCheck, Moon, Sun, Bell, Trash2,
   QrCode, AlertTriangle, Building, Mail, Sparkles, CheckCircle2,
-  Edit3, ChevronRight, Zap, Monitor, Smartphone,
+  Edit3, ChevronRight, Zap, Monitor, Smartphone, KeyRound, Copy, Plus,
 } from "lucide-react"
 import { useUIStore } from "@/stores/uiStore"
 import {
   useProfile, useUpdateProfile, useChangePassword, useNotificationPreferences,
   useUpdateNotificationPreferences, useSessions, useRevokeSession,
   useEnableTwoFactor, useConfirmTwoFactor, useDisableTwoFactor, useResendVerification,
+  useApiKeys, useCreateApiKey, useRevokeApiKey,
 } from "@/hooks/api/useProfile"
 import { ApiError } from "@/lib/apiClient"
 import { cn, timeAgo } from "@/lib/utils"
@@ -39,6 +40,10 @@ export function SettingsPage() {
   const { data: sessions, isLoading: sessionsLoading } = useSessions()
   const revokeSession = useRevokeSession()
 
+  const { data: apiKeys, isLoading: apiKeysLoading } = useApiKeys()
+  const createApiKey = useCreateApiKey()
+  const revokeApiKey = useRevokeApiKey()
+
   const { data: notificationPrefs, isLoading: prefsLoading } = useNotificationPreferences()
   const updatePrefs = useUpdateNotificationPreferences()
 
@@ -52,6 +57,11 @@ export function SettingsPage() {
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false)
   const [is2FAOpen, setIs2FAOpen] = useState(false)
   const [confirmRevokeSession, setConfirmRevokeSession] = useState<number | null>(null)
+  const [isCreateKeyOpen, setIsCreateKeyOpen] = useState(false)
+  const [newKeyName, setNewKeyName] = useState("")
+  const [revealedKey, setRevealedKey] = useState<string | null>(null)
+  const [keyError, setKeyError] = useState<string | null>(null)
+  const [confirmRevokeApiKey, setConfirmRevokeApiKey] = useState<number | null>(null)
 
   // Forms
   const [profileForm, setProfileForm] = useState({ name: "", email: "", phone: "" })
@@ -202,6 +212,35 @@ export function SettingsPage() {
     }
   }
 
+  const handleCreateApiKey = async () => {
+    setKeyError(null)
+    try {
+      const key = await createApiKey.mutateAsync(newKeyName.trim() || "Untitled key")
+      setRevealedKey(key.key)
+    } catch (err) {
+      setKeyError(err instanceof ApiError ? err.message : "Couldn't create that key. Please try again.")
+    }
+  }
+
+  const closeCreateKeySheet = () => {
+    setIsCreateKeyOpen(false)
+    setNewKeyName("")
+    setRevealedKey(null)
+    setKeyError(null)
+  }
+
+  const handleRevokeApiKey = async () => {
+    if (confirmRevokeApiKey === null) return
+    try {
+      await revokeApiKey.mutateAsync(confirmRevokeApiKey)
+      setConfirmRevokeApiKey(null)
+      triggerToast("API key revoked")
+    } catch {
+      setConfirmRevokeApiKey(null)
+      triggerToast("Couldn't revoke that key.")
+    }
+  }
+
   // Group notification preferences by type for a compact grid.
   const groupedPreferences = (notificationPrefs ?? []).reduce<Record<string, typeof notificationPrefs>>((acc, pref) => {
     acc[pref.notification_type] = [...(acc[pref.notification_type] ?? []), pref]
@@ -263,7 +302,7 @@ export function SettingsPage() {
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-lg sm:text-xl font-black text-foreground">{fullName}</h2>
-                  {!profile?.email_verified_at && (
+                  {!profile?.email_verified_at && profile?.email_verification_required && (
                     <span className="px-2.5 py-0.5 rounded-full bg-warning/10 text-warning text-[10px] font-black uppercase tracking-wider">
                       Email Unverified
                     </span>
@@ -272,7 +311,7 @@ export function SettingsPage() {
                 <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5">
                   <Mail className="w-3.5 h-3.5" /> {profile?.email}
                 </p>
-                {!profile?.email_verified_at && (
+                {!profile?.email_verified_at && profile?.email_verification_required && (
                   <button
                     type="button"
                     onClick={handleResendVerification}
@@ -459,6 +498,63 @@ export function SettingsPage() {
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Card: API Keys */}
+        <div className="bg-card rounded-3xl border border-border/80 p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between pb-3 border-b border-border/50">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                  <KeyRound className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-black text-foreground">API Keys</h3>
+                  <p className="text-[11px] text-muted-foreground">For partner/reseller integrations</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCreateKeyOpen(true)}
+                className="p-1.5 rounded-lg text-primary hover:bg-primary/10 transition-colors shrink-0"
+                title="Generate new key"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
+
+            {apiKeysLoading ? (
+              <div className="space-y-2">
+                <Skeleton className="h-11 w-full rounded-xl" />
+              </div>
+            ) : !apiKeys || apiKeys.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-4">No API keys yet.</p>
+            ) : (
+              <div className="space-y-2 text-xs max-h-48 overflow-y-auto">
+                {apiKeys.map((key) => (
+                  <div key={key.id} className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40 gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <KeyRound className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                      <div className="min-w-0">
+                        <p className="font-extrabold text-foreground truncate">{key.name}</p>
+                        <p className="text-[10px] text-muted-foreground font-medium">
+                          {key.last_used_at ? `Used ${timeAgo(key.last_used_at)}` : "Never used"}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRevokeApiKey(key.id)}
+                      className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
+                      title="Revoke this key"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 ))}
               </div>
@@ -881,6 +977,122 @@ export function SettingsPage() {
               className="flex-1 h-11 rounded-xl bg-destructive text-white font-extrabold text-xs shadow-md shadow-destructive/20 hover:bg-destructive/90 disabled:opacity-60"
             >
               {revokeSession.isPending ? "Signing out…" : "Yes, Sign Out"}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Generate API Key Sheet */}
+      <Sheet open={isCreateKeyOpen} onOpenChange={(open) => !open && closeCreateKeySheet()}>
+        <SheetContent className="sm:max-w-md">
+          <SheetHeader>
+            <SheetTitle>{revealedKey ? "Save Your API Key" : "Generate API Key"}</SheetTitle>
+            <SheetDescription>
+              {revealedKey
+                ? "This key won't be shown again — copy it now."
+                : "Used to authenticate partner/reseller API requests (action=add/status/balance/cancel)."}
+            </SheetDescription>
+          </SheetHeader>
+
+          <div className="p-4 space-y-4">
+            {keyError && (
+              <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-xs text-destructive font-semibold">
+                {keyError}
+              </div>
+            )}
+
+            {revealedKey ? (
+              <div className="p-3.5 rounded-2xl bg-warning/10 border border-warning/30 text-xs space-y-2">
+                <p className="font-extrabold text-foreground">You won't be able to see this again</p>
+                <div className="flex items-center gap-2 bg-card border border-border/60 rounded-lg px-2.5 py-2">
+                  <code className="font-mono text-[11px] text-foreground break-all flex-1">{revealedKey}</code>
+                  <button
+                    type="button"
+                    onClick={() => navigator.clipboard.writeText(revealedKey)}
+                    className="p-1.5 rounded-lg text-primary hover:bg-primary/10 transition-colors shrink-0"
+                    title="Copy to clipboard"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <label htmlFor="settings-api-key-name" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">
+                  Key Name
+                </label>
+                <input
+                  id="settings-api-key-name"
+                  type="text"
+                  value={newKeyName}
+                  onChange={(e) => setNewKeyName(e.target.value)}
+                  placeholder="e.g. My Reseller Storefront"
+                  className={inputClass}
+                />
+              </div>
+            )}
+
+            <SheetFooter className="p-0 pt-2 flex flex-row gap-2">
+              {revealedKey ? (
+                <button
+                  type="button"
+                  onClick={closeCreateKeySheet}
+                  className="flex-1 h-11 rounded-xl bg-primary text-white font-extrabold text-xs shadow-md shadow-primary/20 hover:bg-primary/90"
+                >
+                  Done
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={closeCreateKeySheet}
+                    className="flex-1 h-11 rounded-xl border border-border text-foreground font-bold text-xs hover:bg-muted"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCreateApiKey}
+                    disabled={createApiKey.isPending}
+                    className="flex-1 h-11 rounded-xl bg-primary text-white font-extrabold text-xs shadow-md shadow-primary/20 hover:bg-primary/90 disabled:opacity-50"
+                  >
+                    {createApiKey.isPending ? "Generating…" : "Generate Key"}
+                  </button>
+                </>
+              )}
+            </SheetFooter>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* Revoke API Key Modal */}
+      <Dialog open={confirmRevokeApiKey !== null} onOpenChange={(open) => !open && setConfirmRevokeApiKey(null)}>
+        <DialogContent className="sm:max-w-md rounded-3xl p-6 bg-card border border-border shadow-2xl">
+          <DialogHeader>
+            <div className="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mb-2">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <DialogTitle className="text-lg font-black text-foreground">Revoke This API Key?</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground leading-relaxed mt-1">
+              Any integration using this key will immediately stop working. This can't be undone.
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="mt-4 flex flex-row gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmRevokeApiKey(null)}
+              className="flex-1 h-11 rounded-xl border border-border text-foreground font-extrabold text-xs hover:bg-muted"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleRevokeApiKey}
+              disabled={revokeApiKey.isPending}
+              className="flex-1 h-11 rounded-xl bg-destructive text-white font-extrabold text-xs shadow-md shadow-destructive/20 hover:bg-destructive/90 disabled:opacity-60"
+            >
+              {revokeApiKey.isPending ? "Revoking…" : "Yes, Revoke"}
             </button>
           </DialogFooter>
         </DialogContent>

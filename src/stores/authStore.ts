@@ -7,6 +7,7 @@ export interface User {
   email: string
   phone: string | null
   email_verified_at: string | null
+  email_verification_required: boolean
   two_factor_enabled: boolean
   currency_code: string
   last_login_at: string | null

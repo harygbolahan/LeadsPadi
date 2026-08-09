@@ -1,13 +1,17 @@
 import { useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Search, Check, X, ShieldCheck, Zap, ArrowRight, AlertTriangle } from "lucide-react"
+import { Search, Check, X, ShieldCheck, Zap, ArrowRight, AlertTriangle, ChevronDown, Wallet } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
 import { useCampaignTypes, useCreateCampaign } from "@/hooks/api/useCampaigns"
+import { useWallet } from "@/hooks/api/useWallet"
 import { ApiError } from "@/lib/apiClient"
-import { cn, centsToAmount, formatCurrency, formatNumber } from "@/lib/utils"
+import { cn, centsToAmount, formatCurrency } from "@/lib/utils"
 import { QUANTITY_PRESETS } from "@/lib/constants"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
 import { DynamicFieldsForm } from "@/components/campaigns/DynamicFieldsForm"
+import { ServicePickerModal } from "@/components/campaigns/ServicePickerModal"
+import { PlatformFilterRow } from "@/components/campaigns/PlatformFilterRow"
+import { FundWalletModal } from "@/components/common/FundWalletModal"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { CampaignType } from "@/types/campaign"
 
@@ -15,6 +19,7 @@ export function QuickCampaignCard() {
   const navigate = useNavigate()
   const currency = useAuthStore((state) => state.user?.currency_code)
   const { data: campaignTypes, isLoading: isLoadingTypes } = useCampaignTypes()
+  const { data: wallet } = useWallet()
   const createCampaign = useCreateCampaign()
 
   const [selectedType, setSelectedType] = useState<CampaignType | null>(null)
@@ -23,16 +28,23 @@ export function QuickCampaignCard() {
   const [unitPriceCents, setUnitPriceCents] = useState(0)
   const [fields, setFields] = useState<Record<string, unknown>>({})
   const [searchFilter, setSearchFilter] = useState("")
+  const [activePlatform, setActivePlatform] = useState("all")
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [fundModalOpen, setFundModalOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<{ id: string; name: string } | null>(null)
 
+  const platformKeys = useMemo(() => Object.keys(campaignTypes ?? {}), [campaignTypes])
   const allTypes = useMemo(() => Object.values(campaignTypes ?? {}).flat(), [campaignTypes])
-  const filteredTypes = useMemo(
-    () => allTypes.filter((t) => t.display_name.toLowerCase().includes(searchFilter.toLowerCase())),
-    [allTypes, searchFilter],
-  )
+  const filteredTypes = useMemo(() => {
+    let list = activePlatform === "all" ? allTypes : campaignTypes?.[activePlatform] ?? []
+    const q = searchFilter.trim().toLowerCase()
+    if (q) list = list.filter((t) => t.display_name.toLowerCase().includes(q))
+    return list
+  }, [activePlatform, allTypes, campaignTypes, searchFilter])
 
   const budgetCents = targetUnits * unitPriceCents
+  const hasInsufficientFunds = !!wallet && budgetCents > wallet.available_balance_cents
 
   const isFormValid =
     !!selectedType &&
@@ -148,65 +160,56 @@ export function QuickCampaignCard() {
       )}
 
       {!selectedType ? (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-foreground">Select Campaign Type</label>
-            <span className="text-[10px] font-semibold text-muted-foreground">{filteredTypes.length} available</span>
-          </div>
-
-          {/* Search Bar */}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-            <input
-              type="text"
-              value={searchFilter}
-              onChange={(e) => setSearchFilter(e.target.value)}
-              placeholder="Search campaign type..."
-              className="w-full h-9 pl-8 pr-8 text-xs bg-muted/40 border border-border/70 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:bg-background transition-all"
-            />
-            {searchFilter && (
-              <button
-                type="button"
-                onClick={() => setSearchFilter("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5"
-              >
-                <X className="w-3 h-3" />
-              </button>
-            )}
-          </div>
-
-          {/* Grid */}
+        <div className="space-y-3">
           {isLoadingTypes ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-16 rounded-xl" />
-              ))}
-            </div>
-          ) : filteredTypes.length === 0 ? (
-            <div className="text-center text-xs text-muted-foreground py-8">
-              No campaign types available right now.
+            <div className="space-y-2">
+              <Skeleton className="h-9 w-full rounded-xl" />
+              <Skeleton className="h-11 w-full rounded-xl" />
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-0.5">
-              {filteredTypes.map((type) => (
-                <button
-                  key={type.id}
-                  type="button"
-                  onClick={() => handleSelectType(type)}
-                  className="flex flex-col gap-1 px-3 py-2.5 rounded-xl border border-border/70 bg-card text-left hover:border-primary/40 hover:bg-muted/40 transition-all group"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <div className="w-5 h-5 rounded-lg flex items-center justify-center text-muted-foreground bg-muted/60 flex-shrink-0 group-hover:scale-105 transition-transform">
-                      <PlatformIcon platform={type.platform} className="w-3.5 h-3.5" />
-                    </div>
-                    <span className="text-[11px] font-bold text-foreground truncate">{type.display_name}</span>
-                  </div>
-                  <span className="text-[10px] font-semibold text-primary">
-                    {formatCurrency(centsToAmount(type.default_unit_price_cents), currency)} / {type.unit_label}
-                  </span>
-                </button>
-              ))}
-            </div>
+            <>
+              <PlatformFilterRow platforms={platformKeys} active={activePlatform} onChange={setActivePlatform} />
+
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                <input
+                  type="text"
+                  value={searchFilter}
+                  onChange={(e) => setSearchFilter(e.target.value)}
+                  placeholder="Search campaign type..."
+                  className="w-full h-9 pl-8 pr-8 text-xs bg-muted/40 border border-border/70 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:bg-background transition-all"
+                />
+                {searchFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchFilter("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                className="w-full h-12 px-3.5 flex items-center gap-2.5 text-left bg-muted/40 border border-border/70 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 hover:border-primary/40 transition-all"
+              >
+                <span className="text-xs font-bold text-muted-foreground flex-1">
+                  Choose a service… <span className="text-[10px] font-semibold">({filteredTypes.length} available)</span>
+                </span>
+                <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
+              </button>
+
+              <ServicePickerModal
+                open={pickerOpen}
+                onOpenChange={setPickerOpen}
+                types={filteredTypes}
+                selectedTypeId={null}
+                currency={currency}
+                onSelect={handleSelectType}
+              />
+            </>
           )}
         </div>
       ) : (
@@ -287,44 +290,50 @@ export function QuickCampaignCard() {
             ))}
           </div>
 
-          {/* Price Breakdown Widget */}
-          <div className="bg-muted/40 border border-border/70 rounded-2xl p-3.5 space-y-2">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>{formatNumber(targetUnits)} {selectedType.unit_label}s @ {formatCurrency(centsToAmount(unitPriceCents), currency)}</span>
-              <span className="font-bold text-foreground">{formatCurrency(centsToAmount(budgetCents), currency)}</span>
+          {hasInsufficientFunds && (
+            <div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-2.5 text-xs font-semibold text-warning">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>Your wallet balance isn't enough to cover this budget. Fund your wallet to continue.</span>
             </div>
-            <div className="pt-2 border-t border-border/60 flex items-center justify-between">
-              <div>
-                <span className="text-[9px] uppercase font-black tracking-wider text-muted-foreground block">TOTAL BUDGET</span>
-                <span className="text-lg sm:text-xl font-black text-primary tracking-tight">{formatCurrency(centsToAmount(budgetCents), currency)}</span>
-              </div>
-            </div>
-          </div>
+          )}
 
           {/* Submit / Action Button */}
-          <button
-            type="submit"
-            disabled={!isFormValid || submitting}
-            className={cn(
-              "w-full h-12 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition-all shadow-md",
-              "bg-primary text-white hover:bg-primary/90 active:scale-[0.99] shadow-primary/20",
-              (submitting || !isFormValid) && "opacity-75 cursor-not-allowed",
-            )}
-          >
-            {submitting ? (
-              <div className="flex items-center gap-2">
-                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                <span>Creating…</span>
-              </div>
-            ) : (
-              <>
-                <span>Save as Draft</span>
-                <ArrowRight className="w-4 h-4" />
-              </>
-            )}
-          </button>
+          {hasInsufficientFunds ? (
+            <button
+              type="button"
+              onClick={() => setFundModalOpen(true)}
+              className="w-full h-12 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition-all shadow-md bg-primary text-white hover:bg-primary/90 active:scale-[0.99] shadow-primary/20"
+            >
+              <Wallet className="w-4 h-4" />
+              <span>Fund Wallet</span>
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={!isFormValid || submitting}
+              className={cn(
+                "w-full h-12 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition-all shadow-md",
+                "bg-primary text-white hover:bg-primary/90 active:scale-[0.99] shadow-primary/20",
+                (submitting || !isFormValid) && "opacity-75 cursor-not-allowed",
+              )}
+            >
+              {submitting ? (
+                <div className="flex items-center gap-2">
+                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>Creating…</span>
+                </div>
+              ) : (
+                <>
+                  <span>Save as Draft</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
+          )}
         </form>
       )}
+
+      <FundWalletModal isOpen={fundModalOpen} onClose={() => setFundModalOpen(false)} />
     </div>
   )
 }

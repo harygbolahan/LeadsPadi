@@ -11,6 +11,7 @@ const fakeUser = {
   email: "jane@example.com",
   phone: null,
   email_verified_at: null,
+  email_verification_required: false,
   two_factor_enabled: false,
   currency_code: "USD",
   last_login_at: null,

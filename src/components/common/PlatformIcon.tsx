@@ -1,5 +1,5 @@
 import {
-  Sparkles, Music2, Send, Disc, AtSign, Radio, Cloud, Globe
+  Sparkles, Music2, Send, Disc, AtSign, Radio, Cloud, Globe, MessageCircle, Link2, Smartphone, ClipboardList
 } from "lucide-react"
 
 // Clean SVG components for brand icons
@@ -67,5 +67,9 @@ export function PlatformIcon({ platform, className = "w-4 h-4" }: PlatformIconPr
   if (p === "spotify") return <Radio className={className} />
   if (p === "soundcloud") return <Cloud className={className} />
   if (p === "linkedin") return <LinkedinIcon className={className} />
+  if (p === "whatsapp") return <MessageCircle className={className} />
+  if (p === "website") return <Link2 className={className} />
+  if (p === "app") return <Smartphone className={className} />
+  if (p === "survey") return <ClipboardList className={className} />
   return <Globe className={className} />
 }

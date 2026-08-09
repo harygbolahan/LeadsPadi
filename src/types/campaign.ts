@@ -59,11 +59,13 @@ export interface CampaignType {
   icon: string | null
   unit_label: string
   default_unit_price_cents: number
+  price_per_1000_cents: number | null
   min_unit_price_cents: number
   max_unit_price_cents: number
   required_fields_schema: CampaignFieldsSchema
   requires_asset: boolean
   is_enabled: boolean
+  fulfillment_mode: "manual_review" | "auto"
   sort_order: number
 }
 
@@ -85,11 +87,13 @@ export interface RawCampaignType {
   icon: string | null
   unit_label: string
   default_unit_price_cents: number
+  price_per_1000_cents: number | null
   min_unit_price_cents: number
   max_unit_price_cents: number
   required_fields_schema: CampaignFieldsSchema
   requires_asset: boolean
   is_enabled: boolean
+  fulfillment_mode: "manual_review" | "auto"
   sort_order: number
 }
 

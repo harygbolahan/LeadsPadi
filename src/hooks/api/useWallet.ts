@@ -3,6 +3,7 @@ import { apiClient, type ApiEnvelope, type ApiListEnvelope } from "@/lib/apiClie
 import type {
   CouponValidation,
   CreateWithdrawalPayload,
+  DedicatedAccount,
   FeeComponent,
   FinancialStatement,
   FundWalletPayload,
@@ -77,6 +78,20 @@ export function usePaymentProviders() {
   return useQuery({
     queryKey: queryKeys.paymentProviders,
     queryFn: () => apiClient.get<ApiEnvelope<PaymentProvider[]>>("/payment-providers").then((res) => res.data),
+  })
+}
+
+// Lazily provisions the account on first call — enabled only once the user has
+// actually selected this provider, since it triggers real account creation.
+export function useDedicatedAccount(providerCode: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.wallet.dedicatedAccount(providerCode),
+    queryFn: () =>
+      apiClient
+        .get<ApiEnvelope<DedicatedAccount>>(`/wallet/dedicated-account/${providerCode}`)
+        .then((res) => res.data),
+    enabled: enabled && !!providerCode,
+    staleTime: Infinity,
   })
 }
 

@@ -16,6 +16,7 @@ export const queryKeys = {
     invoices: (params?: unknown) => ["wallet", "invoices", params] as const,
     invoice: (invoiceId: string) => ["wallet", "invoices", invoiceId] as const,
     statement: (from: string, to: string) => ["wallet", "statement", from, to] as const,
+    dedicatedAccount: (providerCode: string) => ["wallet", "dedicated-account", providerCode] as const,
   },
   paymentProviders: ["payment-providers"] as const,
   feeComponents: ["platform-fee-components"] as const,

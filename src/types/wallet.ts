@@ -85,6 +85,16 @@ export interface FundWalletResponse {
   status: "pending"
 }
 
+// A permanent bank account tied to the wallet, funded by direct transfers of
+// any amount at any time — auto-credited via webhook, unlike the amount+provider
+// flow above. See FundWalletPayload/fund() for the checkout-style providers.
+export interface DedicatedAccount {
+  provider_code: string
+  account_number: string
+  bank_name: string
+  account_name: string
+}
+
 export type WithdrawalStatus = "pending" | "approved" | "rejected" | "paid"
 
 export interface WithdrawalRequest {

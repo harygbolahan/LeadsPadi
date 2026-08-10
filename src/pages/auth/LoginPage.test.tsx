@@ -48,7 +48,7 @@ describe("LoginPage", () => {
 
     renderLoginPage()
 
-    await user.type(screen.getByLabelText(/work email/i), "jane@example.com")
+    await user.type(screen.getByLabelText(/username \/ email address/i), "jane@example.com")
     await user.type(screen.getByLabelText(/^password$/i), "wrong-password")
     await user.click(screen.getByRole("button", { name: /sign in to dashboard/i }))
 
@@ -63,7 +63,7 @@ describe("LoginPage", () => {
 
     renderLoginPage()
 
-    await user.type(screen.getByLabelText(/work email/i), "jane@example.com")
+    await user.type(screen.getByLabelText(/username \/ email address/i), "jane@example.com")
     await user.type(screen.getByLabelText(/^password$/i), "correct-password")
     await user.click(screen.getByRole("button", { name: /sign in to dashboard/i }))
 
@@ -78,7 +78,7 @@ describe("LoginPage", () => {
 
     renderLoginPage()
 
-    await user.type(screen.getByLabelText(/work email/i), "jane@example.com")
+    await user.type(screen.getByLabelText(/username \/ email address/i), "jane@example.com")
     await user.type(screen.getByLabelText(/^password$/i), "correct-password")
     await user.click(screen.getByRole("button", { name: /sign in to dashboard/i }))
 

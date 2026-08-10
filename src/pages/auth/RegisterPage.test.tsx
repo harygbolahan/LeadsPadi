@@ -51,7 +51,9 @@ describe("RegisterPage", () => {
     )
 
     await user.type(screen.getByLabelText(/full name/i), "Jane Advertiser")
-    await user.type(screen.getByLabelText(/work email/i), "jane@example.com")
+    await user.type(screen.getByLabelText(/username/i), "jane_advertiser")
+    await user.type(screen.getByLabelText(/^email$/i), "jane@example.com")
+    await user.type(screen.getByLabelText(/phone number/i), "+15550001111")
     await user.type(screen.getByLabelText(/^password$/i), "supersecret1")
     await user.type(screen.getByLabelText(/confirm password/i), "supersecret1")
     await user.click(screen.getByRole("button", { name: /create account/i }))

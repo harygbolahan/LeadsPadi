@@ -117,15 +117,15 @@ export function LoginPage() {
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label htmlFor="login-email" className="text-xs font-bold text-foreground mb-1 block uppercase tracking-wider">Work Email</label>
+            <label htmlFor="login-email" className="text-xs font-bold text-foreground mb-1 block uppercase tracking-wider">Username / Email Address</label>
             <input
               id="login-email"
-              type="email"
+              type="text"
               required
-              autoComplete="email"
+              autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@company.com"
+              placeholder="you@email.com or username"
               className="w-full h-11 px-3.5 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium transition-all"
             />
           </div>

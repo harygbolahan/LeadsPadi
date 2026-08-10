@@ -10,7 +10,9 @@ export function RegisterPage() {
   const navigate = useNavigate()
   const { register } = useAuthStore()
   const [name, setName] = useState("")
+  const [username, setUsername] = useState("")
   const [email, setEmail] = useState("")
+  const [phone, setPhone] = useState("")
   const [password, setPassword] = useState("")
   const [passwordConfirmation, setPasswordConfirmation] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -26,7 +28,9 @@ export function RegisterPage() {
     try {
       await register({
         name,
+        username,
         email,
+        phone,
         password,
         password_confirmation: passwordConfirmation,
       })
@@ -81,13 +85,27 @@ export function RegisterPage() {
               autoComplete="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Jane Advertiser"
+              placeholder="Popoola Oyindamola"
               className="w-full h-11 px-3.5 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium transition-all"
             />
           </div>
 
           <div>
-            <label htmlFor="register-email" className="text-xs font-bold text-foreground mb-1 block uppercase tracking-wider">Work Email</label>
+            <label htmlFor="register-username" className="text-xs font-bold text-foreground mb-1 block uppercase tracking-wider">Username</label>
+            <input
+              id="register-username"
+              type="text"
+              required
+              autoComplete="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="harry"
+              className="w-full h-11 px-3.5 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium transition-all"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="register-email" className="text-xs font-bold text-foreground mb-1 block uppercase tracking-wider">Email</label>
             <input
               id="register-email"
               type="email"
@@ -95,7 +113,21 @@ export function RegisterPage() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="jane@company.com"
+              placeholder="harry@example.com"
+              className="w-full h-11 px-3.5 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium transition-all"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="register-phone" className="text-xs font-bold text-foreground mb-1 block uppercase tracking-wider">Phone Number</label>
+            <input
+              id="register-phone"
+              type="tel"
+              required
+              autoComplete="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+234 805 000 1111"
               className="w-full h-11 px-3.5 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium transition-all"
             />
           </div>

@@ -4,6 +4,7 @@ import { apiClient, getAuthToken, setAuthToken, type ApiEnvelope } from "@/lib/a
 export interface User {
   id: string
   name: string
+  username: string
   email: string
   phone: string | null
   email_verified_at: string | null
@@ -30,7 +31,9 @@ export interface LoginPayload {
 
 export interface RegisterPayload {
   name: string
+  username: string
   email: string
+  phone: string
   password: string
   password_confirmation: string
 }

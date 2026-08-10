@@ -2,10 +2,11 @@ import { useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { Search, Check, X, ShieldCheck, Zap, ArrowRight, AlertTriangle, ChevronDown, Wallet } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
-import { useCampaignTypes, useCreateCampaign } from "@/hooks/api/useCampaigns"
+import { useCampaignTypes, useCreateCampaign, useSubmitCampaign } from "@/hooks/api/useCampaigns"
 import { useWallet } from "@/hooks/api/useWallet"
 import { ApiError } from "@/lib/apiClient"
 import { cn, centsToAmount, formatCurrency } from "@/lib/utils"
+import { SUBMIT_ERROR_MESSAGES } from "@/lib/campaignMessages"
 import { QUANTITY_PRESETS } from "@/lib/constants"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
 import { DynamicFieldsForm } from "@/components/campaigns/DynamicFieldsForm"
@@ -21,6 +22,7 @@ export function QuickCampaignCard() {
   const { data: campaignTypes, isLoading: isLoadingTypes } = useCampaignTypes()
   const { data: wallet } = useWallet()
   const createCampaign = useCreateCampaign()
+  const submitCampaign = useSubmitCampaign()
 
   const [selectedType, setSelectedType] = useState<CampaignType | null>(null)
   const [name, setName] = useState("")
@@ -32,7 +34,10 @@ export function QuickCampaignCard() {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [fundModalOpen, setFundModalOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<{ id: string; name: string } | null>(null)
+  // draftReason is set only when create() succeeded but the immediate
+  // submit() afterward failed (e.g. needs an asset upload first) — the
+  // campaign still exists, just not submitted yet.
+  const [success, setSuccess] = useState<{ id: string; name: string; draftReason?: string } | null>(null)
 
   const platformKeys = useMemo(() => Object.keys(campaignTypes ?? {}), [campaignTypes])
   const allTypes = useMemo(() => Object.values(campaignTypes ?? {}).flat(), [campaignTypes])
@@ -46,12 +51,10 @@ export function QuickCampaignCard() {
   const budgetCents = targetUnits * unitPriceCents
   const hasInsufficientFunds = !!wallet && budgetCents > wallet.available_balance_cents
 
-  const isFormValid =
-    !!selectedType &&
-    name.trim().length >= 3 &&
-    targetUnits >= 1 &&
-    unitPriceCents >= selectedType.min_unit_price_cents &&
-    unitPriceCents <= selectedType.max_unit_price_cents
+  const nameValid = name.trim().length >= 3
+  const targetUnitsValid = targetUnits >= 1
+
+  const isFormValid = !!selectedType && nameValid && targetUnitsValid
 
   const handleSelectType = (type: CampaignType) => {
     setSelectedType(type)
@@ -87,7 +90,23 @@ export function QuickCampaignCard() {
         unit_price_cents: unitPriceCents,
         fields,
       })
-      setSuccess({ id: campaign.id, name: campaign.name })
+
+      try {
+        await submitCampaign.mutateAsync(campaign.id)
+        setSuccess({ id: campaign.id, name: campaign.name })
+      } catch (submitErr) {
+        // Campaign itself was created fine — it's just not submittable yet
+        // (needs an asset, budget out of platform bounds, etc). Still exists
+        // as a draft, so point the user at it rather than losing it.
+        setSuccess({
+          id: campaign.id,
+          name: campaign.name,
+          draftReason:
+            submitErr instanceof ApiError
+              ? (SUBMIT_ERROR_MESSAGES[submitErr.errorCode ?? ""] ?? submitErr.message)
+              : "Couldn't be submitted for review yet.",
+        })
+      }
     } catch (err) {
       if (err instanceof ApiError && err.errorCode === "CAMPAIGN_TYPE_DISABLED") {
         setError("This campaign type was just disabled and can no longer be used. Pick a different type.")
@@ -101,7 +120,7 @@ export function QuickCampaignCard() {
     }
   }
 
-  const submitting = createCampaign.isPending
+  const submitting = createCampaign.isPending || submitCampaign.isPending
 
   if (success) {
     return (
@@ -110,10 +129,20 @@ export function QuickCampaignCard() {
           <Check className="w-7 h-7 sm:w-8 sm:h-8" />
         </div>
         <div className="space-y-1">
-          <h3 className="text-lg sm:text-xl font-extrabold text-foreground">Saved as Draft</h3>
+          <h3 className="text-lg sm:text-xl font-extrabold text-foreground">
+            {success.draftReason ? "Campaign Saved" : "Campaign Submitted"}
+          </h3>
           <p className="text-xs sm:text-sm text-muted-foreground max-w-md leading-relaxed">
-            <span className="font-bold text-foreground">{success.name}</span> was saved as a draft. Submit it for
-            fulfillment from the campaign page whenever you're ready.
+            {success.draftReason ? (
+              <>
+                <span className="font-bold text-foreground">{success.name}</span> was saved, but couldn't be
+                submitted yet: {success.draftReason} Finish it from the campaign page.
+              </>
+            ) : (
+              <>
+                <span className="font-bold text-foreground">{success.name}</span> was submitted for review.
+              </>
+            )}
           </p>
         </div>
         <button
@@ -240,6 +269,9 @@ export function QuickCampaignCard() {
               onChange={(e) => setName(e.target.value)}
               className="w-full h-11 px-3.5 text-xs bg-muted/50 border border-border/80 rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-primary/40 focus:bg-background transition-all"
             />
+            {!nameValid && name.length > 0 && (
+              <p className="text-[11px] text-destructive font-semibold mt-1.5">Name must be at least 3 characters.</p>
+            )}
           </div>
 
           <DynamicFieldsForm schema={selectedType.required_fields_schema} values={fields} onChange={handleFieldChange} />
@@ -254,6 +286,9 @@ export function QuickCampaignCard() {
                 onChange={(e) => setTargetUnits(Math.max(1, Number(e.target.value)))}
                 className="w-full h-10 px-3 text-xs bg-muted/50 border border-border/80 rounded-xl font-bold focus:outline-none focus:ring-2 focus:ring-primary/40 focus:bg-background transition-all"
               />
+              {!targetUnitsValid && (
+                <p className="text-[11px] text-destructive font-semibold mt-1.5">Must be at least 1.</p>
+              )}
             </div>
             <div>
               <label className="text-xs font-bold text-foreground mb-1 block">
@@ -293,7 +328,21 @@ export function QuickCampaignCard() {
           {hasInsufficientFunds && (
             <div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-2.5 text-xs font-semibold text-warning">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>Your wallet balance isn't enough to cover this budget. Fund your wallet to continue.</span>
+              <div className="space-y-1">
+                <span>Your wallet balance isn't enough to cover this budget. Fund your wallet to continue.</span>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-normal text-[11px] text-warning/90">
+                  <span>
+                    Budget: <span className="font-bold">{formatCurrency(centsToAmount(budgetCents), currency)}</span>
+                  </span>
+                  <span>
+                    You need:{" "}
+                    <span className="font-bold">
+                      {formatCurrency(centsToAmount(budgetCents - (wallet?.available_balance_cents ?? 0)), currency)}
+                    </span>{" "}
+                    more
+                  </span>
+                </div>
+              </div>
             </div>
           )}
 
@@ -324,7 +373,7 @@ export function QuickCampaignCard() {
                 </div>
               ) : (
                 <>
-                  <span>Save as Draft</span>
+                  <span>Create Campaign</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}

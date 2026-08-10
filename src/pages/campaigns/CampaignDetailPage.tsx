@@ -15,6 +15,7 @@ import {
 } from "@/hooks/api/useCampaigns"
 import { ApiError } from "@/lib/apiClient"
 import { centsToAmount, formatCurrency, formatNumber, formatDate, cn } from "@/lib/utils"
+import { SUBMIT_ERROR_MESSAGES } from "@/lib/campaignMessages"
 import { CAMPAIGN_STATUS_META, type CampaignAsset, type CampaignStatus } from "@/types/campaign"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
@@ -34,16 +35,6 @@ const REVIEW_STATUS_META: Record<CampaignAsset["review_status"], { label: string
   pending: { label: "Pending Review", color: "text-warning", bg: "bg-warning/10" },
   approved: { label: "Approved", color: "text-success", bg: "bg-success/10" },
   rejected: { label: "Rejected", color: "text-destructive", bg: "bg-destructive/10" },
-}
-
-const SUBMIT_ERROR_MESSAGES: Record<string, string> = {
-  EMAIL_VERIFICATION_REQUIRED: "Verify your email before launching a campaign.",
-  BUDGET_BELOW_MINIMUM: "This campaign's budget is below the platform minimum.",
-  BUDGET_ABOVE_MAXIMUM: "This campaign's budget exceeds the platform maximum.",
-  ASSET_REQUIRED: "This campaign type requires at least one uploaded asset before it can be submitted.",
-  ASSET_REVIEW_PENDING: "One or more assets are still pending or rejected review.",
-  WALLET_FROZEN: "Your wallet is frozen — contact support.",
-  INSUFFICIENT_WALLET_BALANCE: "Insufficient wallet balance to reserve this campaign's budget. Top up your wallet first.",
 }
 
 const inputClass =

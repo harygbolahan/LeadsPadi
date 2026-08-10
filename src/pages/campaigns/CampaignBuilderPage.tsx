@@ -3,10 +3,11 @@ import { NavLink, useNavigate } from "react-router-dom"
 import { motion } from "framer-motion"
 import { ArrowLeft, Rocket, AlertTriangle, Check, ChevronDown, Search, Info, SlidersHorizontal, Wallet } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
-import { useCampaignTypes, useCreateCampaign } from "@/hooks/api/useCampaigns"
+import { useCampaignTypes, useCreateCampaign, useSubmitCampaign } from "@/hooks/api/useCampaigns"
 import { useWallet } from "@/hooks/api/useWallet"
 import { ApiError } from "@/lib/apiClient"
 import { centsToAmount, formatCurrency, cn } from "@/lib/utils"
+import { SUBMIT_ERROR_MESSAGES } from "@/lib/campaignMessages"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
 import { DynamicFieldsForm } from "@/components/campaigns/DynamicFieldsForm"
 import { ServicePickerModal } from "@/components/campaigns/ServicePickerModal"
@@ -22,6 +23,7 @@ export function CampaignBuilderPage() {
   const { data: campaignTypes, isLoading: isLoadingTypes } = useCampaignTypes()
   const { data: wallet } = useWallet()
   const createCampaign = useCreateCampaign()
+  const submitCampaign = useSubmitCampaign()
 
   const [activePlatform, setActivePlatform] = useState("all")
   const [search, setSearch] = useState("")
@@ -38,6 +40,10 @@ export function CampaignBuilderPage() {
   const [startsAt, setStartsAt] = useState("")
   const [endsAt, setEndsAt] = useState("")
   const [error, setError] = useState<string | null>(null)
+  // Set only when create() succeeded but the immediate submit() afterward
+  // failed (e.g. needs an asset upload first) — the campaign exists as a
+  // draft, so we point the user at it instead of pretending nothing happened.
+  const [savedDraftId, setSavedDraftId] = useState<string | null>(null)
 
   const platformKeys = useMemo(() => Object.keys(campaignTypes ?? {}), [campaignTypes])
   const allTypes = useMemo(() => Object.values(campaignTypes ?? {}).flat(), [campaignTypes])
@@ -67,22 +73,22 @@ export function CampaignBuilderPage() {
     setFields({})
     setName(type.display_name)
     setError(null)
+    setSavedDraftId(null)
   }
 
   const handleFieldChange = (key: string, value: unknown) => {
     setFields((prev) => ({ ...prev, [key]: value }))
   }
 
-  const isFormValid =
-    !!selectedType &&
-    name.trim().length >= 3 &&
-    targetUnits >= 1 &&
-    unitPrice >= (selectedType?.min_unit_price_cents ?? 1) &&
-    unitPrice <= (selectedType?.max_unit_price_cents ?? Number.MAX_SAFE_INTEGER)
+  const nameValid = name.trim().length >= 3
+  const targetUnitsValid = targetUnits >= 1
+
+  const isFormValid = !!selectedType && nameValid && targetUnitsValid
 
   const handleCreate = async () => {
     if (!selectedType || !isFormValid) return
     setError(null)
+    setSavedDraftId(null)
     try {
       const campaign = await createCampaign.mutateAsync({
         campaign_type_id: selectedType.id,
@@ -94,7 +100,22 @@ export function CampaignBuilderPage() {
         ...(startsAt ? { starts_at: new Date(startsAt).toISOString() } : {}),
         ...(endsAt ? { ends_at: new Date(endsAt).toISOString() } : {}),
       })
-      navigate(`/campaigns/${campaign.id}`)
+
+      try {
+        await submitCampaign.mutateAsync(campaign.id)
+        navigate(`/campaigns/${campaign.id}`)
+      } catch (submitErr) {
+        // The campaign itself was created fine — it's just not submittable
+        // yet (needs an asset, budget out of platform bounds, etc). Leave it
+        // as a draft and tell the user exactly what's left, rather than
+        // silently stranding it or pretending creation failed.
+        setSavedDraftId(campaign.id)
+        setError(
+          submitErr instanceof ApiError
+            ? (SUBMIT_ERROR_MESSAGES[submitErr.errorCode ?? ""] ?? submitErr.message)
+            : "Campaign was saved, but couldn't be submitted for review yet.",
+        )
+      }
     } catch (err) {
       if (err instanceof ApiError && err.errorCode === "CAMPAIGN_TYPE_DISABLED") {
         setError("This campaign type was just disabled and can no longer be used. Pick a different type.")
@@ -210,7 +231,16 @@ export function CampaignBuilderPage() {
             {error && (
               <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{error}</span>
+                <div className="space-y-1">
+                  <span>{error}</span>
+                  {savedDraftId && (
+                    <div>
+                      <NavLink to={`/campaigns/${savedDraftId}`} className="underline font-bold">
+                        Finish it from the campaign page
+                      </NavLink>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
@@ -228,6 +258,9 @@ export function CampaignBuilderPage() {
                 placeholder="e.g. Spring IG Follow Push"
                 className="w-full h-11 px-4 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold transition-all"
               />
+              {!nameValid && name.length > 0 && (
+                <p className="text-[11px] text-destructive font-semibold mt-1.5">Name must be at least 3 characters.</p>
+              )}
             </div>
 
             {Object.keys(selectedType.required_fields_schema?.properties ?? {}).length > 0 && (
@@ -256,6 +289,9 @@ export function CampaignBuilderPage() {
                   onChange={(e) => setTargetUnits(Math.max(1, Number(e.target.value)))}
                   className="w-full h-11 px-4 text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold transition-all"
                 />
+                {!targetUnitsValid && (
+                  <p className="text-[11px] text-destructive font-semibold mt-1.5">Quantity must be at least 1.</p>
+                )}
               </div>
 
               <div>
@@ -331,45 +367,66 @@ export function CampaignBuilderPage() {
               </div>
             )}
 
-            <p className="text-[11px] text-muted-foreground leading-relaxed border-t border-border/60 pt-4">
-              This saves as a draft — the budget is only reserved when you submit it for review from the campaign page.
-            </p>
-
             {hasInsufficientFunds && (
               <div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-2.5 text-xs font-semibold text-warning">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>Your wallet balance isn't enough to cover this budget. Fund your wallet to continue.</span>
+                <div className="space-y-1">
+                  <span>Your wallet balance isn't enough to cover this budget. Fund your wallet to continue.</span>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-normal text-[11px] text-warning/90">
+                    <span>
+                      Budget:{" "}
+                      <span className="font-bold">{formatCurrency(centsToAmount(budgetCents), currency)}</span>
+                    </span>
+                    <span>
+                      Wallet balance:{" "}
+                      <span className="font-bold">
+                        {formatCurrency(centsToAmount(wallet?.available_balance_cents ?? 0), currency)}
+                      </span>
+                    </span>
+                    <span>
+                      You need:{" "}
+                      <span className="font-bold">
+                        {formatCurrency(centsToAmount(budgetCents - (wallet?.available_balance_cents ?? 0)), currency)}
+                      </span>{" "}
+                      more
+                    </span>
+                  </div>
+                </div>
               </div>
             )}
 
             {hasInsufficientFunds ? (
-              <button
-                type="button"
-                onClick={() => setFundModalOpen(true)}
-                className="w-full h-12 rounded-2xl font-black text-xs sm:text-sm shadow-lg transition-all flex items-center justify-center gap-2 active:scale-[0.99] bg-primary text-white shadow-primary/25 hover:bg-primary/90"
-              >
-                <Wallet className="w-4 h-4" />
-                <span>Fund Wallet</span>
-              </button>
+              <div className="border-t border-border/60 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setFundModalOpen(true)}
+                  className="w-full h-12 rounded-2xl font-black text-xs sm:text-sm shadow-lg transition-all flex items-center justify-center gap-2 active:scale-[0.99] bg-primary text-white shadow-primary/25 hover:bg-primary/90"
+                >
+                  <Wallet className="w-4 h-4" />
+                  <span>Fund Wallet</span>
+                </button>
+              </div>
             ) : (
-              <button
-                type="button"
-                disabled={!isFormValid || createCampaign.isPending}
-                onClick={handleCreate}
-                className={cn(
-                  "w-full h-12 rounded-2xl font-black text-xs sm:text-sm shadow-lg transition-all flex items-center justify-center gap-2 active:scale-[0.99]",
-                  "bg-primary text-white shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed",
-                )}
-              >
-                {createCampaign.isPending ? (
-                  <span>Saving…</span>
-                ) : (
-                  <>
-                    <Check className="w-4 h-4" />
-                    <span>Save as Draft</span>
-                  </>
-                )}
-              </button>
+              <div className="border-t border-border/60 pt-4">
+                <button
+                  type="button"
+                  disabled={!isFormValid || createCampaign.isPending || submitCampaign.isPending}
+                  onClick={handleCreate}
+                  className={cn(
+                    "w-full h-12 rounded-2xl font-black text-xs sm:text-sm shadow-lg transition-all flex items-center justify-center gap-2 active:scale-[0.99]",
+                    "bg-primary text-white shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed",
+                  )}
+                >
+                  {createCampaign.isPending || submitCampaign.isPending ? (
+                    <span>Creating…</span>
+                  ) : (
+                    <>
+                      <Check className="w-4 h-4" />
+                      <span>Create Campaign</span>
+                    </>
+                  )}
+                </button>
+              </div>
             )}
           </motion.div>
         </>

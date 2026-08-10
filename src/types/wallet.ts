@@ -88,11 +88,23 @@ export interface FundWalletResponse {
 // A permanent bank account tied to the wallet, funded by direct transfers of
 // any amount at any time — auto-credited via webhook, unlike the amount+provider
 // flow above. See FundWalletPayload/fund() for the checkout-style providers.
+// An advertiser can hold several of these per provider, one per bank — see
+// DedicatedAccountBank for the admin-enabled picker list.
 export interface DedicatedAccount {
+  uuid: string
   provider_code: string
+  bank_code: string
   account_number: string
   bank_name: string
   account_name: string
+}
+
+// One entry in the admin-controlled bank picker for generating a new
+// DedicatedAccount — `already_generated` hides/greys it out once the user has one.
+export interface DedicatedAccountBank {
+  code: string
+  label: string
+  already_generated: boolean
 }
 
 export type WithdrawalStatus = "pending" | "approved" | "rejected" | "paid"

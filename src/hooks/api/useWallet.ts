@@ -4,6 +4,7 @@ import type {
   CouponValidation,
   CreateWithdrawalPayload,
   DedicatedAccount,
+  DedicatedAccountBank,
   FeeComponent,
   FinancialStatement,
   FundWalletPayload,
@@ -81,17 +82,44 @@ export function usePaymentProviders() {
   })
 }
 
-// Lazily provisions the account on first call — enabled only once the user has
-// actually selected this provider, since it triggers real account creation.
-export function useDedicatedAccount(providerCode: string, enabled: boolean) {
+// The admin-enabled banks available to generate a dedicated account for,
+// each flagged with whether the user already has one.
+export function useDedicatedAccountBanks(providerCode: string, enabled: boolean) {
   return useQuery({
-    queryKey: queryKeys.wallet.dedicatedAccount(providerCode),
+    queryKey: queryKeys.wallet.dedicatedAccountBanks(providerCode),
     queryFn: () =>
       apiClient
-        .get<ApiEnvelope<DedicatedAccount>>(`/wallet/dedicated-account/${providerCode}`)
+        .get<ApiEnvelope<DedicatedAccountBank[]>>(`/wallet/dedicated-account-banks/${providerCode}`)
         .then((res) => res.data),
     enabled: enabled && !!providerCode,
-    staleTime: Infinity,
+  })
+}
+
+// All of the user's already-generated dedicated accounts for a provider —
+// they may hold several, one per admin-enabled bank.
+export function useDedicatedAccounts(providerCode: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.wallet.dedicatedAccounts(providerCode),
+    queryFn: () =>
+      apiClient
+        .get<ApiEnvelope<DedicatedAccount[]>>(`/wallet/dedicated-accounts/${providerCode}`)
+        .then((res) => res.data),
+    enabled: enabled && !!providerCode,
+  })
+}
+
+// Generates (or fetches, idempotently) the dedicated account for one bank.
+export function useGenerateDedicatedAccount(providerCode: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (bankCode: string) =>
+      apiClient
+        .post<ApiEnvelope<DedicatedAccount>>(`/wallet/dedicated-account/${providerCode}`, { bank_code: bankCode })
+        .then((res) => res.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.wallet.dedicatedAccounts(providerCode) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.wallet.dedicatedAccountBanks(providerCode) })
+    },
   })
 }
 

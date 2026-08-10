@@ -7,6 +7,7 @@ import { useWallet, useFeeComponents, useWalletTransactions } from "@/hooks/api/
 import { centsToAmount, formatCurrency, formatDate, cn } from "@/lib/utils"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
 import { FundWalletModal } from "@/components/common/FundWalletModal"
+import { DedicatedAccountsSection } from "@/components/common/DedicatedAccountsSection"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyState } from "@/components/common/EmptyState"
 
@@ -94,6 +95,11 @@ export function WalletPage() {
           </div>
         </motion.div>
       )}
+
+      {/* Dedicated Accounts */}
+      <motion.div variants={staggerItem}>
+        <DedicatedAccountsSection />
+      </motion.div>
 
       {/* Recent Activity */}
       <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 shadow-sm overflow-hidden">

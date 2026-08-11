@@ -5,6 +5,7 @@ import { NavLink } from "react-router-dom"
 import { useAuthStore } from "@/stores/authStore"
 import { useWalletTransactionsList, useFinancialStatement, cursorFromUrl } from "@/hooks/api/useWallet"
 import { centsToAmount, formatCurrency, formatDate, cn } from "@/lib/utils"
+import { transactionTypeLabel } from "@/lib/transactionLabels"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -13,13 +14,6 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import type { WalletTransaction } from "@/types/wallet"
 
 type SpendFilter = "all" | "spend"
-
-function humanizeType(type: string) {
-  return type
-    .split("_")
-    .map((word) => word[0].toUpperCase() + word.slice(1))
-    .join(" ")
-}
 
 function isoDate(d: Date): string {
   return d.toISOString().slice(0, 10)
@@ -158,7 +152,7 @@ export function TransactionsPage() {
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs sm:text-sm font-extrabold text-foreground truncate">{humanizeType(tx.type)}</p>
+                    <p className="text-xs sm:text-sm font-extrabold text-foreground truncate">{transactionTypeLabel(tx.type)}</p>
                     <p className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground mt-0.5">{formatDate(tx.created_at)}</p>
                   </div>
 
@@ -198,7 +192,7 @@ export function TransactionsPage() {
           <SheetHeader className="p-0 border-b border-border/50 pb-4">
             <SheetTitle className="text-lg font-black text-foreground">Transaction Details</SheetTitle>
             <SheetDescription className="text-xs text-muted-foreground">
-              {selectedTx && humanizeType(selectedTx.type)}
+              {selectedTx && transactionTypeLabel(selectedTx.type)}
             </SheetDescription>
           </SheetHeader>
 

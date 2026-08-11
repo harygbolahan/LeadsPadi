@@ -5,18 +5,12 @@ import { NavLink } from "react-router-dom"
 import { useAuthStore } from "@/stores/authStore"
 import { useWallet, useFeeComponents, useWalletTransactions } from "@/hooks/api/useWallet"
 import { centsToAmount, formatCurrency, formatDate, cn } from "@/lib/utils"
+import { transactionTypeLabel } from "@/lib/transactionLabels"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
 import { FundWalletModal } from "@/components/common/FundWalletModal"
 import { DedicatedAccountsSection } from "@/components/common/DedicatedAccountsSection"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyState } from "@/components/common/EmptyState"
-
-function humanizeType(type: string) {
-  return type
-    .split("_")
-    .map((word) => word[0].toUpperCase() + word.slice(1))
-    .join(" ")
-}
 
 export function WalletPage() {
   const currency = useAuthStore((state) => state.user?.currency_code)
@@ -55,10 +49,9 @@ export function WalletPage() {
       )}
 
       {/* Balance Cards */}
-      <motion.div variants={staggerItem} className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <motion.div variants={staggerItem} className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         {[
           { label: "Available Balance", value: wallet?.available_balance_cents, tone: "text-primary" },
-          { label: "Reserved (Committed)", value: wallet?.reserved_balance_cents, tone: "text-warning" },
           { label: "Lifetime Funded", value: wallet?.lifetime_funded_cents, tone: "text-success" },
           { label: "Lifetime Spent", value: wallet?.lifetime_spent_cents, tone: "text-foreground" },
         ].map((card) => (
@@ -135,7 +128,7 @@ export function WalletPage() {
                     <Icon className="w-3.5 h-3.5" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs sm:text-sm font-extrabold text-foreground truncate">{humanizeType(tx.type)}</p>
+                    <p className="text-xs sm:text-sm font-extrabold text-foreground truncate">{transactionTypeLabel(tx.type)}</p>
                     <p className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground mt-0.5">{formatDate(tx.created_at)}</p>
                   </div>
                   <p className={cn("text-xs sm:text-sm font-black tracking-tight shrink-0", isCredit ? "text-success" : "text-foreground")}>

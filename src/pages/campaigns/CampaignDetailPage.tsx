@@ -9,7 +9,7 @@ import {
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import { useAuthStore } from "@/stores/authStore"
 import {
-  useCampaign, useUpdateCampaign, useDeleteCampaign, useSubmitCampaign, useCancelCampaign,
+  useCampaign, useUpdateCampaign, useDeleteCampaign, useSubmitCampaign,
   usePauseCampaign, useResumeCampaign, useIncreaseCampaignBudget, useDecreaseCampaignBudget,
   useUploadCampaignAsset, useDeleteCampaignAsset, useCampaignStats,
 } from "@/hooks/api/useCampaigns"
@@ -26,7 +26,6 @@ import { DynamicFieldsForm } from "@/components/campaigns/DynamicFieldsForm"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 
-const CANCELLABLE = new Set<CampaignStatus>(["pending_review", "approved", "syncing", "sync_failed", "active", "paused"])
 const BUDGET_ADJUSTABLE = new Set<CampaignStatus>(["active", "paused", "syncing"])
 const TERMINAL = new Set<CampaignStatus>(["rejected", "completed", "cancelled"])
 
@@ -58,7 +57,6 @@ export function CampaignDetailPage() {
   const updateCampaign = useUpdateCampaign(id ?? "")
   const deleteCampaign = useDeleteCampaign()
   const submitCampaign = useSubmitCampaign()
-  const cancelCampaign = useCancelCampaign()
   const pauseCampaign = usePauseCampaign()
   const resumeCampaign = useResumeCampaign()
   const increaseBudget = useIncreaseCampaignBudget()
@@ -101,7 +99,6 @@ export function CampaignDetailPage() {
   const [budgetTargetUnits, setBudgetTargetUnits] = useState(0)
   const [budgetError, setBudgetError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [confirmCancel, setConfirmCancel] = useState(false)
   const [confirmDeleteAsset, setConfirmDeleteAsset] = useState<CampaignAsset | null>(null)
 
   const notify = (message: string) => {
@@ -203,17 +200,6 @@ export function CampaignDetailPage() {
     }
   }
 
-  const handleCancel = async () => {
-    try {
-      await cancelCampaign.mutateAsync(campaign.id)
-      setConfirmCancel(false)
-      notify("Campaign cancelled")
-    } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : "Couldn't cancel this campaign.")
-      setConfirmCancel(false)
-    }
-  }
-
   const handlePause = async () => {
     setActionError(null)
     try {
@@ -299,8 +285,7 @@ export function CampaignDetailPage() {
     }
   }
 
-  const isMutating =
-    submitCampaign.isPending || cancelCampaign.isPending || pauseCampaign.isPending || resumeCampaign.isPending
+  const isMutating = submitCampaign.isPending || pauseCampaign.isPending || resumeCampaign.isPending
 
   return (
     <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-6">
@@ -425,16 +410,6 @@ export function CampaignDetailPage() {
                 <Trash2 className="w-4 h-4" /> Delete
               </button>
             )}
-            {CANCELLABLE.has(campaign.status) && (
-              <button
-                type="button"
-                onClick={() => setConfirmCancel(true)}
-                disabled={isMutating}
-                className="flex items-center gap-1.5 h-10 px-4 text-xs font-bold text-destructive bg-destructive/10 rounded-xl hover:bg-destructive/20 transition-colors disabled:opacity-50"
-              >
-                <XCircle className="w-4 h-4" /> Cancel
-              </button>
-            )}
           </div>
         </div>
       </motion.div>
@@ -458,7 +433,7 @@ export function CampaignDetailPage() {
             <DollarSign className="w-3.5 h-3.5 text-primary" /> Budget
           </span>
           <p className="text-2xl font-black text-foreground tracking-tight">{formatCurrency(centsToAmount(campaign.budget_cents), currency)}</p>
-          <p className="text-xs font-semibold text-muted-foreground">Reserved for this campaign</p>
+          <p className="text-xs font-semibold text-muted-foreground">Debited from your wallet</p>
         </div>
 
         <div className="bg-card rounded-3xl border border-border/80 p-5 shadow-sm space-y-2">
@@ -743,8 +718,8 @@ export function CampaignDetailPage() {
             </div>
             <DialogTitle className="text-lg font-black text-foreground">Adjust Budget</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed mt-1">
-              Set a new total target ({campaign.campaign_type.unit_label}s). Increasing reserves more budget from your wallet;
-              decreasing releases the excess back.
+              Set a new total target ({campaign.campaign_type.unit_label}s). Increasing debits more budget from your wallet;
+              decreasing refunds the excess back.
             </DialogDescription>
           </DialogHeader>
 
@@ -826,33 +801,6 @@ export function CampaignDetailPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Confirm Cancel */}
-      <Dialog open={confirmCancel} onOpenChange={setConfirmCancel}>
-        <DialogContent className="sm:max-w-md rounded-3xl p-6 bg-card border border-border shadow-2xl">
-          <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mb-2">
-              <XCircle className="w-6 h-6" />
-            </div>
-            <DialogTitle className="text-lg font-black text-foreground">Cancel Campaign?</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground leading-relaxed mt-1">
-              Remaining reserved budget will be released back to your wallet. Completed units are not refunded.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="mt-4 flex flex-row gap-2">
-            <button type="button" onClick={() => setConfirmCancel(false)} className="flex-1 h-11 rounded-xl border border-border text-foreground font-extrabold text-xs hover:bg-muted">
-              Keep Campaign
-            </button>
-            <button
-              type="button"
-              onClick={handleCancel}
-              disabled={cancelCampaign.isPending}
-              className="flex-1 h-11 rounded-xl bg-destructive text-white font-extrabold text-xs shadow-md shadow-destructive/20 hover:bg-destructive/90 disabled:opacity-60"
-            >
-              {cancelCampaign.isPending ? "Cancelling…" : "Yes, Cancel"}
-            </button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {/* Confirm Delete Asset */}
       <Dialog open={!!confirmDeleteAsset} onOpenChange={(open) => !open && setConfirmDeleteAsset(null)}>

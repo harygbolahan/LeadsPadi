@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react"
 import { NavLink, useNavigate } from "react-router-dom"
 import { motion } from "framer-motion"
-import { ArrowLeft, Rocket, AlertTriangle, Check, ChevronDown, Search, Info, SlidersHorizontal, Wallet } from "lucide-react"
+import { ArrowLeft, Rocket, AlertTriangle, Check, Search, Info, SlidersHorizontal, Wallet } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
 import { useCampaignTypes, useCreateCampaign, useSubmitCampaign } from "@/hooks/api/useCampaigns"
 import { useWallet } from "@/hooks/api/useWallet"
 import { ApiError } from "@/lib/apiClient"
-import { centsToAmount, formatCurrency, cn } from "@/lib/utils"
+import { centsToAmount, formatCurrency, formatNumber, cn } from "@/lib/utils"
 import { SUBMIT_ERROR_MESSAGES } from "@/lib/campaignMessages"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
 import { DynamicFieldsForm } from "@/components/campaigns/DynamicFieldsForm"
@@ -63,6 +63,8 @@ export function CampaignBuilderPage() {
 
   const budgetCents = targetUnits * unitPrice
   const hasInsufficientFunds = !!wallet && budgetCents > wallet.available_balance_cents
+
+  const currentStep = !selectedType ? 1 : !name.trim() ? 2 : 3
 
   const handleSelectType = (type: CampaignType) => {
     setSelectedTypeId(type.id)
@@ -122,79 +124,131 @@ export function CampaignBuilderPage() {
     }
   }
 
+  const QUANTITY_PRESETS = [500, 1000, 2500, 5000, 10000]
+
   return (
-    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-6 max-w-2xl mx-auto">
+    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-6 max-w-3xl mx-auto">
+      {/* Header */}
       <motion.div variants={staggerItem}>
-        <NavLink to="/campaigns" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary transition-colors mb-2">
+        <NavLink to="/campaigns" className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-primary transition-colors mb-3">
           <ArrowLeft className="w-4 h-4" /> Back to Campaigns
         </NavLink>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
-          <span>Create Campaign</span>
-          <Rocket className="w-6 h-6 text-primary" />
-        </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">Select a social media platform and service, then set your target quantity and budget.</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight flex items-center gap-2.5">
+              <span>Create New Campaign</span>
+              <Rocket className="w-6 h-6 text-primary" />
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-1 font-medium">Select your platform, set campaign details, and launch instantly.</p>
+          </div>
+        </div>
       </motion.div>
 
+      {/* Step Indicator */}
+      <motion.div variants={staggerItem} className="grid grid-cols-3 gap-2 bg-card rounded-2xl border border-border p-2 shadow-sm">
+        <div className={cn("flex items-center gap-2 p-2.5 rounded-xl transition-all", currentStep >= 1 ? "bg-primary/10 text-primary font-bold" : "text-muted-foreground")}>
+          <div className="w-6 h-6 rounded-lg bg-primary text-primary-foreground text-xs font-black flex items-center justify-center shrink-0">1</div>
+          <span className="text-xs truncate">1. Service</span>
+        </div>
+        <div className={cn("flex items-center gap-2 p-2.5 rounded-xl transition-all", currentStep >= 2 ? "bg-primary/10 text-primary font-bold" : "text-muted-foreground")}>
+          <div className="w-6 h-6 rounded-lg bg-primary text-primary-foreground text-xs font-black flex items-center justify-center shrink-0">2</div>
+          <span className="text-xs truncate">2. Configuration</span>
+        </div>
+        <div className={cn("flex items-center gap-2 p-2.5 rounded-xl transition-all", currentStep >= 3 ? "bg-primary/10 text-primary font-bold" : "text-muted-foreground")}>
+          <div className="w-6 h-6 rounded-lg bg-primary text-primary-foreground text-xs font-black flex items-center justify-center shrink-0">3</div>
+          <span className="text-xs truncate">3. Budget & Launch</span>
+        </div>
+      </motion.div>
+
+      {/* Step 1: Service Picker */}
       <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border p-5 sm:p-6 shadow-sm space-y-5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+            <span>Step 1: Choose Platform &amp; Service</span>
+          </h2>
+          {selectedType && (
+            <button
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
+            >
+              Change Service
+            </button>
+          )}
+        </div>
+
         {isLoadingTypes ? (
           <div className="space-y-3">
             <Skeleton className="h-9 w-full rounded-xl" />
-            <Skeleton className="h-11 w-full rounded-xl" />
-            <Skeleton className="h-11 w-full rounded-xl" />
+            <Skeleton className="h-12 w-full rounded-xl" />
           </div>
         ) : (
           <>
             <div>
-              <label className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider">Platform</label>
               <PlatformFilterRow platforms={platformKeys} active={activePlatform} onChange={setActivePlatform} />
             </div>
 
-            <div>
-              <label htmlFor="service-search" className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider">
-                Search
-              </label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input
-                  id="service-search"
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search services..."
-                  className="w-full h-10 pl-9 pr-3 text-xs sm:text-sm bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-medium transition-colors"
-                />
-              </div>
-            </div>
+            {!selectedType ? (
+              <div className="space-y-3 pt-1">
+                <div className="relative">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search services (e.g. Followers, Views, Likes)..."
+                    className="w-full h-10 pl-10 pr-3 text-xs bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium transition-colors"
+                  />
+                </div>
 
-            <div>
-              <label className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider">Service</label>
-              <button
-                type="button"
-                onClick={() => setPickerOpen(true)}
-                className="w-full h-12 px-4 flex items-center gap-3 text-left bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring hover:border-primary/50 transition-colors"
-              >
-                <div className="w-8 h-8 rounded-lg bg-muted text-primary flex items-center justify-center shrink-0">
-                  <PlatformIcon platform={selectedType?.platform ?? "all"} className="w-4 h-4" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto pr-1">
+                  {filteredTypes.map((type) => (
+                    <button
+                      key={type.id}
+                      type="button"
+                      onClick={() => handleSelectType(type)}
+                      className="p-3.5 rounded-xl border border-border bg-background hover:border-primary/50 text-left transition-all hover:shadow-sm space-y-1 group"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <PlatformIcon platform={type.platform} className="w-4 h-4 text-primary" />
+                          <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate">
+                            {type.display_name}
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md shrink-0">
+                          {formatCurrency(centsToAmount(type.price_per_1000_cents ?? type.default_unit_price_cents * 1000), currency)} / 1K
+                        </span>
+                      </div>
+                      {type.description && (
+                        <p className="text-[11px] text-muted-foreground line-clamp-1">{type.description}</p>
+                      )}
+                    </button>
+                  ))}
                 </div>
-                <div className="flex-1 min-w-0">
-                  {selectedType ? (
-                    <>
-                      <p className="text-xs sm:text-sm font-bold text-foreground truncate">{selectedType.display_name}</p>
-                      <p className="text-[11px] font-semibold text-primary mt-0.5">
-                        {formatCurrency(
-                          centsToAmount(selectedType.price_per_1000_cents ?? selectedType.default_unit_price_cents * 1000),
-                          currency,
-                        )}{" "}
-                        / 1000 {selectedType.unit_label}s
-                      </p>
-                    </>
-                  ) : (
-                    <span className="text-xs sm:text-sm font-semibold text-muted-foreground">Choose a service...</span>
-                  )}
+              </div>
+            ) : (
+              <div className="p-4 rounded-xl border border-primary/30 bg-primary/5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0 font-bold shadow-sm">
+                    <PlatformIcon platform={selectedType.platform} className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-xs sm:text-sm font-bold text-foreground">{selectedType.display_name}</h3>
+                    <p className="text-[11px] font-semibold text-primary mt-0.5">
+                      Rate: {formatCurrency(centsToAmount(selectedType.price_per_1000_cents ?? selectedType.default_unit_price_cents * 1000), currency)} per 1,000 {selectedType.unit_label}s
+                    </p>
+                  </div>
                 </div>
-                <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen(true)}
+                  className="px-3 py-1.5 rounded-lg border border-border bg-background text-xs font-bold text-foreground hover:bg-muted transition-colors"
+                >
+                  Change
+                </button>
+              </div>
+            )}
 
             <ServicePickerModal
               open={pickerOpen}
@@ -208,12 +262,13 @@ export function CampaignBuilderPage() {
         )}
       </motion.div>
 
+      {/* Step 2: Campaign Configuration */}
       {selectedType && (
         <>
           {selectedType.description && (
             <motion.div
               variants={staggerItem}
-              className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3.5 text-xs text-muted-foreground leading-relaxed whitespace-pre-line"
+              className="flex items-start gap-2.5 rounded-2xl border border-border bg-muted/30 p-4 text-xs text-muted-foreground leading-relaxed"
             >
               <Info className="w-4 h-4 shrink-0 mt-0.5 text-primary" />
               <span>{selectedType.description}</span>
@@ -221,15 +276,19 @@ export function CampaignBuilderPage() {
           )}
 
           <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border p-5 sm:p-6 shadow-sm space-y-5">
+            <h2 className="text-sm font-bold text-foreground uppercase tracking-wider">
+              Step 2: Campaign Parameters &amp; Targets
+            </h2>
+
             {error && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive">
+              <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-bold text-destructive">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <span>{error}</span>
                   {savedDraftId && (
                     <div>
-                      <NavLink to={`/campaigns/${savedDraftId}`} className="underline font-bold">
-                        Finish it from the campaign page
+                      <NavLink to={`/campaigns/${savedDraftId}`} className="underline">
+                        Finish it from campaign details page
                       </NavLink>
                     </div>
                   )}
@@ -238,8 +297,8 @@ export function CampaignBuilderPage() {
             )}
 
             <div>
-              <label htmlFor="campaign-name" className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider">
-                Campaign Name
+              <label htmlFor="campaign-name" className="text-xs font-bold text-foreground mb-1.5 block uppercase tracking-wider">
+                Campaign Title <span className="text-destructive">*</span>
               </label>
               <input
                 id="campaign-name"
@@ -248,77 +307,96 @@ export function CampaignBuilderPage() {
                 maxLength={255}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Instagram Followers Boost"
-                className="w-full h-10 px-3.5 text-xs sm:text-sm bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-medium transition-colors"
+                placeholder="e.g. Summer Instagram Follower Growth"
+                className="w-full h-10 px-3.5 text-xs sm:text-sm bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium transition-colors"
               />
-              {!nameValid && name.length > 0 && (
-                <p className="text-[11px] text-destructive font-semibold mt-1">Name must be at least 3 characters.</p>
-              )}
             </div>
 
             {Object.keys(selectedType.required_fields_schema?.properties ?? {}).length > 0 && (
-              <div className="space-y-4 pt-1">
+              <div className="space-y-4 pt-1 border-t border-border/60">
                 <DynamicFieldsForm schema={selectedType.required_fields_schema} values={fields} onChange={handleFieldChange} />
-                {selectedType.requires_asset && (
-                  <p className="text-[11px] text-muted-foreground bg-muted/50 rounded-xl p-3 flex items-start gap-2 border border-border">
-                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-500" />
-                    This campaign type requires a creative asset before it can be submitted. You can upload one from the
-                    campaign details page after saving.
-                  </p>
-                )}
               </div>
             )}
+          </motion.div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="campaign-target-units" className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider">
-                  Quantity ({selectedType.unit_label}s)
+          {/* Step 3: Quantity, Budget & Launch */}
+          <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border p-5 sm:p-6 shadow-sm space-y-5">
+            <h2 className="text-sm font-bold text-foreground uppercase tracking-wider">
+              Step 3: Target Quantity &amp; Budget Summary
+            </h2>
+
+            {/* Quantity Presets */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label htmlFor="campaign-target-units" className="text-xs font-bold text-foreground uppercase tracking-wider">
+                  Target Quantity ({selectedType.unit_label}s)
                 </label>
-                <input
-                  id="campaign-target-units"
-                  type="number"
-                  min={1}
-                  value={targetUnits}
-                  onChange={(e) => setTargetUnits(Math.max(1, Number(e.target.value)))}
-                  className="w-full h-10 px-3.5 text-sm bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-bold transition-colors"
-                />
-                {!targetUnitsValid && (
-                  <p className="text-[11px] text-destructive font-semibold mt-1">Quantity must be at least 1.</p>
-                )}
+                <span className="text-xs font-bold text-primary">{formatNumber(targetUnits)} {selectedType.unit_label}s</span>
+              </div>
+              
+              <div className="flex flex-wrap gap-2">
+                {QUANTITY_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setTargetUnits(preset)}
+                    className={cn(
+                      "px-3 py-1.5 rounded-lg text-xs font-bold transition-all border",
+                      targetUnits === preset
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background border-border text-muted-foreground hover:text-foreground hover:bg-muted",
+                    )}
+                  >
+                    {formatNumber(preset)}
+                  </button>
+                ))}
               </div>
 
-              <div>
-                <label htmlFor="campaign-unit-price" className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider">
-                  Unit Price ({formatCurrency(centsToAmount(selectedType.min_unit_price_cents), currency)}–
-                  {formatCurrency(centsToAmount(selectedType.max_unit_price_cents), currency)})
-                </label>
-                <input
-                  id="campaign-unit-price"
-                  type="number"
-                  min={centsToAmount(selectedType.min_unit_price_cents)}
-                  max={centsToAmount(selectedType.max_unit_price_cents)}
-                  step={0.01}
-                  value={centsToAmount(unitPrice)}
-                  onChange={(e) => setUnitPrice(Math.round(Number(e.target.value) * 100))}
-                  className="w-full h-10 px-3.5 text-sm bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-bold transition-colors"
-                />
+              <input
+                id="campaign-target-units"
+                type="number"
+                min={1}
+                value={targetUnits}
+                onChange={(e) => setTargetUnits(Math.max(1, Number(e.target.value)))}
+                className="w-full h-10 px-3.5 text-sm bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold transition-colors mt-2"
+              />
+            </div>
+
+            {/* Live Budget Calculator Card */}
+            <div className="bg-muted/40 rounded-2xl border border-border p-4 space-y-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-muted-foreground">Unit Price</span>
+                <span className="font-bold text-foreground">
+                  {formatCurrency(centsToAmount(unitPrice), currency)} / unit
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-muted-foreground">Target Units</span>
+                <span className="font-bold text-foreground">{formatNumber(targetUnits)}</span>
+              </div>
+              <div className="border-t border-border pt-2 flex items-center justify-between">
+                <span className="text-xs font-bold text-foreground uppercase tracking-wider">Total Campaign Budget</span>
+                <span className="text-lg font-black text-primary">
+                  {formatCurrency(centsToAmount(budgetCents), currency)}
+                </span>
               </div>
             </div>
 
+            {/* Optional Notes & Scheduling Toggle */}
             <button
               type="button"
               onClick={() => setShowAdvanced((v) => !v)}
-              className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground hover:text-primary transition-colors"
+              className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-primary transition-colors"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
-              {showAdvanced ? "Hide" : "Show"} notes &amp; scheduling
+              {showAdvanced ? "Hide" : "Show"} Optional Notes &amp; Scheduling
             </button>
 
             {showAdvanced && (
-              <div className="space-y-4 pt-1">
+              <div className="space-y-4 pt-2 border-t border-border">
                 <div>
-                  <label htmlFor="campaign-notes" className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider">
-                    Notes <span className="text-muted-foreground normal-case font-medium">(optional)</span>
+                  <label htmlFor="campaign-notes" className="text-xs font-bold text-foreground mb-1 block uppercase tracking-wider">
+                    Notes <span className="text-muted-foreground normal-case font-normal">(optional)</span>
                   </label>
                   <textarea
                     id="campaign-notes"
@@ -326,34 +404,34 @@ export function CampaignBuilderPage() {
                     maxLength={2000}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Notes about this campaign..."
-                    className="w-full p-3 text-xs bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-medium resize-none"
+                    placeholder="Notes for order fulfillment..."
+                    className="w-full p-3 text-xs bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium resize-none"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="campaign-starts-at" className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider">
-                      Start Date <span className="text-muted-foreground normal-case font-medium">(optional)</span>
+                    <label htmlFor="campaign-starts-at" className="text-xs font-bold text-foreground mb-1 block uppercase tracking-wider">
+                      Start Date
                     </label>
                     <input
                       id="campaign-starts-at"
                       type="datetime-local"
                       value={startsAt}
                       onChange={(e) => setStartsAt(e.target.value)}
-                      className="w-full h-10 px-3.5 text-xs bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-medium"
+                      className="w-full h-10 px-3 text-xs bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium"
                     />
                   </div>
                   <div>
-                    <label htmlFor="campaign-ends-at" className="text-xs font-semibold text-foreground mb-1.5 block uppercase tracking-wider">
-                      End Date <span className="text-muted-foreground normal-case font-medium">(optional)</span>
+                    <label htmlFor="campaign-ends-at" className="text-xs font-bold text-foreground mb-1 block uppercase tracking-wider">
+                      End Date
                     </label>
                     <input
                       id="campaign-ends-at"
                       type="datetime-local"
                       value={endsAt}
                       onChange={(e) => setEndsAt(e.target.value)}
-                      className="w-full h-10 px-3.5 text-xs bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-medium"
+                      className="w-full h-10 px-3 text-xs bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium"
                     />
                   </div>
                 </div>
@@ -361,65 +439,47 @@ export function CampaignBuilderPage() {
             )}
 
             {hasInsufficientFunds && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-semibold text-amber-700 dark:text-amber-400">
+              <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <span>Your wallet balance isn't enough to cover this budget. Fund your wallet to continue.</span>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-medium text-[11px]">
-                    <span>
-                      Budget:{" "}
-                      <span className="font-bold">{formatCurrency(centsToAmount(budgetCents), currency)}</span>
-                    </span>
-                    <span>
-                      Wallet balance:{" "}
-                      <span className="font-bold">
-                        {formatCurrency(centsToAmount(wallet?.available_balance_cents ?? 0), currency)}
-                      </span>
-                    </span>
-                    <span>
-                      Need:{" "}
-                      <span className="font-bold">
-                        {formatCurrency(centsToAmount(budgetCents - (wallet?.available_balance_cents ?? 0)), currency)}
-                      </span>{" "}
-                      more
-                    </span>
+                  <span>Insufficient wallet balance to cover this campaign budget.</span>
+                  <div className="flex flex-wrap items-center gap-x-3 text-[11px]">
+                    <span>Budget: <strong className="text-foreground">{formatCurrency(centsToAmount(budgetCents), currency)}</strong></span>
+                    <span>Available: <strong className="text-foreground">{formatCurrency(centsToAmount(wallet?.available_balance_cents ?? 0), currency)}</strong></span>
                   </div>
                 </div>
               </div>
             )}
 
+            {/* Action Buttons */}
             {hasInsufficientFunds ? (
-              <div className="border-t border-border pt-4">
-                <button
-                  type="button"
-                  onClick={() => setFundModalOpen(true)}
-                  className="w-full h-11 rounded-xl font-semibold text-xs sm:text-sm shadow-sm transition-colors flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
-                >
-                  <Wallet className="w-4 h-4" />
-                  <span>Fund Wallet</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setFundModalOpen(true)}
+                className="w-full h-12 rounded-xl font-bold text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                <Wallet className="w-4 h-4" />
+                <span>Fund Wallet</span>
+              </button>
             ) : (
-              <div className="border-t border-border pt-4">
-                <button
-                  type="button"
-                  disabled={!isFormValid || createCampaign.isPending || submitCampaign.isPending}
-                  onClick={handleCreate}
-                  className={cn(
-                    "w-full h-11 rounded-xl font-semibold text-xs sm:text-sm shadow-sm transition-colors flex items-center justify-center gap-2",
-                    "bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed",
-                  )}
-                >
-                  {createCampaign.isPending || submitCampaign.isPending ? (
-                    <span>Creating...</span>
-                  ) : (
-                    <>
-                      <Check className="w-4 h-4" />
-                      <span>Create Campaign</span>
-                    </>
-                  )}
-                </button>
-              </div>
+              <button
+                type="button"
+                disabled={!isFormValid || createCampaign.isPending || submitCampaign.isPending}
+                onClick={handleCreate}
+                className={cn(
+                  "w-full h-12 rounded-xl font-bold text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2",
+                  "bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.99]",
+                )}
+              >
+                {createCampaign.isPending || submitCampaign.isPending ? (
+                  <span>Launching Campaign...</span>
+                ) : (
+                  <>
+                    <Check className="w-4.5 h-4.5" />
+                    <span>Launch Campaign</span>
+                  </>
+                )}
+              </button>
             )}
           </motion.div>
         </>
@@ -428,7 +488,7 @@ export function CampaignBuilderPage() {
       <FundWalletModal isOpen={fundModalOpen} onClose={() => setFundModalOpen(false)} />
 
       {!isLoadingTypes && allTypes.length === 0 && (
-        <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border p-8 text-center text-sm text-muted-foreground">
+        <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border p-8 text-center text-sm text-muted-foreground font-medium">
           No campaign types are available right now. Please check back later.
         </motion.div>
       )}

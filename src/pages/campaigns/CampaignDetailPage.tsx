@@ -316,35 +316,35 @@ export function CampaignDetailPage() {
       )}
 
       {/* Hero Header */}
-      <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border p-5 sm:p-7 shadow-sm space-y-6">
+      <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border p-5 sm:p-7 shadow-sm space-y-6 relative overflow-hidden">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex items-start gap-4 min-w-0">
-            <div className="w-12 h-12 rounded-xl bg-muted text-primary flex items-center justify-center shrink-0">
-              <PlatformIcon platform={campaign.campaign_type.platform} className="w-6 h-6" />
+            <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0 shadow-sm border border-primary/20">
+              <PlatformIcon platform={campaign.campaign_type.platform} className="w-7 h-7" />
             </div>
-            <div className="space-y-1 min-w-0">
+            <div className="space-y-1.5 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge className={cn("text-xs font-semibold px-2.5 py-0.5 border-0 rounded-md", status.bg, status.color)}>
+                <Badge className={cn("text-xs font-bold px-2.5 py-0.5 border-0 rounded-lg shadow-xs", status.bg, status.color)}>
                   {status.label}
                 </Badge>
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider bg-muted px-2.5 py-0.5 rounded-lg border border-border">
                   {campaign.campaign_type.display_name}
                 </span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight leading-snug">{campaign.name}</h1>
-              {campaign.description && <p className="text-xs text-muted-foreground max-w-lg">{campaign.description}</p>}
-              <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground pt-1">
-                <span className="flex items-center gap-1 font-medium">
-                  <Clock className="w-3.5 h-3.5" /> Created {formatDate(campaign.created_at)}
+              <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight leading-snug">{campaign.name}</h1>
+              {campaign.description && <p className="text-xs sm:text-sm text-muted-foreground max-w-xl font-medium">{campaign.description}</p>}
+              <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground pt-1 font-medium">
+                <span className="flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-primary" /> Created {formatDate(campaign.created_at)}
                 </span>
                 {campaign.starts_at && (
-                  <span className="flex items-center gap-1 font-medium">
-                    <Calendar className="w-3.5 h-3.5" /> Starts {formatDate(campaign.starts_at)}
+                  <span className="flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-primary" /> Starts {formatDate(campaign.starts_at)}
                   </span>
                 )}
                 {campaign.ends_at && (
-                  <span className="flex items-center gap-1 font-medium">
-                    <Calendar className="w-3.5 h-3.5" /> Ends {formatDate(campaign.ends_at)}
+                  <span className="flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-primary" /> Ends {formatDate(campaign.ends_at)}
                   </span>
                 )}
               </div>
@@ -358,7 +358,7 @@ export function CampaignDetailPage() {
                 type="button"
                 onClick={handleSubmit}
                 disabled={isMutating}
-                className="flex items-center gap-1.5 h-10 px-4 text-xs font-semibold text-primary-foreground bg-primary rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 shadow-sm"
+                className="flex items-center gap-2 h-10 px-5 text-xs font-bold text-primary-foreground bg-primary rounded-xl hover:bg-primary/90 transition-all shadow-md active:scale-95 disabled:opacity-50"
               >
                 <Send className="w-4 h-4" /> Submit for Review
               </button>
@@ -368,7 +368,7 @@ export function CampaignDetailPage() {
                 type="button"
                 onClick={handlePause}
                 disabled={isMutating}
-                className="flex items-center gap-1.5 h-10 px-4 text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 rounded-xl hover:bg-amber-500/20 transition-colors disabled:opacity-50"
+                className="flex items-center gap-2 h-10 px-4 text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-500/10 rounded-xl hover:bg-amber-500/20 transition-all border border-amber-500/20 disabled:opacity-50"
               >
                 <Pause className="w-4 h-4" /> Pause Campaign
               </button>
@@ -378,7 +378,7 @@ export function CampaignDetailPage() {
                 type="button"
                 onClick={handleResume}
                 disabled={isMutating}
-                className="flex items-center gap-1.5 h-10 px-4 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 rounded-xl hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
+                className="flex items-center gap-2 h-10 px-4 text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 rounded-xl hover:bg-emerald-500/20 transition-all border border-emerald-500/20 disabled:opacity-50"
               >
                 <Play className="w-4 h-4" /> Resume Campaign
               </button>
@@ -387,16 +387,16 @@ export function CampaignDetailPage() {
               <button
                 type="button"
                 onClick={openBudgetDialog}
-                className="flex items-center gap-1.5 h-10 px-4 text-xs font-semibold text-muted-foreground bg-muted rounded-xl hover:bg-muted/80 transition-colors"
+                className="flex items-center gap-2 h-10 px-4 text-xs font-bold text-foreground bg-background border border-border rounded-xl hover:bg-muted transition-all shadow-xs"
               >
-                <TrendingUp className="w-4 h-4" /> Adjust Budget
+                <TrendingUp className="w-4 h-4 text-primary" /> Adjust Budget
               </button>
             )}
             {isMetadataEditable && (
               <button
                 type="button"
                 onClick={openEdit}
-                className="flex items-center gap-1.5 h-10 px-4 text-xs font-semibold text-muted-foreground bg-muted rounded-xl hover:bg-muted/80 transition-colors"
+                className="flex items-center gap-2 h-10 px-4 text-xs font-bold text-foreground bg-background border border-border rounded-xl hover:bg-muted transition-all shadow-xs"
               >
                 <Edit3 className="w-4 h-4" /> Edit
               </button>
@@ -405,7 +405,7 @@ export function CampaignDetailPage() {
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="flex items-center gap-1.5 h-10 px-4 text-xs font-semibold text-destructive bg-destructive/10 rounded-xl hover:bg-destructive/20 transition-colors"
+                className="flex items-center gap-2 h-10 px-4 text-xs font-bold text-destructive bg-destructive/10 border border-destructive/20 rounded-xl hover:bg-destructive/20 transition-all"
               >
                 <Trash2 className="w-4 h-4" /> Delete
               </button>
@@ -416,42 +416,42 @@ export function CampaignDetailPage() {
 
       {/* Metrics Grid */}
       <motion.div variants={staggerItem} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-2">
+        <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-2 hover:border-primary/40 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <Zap className="w-3.5 h-3.5 text-primary" /> Fulfillment
             </span>
-            <span className="text-xs font-bold text-foreground">{progress}%</span>
+            <span className="text-xs font-black text-primary">{progress}%</span>
           </div>
           <p className="text-2xl font-black text-foreground tracking-tight">{formatNumber(campaign.completed_units)}</p>
-          <p className="text-xs font-medium text-muted-foreground">Target: {formatNumber(target)} {campaign.campaign_type.unit_label}s</p>
-          <Progress value={progress} className="h-1.5 rounded-full mt-2" />
+          <p className="text-xs font-semibold text-muted-foreground">Target: {formatNumber(target)} {campaign.campaign_type.unit_label}s</p>
+          <Progress value={progress} className="h-2 rounded-full mt-2" />
         </div>
 
-        <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-2">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+        <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-2 hover:border-primary/40 transition-colors">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
             <DollarSign className="w-3.5 h-3.5 text-primary" /> Budget
           </span>
           <p className="text-2xl font-black text-foreground tracking-tight">{formatCurrency(centsToAmount(campaign.budget_cents), currency)}</p>
-          <p className="text-xs font-medium text-muted-foreground">Debited from your wallet</p>
+          <p className="text-xs font-semibold text-muted-foreground">Reserved from wallet</p>
         </div>
 
-        <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-2">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+        <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-2 hover:border-emerald-500/40 transition-colors">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
             <DollarSign className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Spent
           </span>
           <p className="text-2xl font-black text-foreground tracking-tight">{formatCurrency(centsToAmount(campaign.spent_cents), currency)}</p>
-          <p className="text-xs font-medium text-muted-foreground">Actual spend so far</p>
+          <p className="text-xs font-semibold text-muted-foreground">Delivered value so far</p>
         </div>
 
-        <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-2">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-            <DollarSign className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> Unit Price
+        <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-2 hover:border-amber-500/40 transition-colors">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+            <DollarSign className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> Unit Rate
           </span>
           <p className="text-2xl font-black text-foreground tracking-tight">
             {campaign.unit_price_cents ? formatCurrency(centsToAmount(campaign.unit_price_cents), currency) : "—"}
           </p>
-          <p className="text-xs font-medium text-muted-foreground">Per {campaign.campaign_type.unit_label}</p>
+          <p className="text-xs font-semibold text-muted-foreground">Per {campaign.campaign_type.unit_label}</p>
         </div>
       </motion.div>
 

@@ -4,6 +4,7 @@ import { motion } from "framer-motion"
 import {
   Plus, Search, Megaphone, ExternalLink, Pause, Play, Trash2, XCircle,
   Zap, CreditCard, Award, X, ChevronLeft, ChevronRight, AlertTriangle,
+  Layers, Clock, CheckCircle2, AlertCircle,
 } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
 import {
@@ -21,29 +22,26 @@ import { staggerContainer, staggerItem } from "@/components/common/PageTransitio
 import { PlatformIcon } from "@/components/common/PlatformIcon"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 
-const STATUS_TABS: Array<{ id: CampaignStatus | "all"; label: string }> = [
-  { id: "all", label: "All" },
-  { id: "draft", label: "Draft" },
-  { id: "pending_review", label: "Pending Review" },
-  { id: "approved", label: "Approved" },
-  { id: "syncing", label: "Syncing" },
-  { id: "active", label: "Active" },
-  { id: "paused", label: "Paused" },
-  { id: "sync_failed", label: "Sync Failed" },
-  { id: "completed", label: "Completed" },
-  { id: "rejected", label: "Rejected" },
-  { id: "cancelled", label: "Cancelled" },
-]
-
 const CANCELLABLE = new Set<CampaignStatus>(["pending_review", "approved", "syncing", "sync_failed", "active", "paused"])
 const RUNNING = new Set<CampaignStatus>(["active", "approved", "syncing"])
+
+type CategoryFilter = "all" | "active" | "pending" | "completed" | "paused_draft" | "issues"
+
+const CATEGORY_TABS: Array<{ id: CategoryFilter; label: string; icon: any; statuses?: CampaignStatus[] }> = [
+  { id: "all", label: "All", icon: Layers },
+  { id: "active", label: "Active", icon: Zap, statuses: ["active", "approved", "syncing"] },
+  { id: "pending", label: "Pending", icon: Clock, statuses: ["pending_review"] },
+  { id: "completed", label: "Completed", icon: CheckCircle2, statuses: ["completed"] },
+  { id: "paused_draft", label: "Paused & Drafts", icon: Pause, statuses: ["paused", "draft"] },
+  { id: "issues", label: "Issues", icon: AlertCircle, statuses: ["sync_failed", "rejected", "cancelled"] },
+]
 
 type ConfirmAction = { type: "cancel" | "delete"; campaign: Campaign }
 
 export function CampaignListPage() {
   const currency = useAuthStore((state) => state.user?.currency_code)
 
-  const [statusFilter, setStatusFilter] = useState<CampaignStatus | "all">("all")
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all")
   const [search, setSearch] = useState("")
   const [cursorStack, setCursorStack] = useState<Array<string | undefined>>([undefined])
   const [cursorIndex, setCursorIndex] = useState(0)
@@ -51,8 +49,8 @@ export function CampaignListPage() {
   const [confirmError, setConfirmError] = useState<string | null>(null)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
 
-  const handleStatusFilterChange = (nextStatus: CampaignStatus | "all") => {
-    setStatusFilter(nextStatus)
+  const handleCategoryFilterChange = (nextCategory: CategoryFilter) => {
+    setCategoryFilter(nextCategory)
     setCursorStack([undefined])
     setCursorIndex(0)
   }
@@ -65,8 +63,7 @@ export function CampaignListPage() {
 
   const { data: summaryCampaigns } = useCampaigns({ per_page: 100 })
   const { data: page, isLoading } = useCampaignsList({
-    per_page: 20,
-    status: statusFilter === "all" ? undefined : statusFilter,
+    per_page: 25,
     cursor: cursorStack[cursorIndex],
   })
 
@@ -75,12 +72,37 @@ export function CampaignListPage() {
   const pauseCampaign = usePauseCampaign()
   const resumeCampaign = useResumeCampaign()
 
+  const activeTabMeta = CATEGORY_TABS.find((t) => t.id === categoryFilter)
+
   const filtered = useMemo(() => {
-    const campaigns = page?.data ?? []
+    let campaigns = page?.data ?? []
+    
+    // Category filtering
+    if (categoryFilter !== "all" && activeTabMeta?.statuses) {
+      const allowed = new Set(activeTabMeta.statuses)
+      campaigns = campaigns.filter((c) => allowed.has(c.status))
+    }
+
+    // Search filtering
     if (!search.trim()) return campaigns
     const q = search.toLowerCase()
-    return campaigns.filter((c) => c.name.toLowerCase().includes(q) || c.campaign_type.platform.toLowerCase().includes(q))
-  }, [page, search])
+    return campaigns.filter(
+      (c) => c.name.toLowerCase().includes(q) || c.campaign_type.platform.toLowerCase().includes(q),
+    )
+  }, [page, categoryFilter, activeTabMeta, search])
+
+  const categoryCounts = useMemo(() => {
+    const list = summaryCampaigns ?? []
+    const counts: Record<CategoryFilter, number> = {
+      all: list.length,
+      active: list.filter((c) => RUNNING.has(c.status)).length,
+      pending: list.filter((c) => c.status === "pending_review").length,
+      completed: list.filter((c) => c.status === "completed").length,
+      paused_draft: list.filter((c) => c.status === "paused" || c.status === "draft").length,
+      issues: list.filter((c) => c.status === "sync_failed" || c.status === "rejected" || c.status === "cancelled").length,
+    }
+    return counts
+  }, [summaryCampaigns])
 
   const stats = useMemo(() => {
     const list = summaryCampaigns ?? []
@@ -148,7 +170,7 @@ export function CampaignListPage() {
     <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-6">
       {/* Toast */}
       {toastMessage && (
-        <div className="fixed top-4 right-4 z-50 bg-foreground text-background px-4 py-2.5 rounded-xl text-xs font-semibold shadow-md">
+        <div className="fixed top-4 right-4 z-50 bg-foreground text-background px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg backdrop-blur-md animate-in fade-in slide-in-from-top-2">
           {toastMessage}
         </div>
       )}
@@ -157,19 +179,19 @@ export function CampaignListPage() {
       <motion.div variants={staggerItem} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">Campaign History</h1>
-            <span className="px-2.5 py-0.5 rounded-md bg-muted text-foreground text-xs font-semibold border border-border">
+            <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">Campaigns</h1>
+            <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold border border-primary/20">
               {stats.totalCount} Total
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Monitor and manage your social media marketing campaigns and fulfillment activity.
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1 font-medium">
+            Monitor, control, and track fulfillment performance for all your social marketing campaigns.
           </p>
         </div>
 
         <NavLink
           to="/campaigns/new"
-          className="flex items-center gap-2 h-10 px-4 rounded-xl bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-colors self-start sm:self-auto shadow-sm"
+          className="flex items-center gap-2 h-10 px-5 rounded-xl bg-primary text-primary-foreground font-bold text-xs hover:bg-primary/90 transition-all shadow-md hover:shadow-lg active:scale-95 self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" /> Create Campaign
         </NavLink>
@@ -177,83 +199,104 @@ export function CampaignListPage() {
 
       {/* Top Summary Cards Grid */}
       <motion.div variants={staggerItem} className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-card rounded-2xl border border-border p-4 sm:p-5 shadow-sm space-y-1">
-          <div className="flex items-center gap-2 text-primary">
-            <Megaphone className="w-4 h-4" />
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Total Campaigns</span>
+        <div className="bg-card rounded-2xl border border-border p-4 sm:p-5 shadow-sm space-y-2 relative overflow-hidden group hover:border-primary/40 transition-colors">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Total Campaigns</span>
+            <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+              <Megaphone className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-xl sm:text-2xl font-black text-foreground tracking-tight">{stats.totalCount}</p>
-          <p className="text-[11px] text-muted-foreground font-medium">Lifetime campaigns created</p>
+          <p className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">{stats.totalCount}</p>
+          <p className="text-[11px] text-muted-foreground font-medium">Lifetime marketing orders</p>
         </div>
 
-        <div className="bg-card rounded-2xl border border-border p-4 sm:p-5 shadow-sm space-y-1">
-          <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
-            <Zap className="w-4 h-4" />
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Active Running</span>
+        <div className="bg-card rounded-2xl border border-border p-4 sm:p-5 shadow-sm space-y-2 relative overflow-hidden group hover:border-amber-500/40 transition-colors">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Active Running</span>
+            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <Zap className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-xl sm:text-2xl font-black text-foreground tracking-tight">{stats.runningCount}</p>
-          <p className="text-[11px] text-muted-foreground font-medium">Live or currently syncing</p>
+          <p className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">{stats.runningCount}</p>
+          <p className="text-[11px] text-muted-foreground font-medium">Currently delivering results</p>
         </div>
 
-        <div className="bg-card rounded-2xl border border-border p-4 sm:p-5 shadow-sm space-y-1">
-          <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
-            <CreditCard className="w-4 h-4" />
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Total Budget</span>
+        <div className="bg-card rounded-2xl border border-border p-4 sm:p-5 shadow-sm space-y-2 relative overflow-hidden group hover:border-emerald-500/40 transition-colors">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Total Budget</span>
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <CreditCard className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-xl sm:text-2xl font-black text-foreground tracking-tight">
+          <p className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
             {formatCurrency(centsToAmount(stats.totalBudget), currency)}
           </p>
-          <p className="text-[11px] text-muted-foreground font-medium">Allocated across all campaigns</p>
+          <p className="text-[11px] text-muted-foreground font-medium">Allocated across campaigns</p>
         </div>
 
-        <div className="bg-card rounded-2xl border border-border p-4 sm:p-5 shadow-sm space-y-1">
-          <div className="flex items-center gap-2 text-primary">
-            <Award className="w-4 h-4" />
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Avg Fulfillment</span>
+        <div className="bg-card rounded-2xl border border-border p-4 sm:p-5 shadow-sm space-y-2 relative overflow-hidden group hover:border-primary/40 transition-colors">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Avg Fulfillment</span>
+            <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+              <Award className="w-4 h-4" />
+            </div>
           </div>
-          <p className="text-xl sm:text-2xl font-black text-foreground tracking-tight">{stats.avgProgress}%</p>
-          <p className="text-[11px] text-muted-foreground font-medium">Overall completion rate</p>
+          <p className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">{stats.avgProgress}%</p>
+          <p className="text-[11px] text-muted-foreground font-medium">Average target completion</p>
         </div>
       </motion.div>
 
       {/* Tabs + Search Container */}
       <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden space-y-0">
-        <div className="flex items-center border-b border-border px-4 sm:px-6 overflow-x-auto">
-          <div className="flex items-center gap-1">
-            {STATUS_TABS.map((tab) => {
-              const isActive = statusFilter === tab.id
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => handleStatusFilterChange(tab.id)}
+        {/* Category Tabs */}
+        <div className="flex items-center border-b border-border px-3 sm:px-6 overflow-x-auto gap-1 py-2 bg-muted/20">
+          {CATEGORY_TABS.map((tab) => {
+            const isActive = categoryFilter === tab.id
+            const Icon = tab.icon
+            const count = categoryCounts[tab.id] ?? 0
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleCategoryFilterChange(tab.id)}
+                className={cn(
+                  "flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap",
+                  isActive
+                    ? "bg-background text-primary shadow-sm border border-border"
+                    : "text-muted-foreground hover:text-foreground hover:bg-background/50",
+                )}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{tab.label}</span>
+                <span
                   className={cn(
-                    "flex items-center gap-2 px-3 py-3.5 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors",
-                    isActive ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground",
+                    "ml-0.5 px-1.5 py-0.2 text-[10px] font-bold rounded-md",
+                    isActive ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground",
                   )}
                 >
-                  {tab.label}
-                </button>
-              )
-            })}
-          </div>
+                  {count}
+                </span>
+              </button>
+            )
+          })}
         </div>
 
+        {/* Search Bar */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 px-4 sm:px-6 py-3 border-b border-border">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by campaign name or platform..."
-              className="w-full h-10 pl-9 pr-9 text-xs bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring transition-colors font-medium"
+              className="w-full h-10 pl-10 pr-9 text-xs bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 transition-colors font-medium"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-lg"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -264,23 +307,23 @@ export function CampaignListPage() {
         {/* Content */}
         {isLoading ? (
           <div className="p-6 space-y-3">
-            <Skeleton className="h-14 w-full rounded-xl" />
-            <Skeleton className="h-14 w-full rounded-xl" />
-            <Skeleton className="h-14 w-full rounded-xl" />
+            <Skeleton className="h-16 w-full rounded-2xl" />
+            <Skeleton className="h-16 w-full rounded-2xl" />
+            <Skeleton className="h-16 w-full rounded-2xl" />
           </div>
         ) : filtered.length === 0 ? (
           <EmptyState
-            icon={<Megaphone className="w-6 h-6 text-muted-foreground" />}
+            icon={<Megaphone className="w-7 h-7 text-muted-foreground" />}
             heading="No campaigns found"
             subtext={
               search
-                ? `No campaigns on this page match "${search}".`
-                : statusFilter === "all"
-                  ? "Create your first campaign to start boosting your social media accounts."
-                  : `No campaigns currently with status "${STATUS_TABS.find((t) => t.id === statusFilter)?.label}".`
+                ? `No campaigns match "${search}".`
+                : categoryFilter === "all"
+                  ? "Create your first campaign to start boosting your social media presence."
+                  : `No campaigns found under category "${activeTabMeta?.label}".`
             }
             action={
-              <NavLink to="/campaigns/new" className="flex items-center gap-2 h-9 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-semibold shadow-sm">
+              <NavLink to="/campaigns/new" className="flex items-center gap-2 h-9 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold shadow-sm hover:bg-primary/90 transition-colors">
                 <Plus className="w-4 h-4" /> Create Campaign
               </NavLink>
             }
@@ -307,12 +350,12 @@ export function CampaignListPage() {
             {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto">
               <div className="min-w-[700px]">
-                <div className="grid grid-cols-[1fr_auto_auto_auto_auto] items-center gap-4 px-6 py-3 border-b border-border text-[11px] font-semibold text-muted-foreground uppercase tracking-wider bg-muted/40">
+                <div className="grid grid-cols-[1fr_auto_auto_auto_auto] items-center gap-4 px-6 py-3 border-b border-border text-[11px] font-bold text-muted-foreground uppercase tracking-wider bg-muted/40">
                   <span>Campaign</span>
-                  <span className="w-32 text-center">Fulfillment</span>
+                  <span className="w-36 text-center">Fulfillment</span>
                   <span className="w-28 text-right">Budget</span>
-                  <span className="w-28 text-center">Status</span>
-                  <span className="w-32 text-right">Actions</span>
+                  <span className="w-32 text-center">Status</span>
+                  <span className="w-28 text-right">Actions</span>
                 </div>
                 <div className="divide-y divide-border">
                   {filtered.map((campaign) => (
@@ -332,14 +375,14 @@ export function CampaignListPage() {
             </div>
 
             {/* Cursor Pagination Footer */}
-            <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-t border-border text-xs font-medium text-muted-foreground bg-muted/20">
+            <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-t border-border text-xs font-semibold text-muted-foreground bg-muted/20">
               <span>Showing {filtered.length} campaign{filtered.length === 1 ? "" : "s"}</span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={goPrev}
                   disabled={cursorIndex === 0}
-                  className="h-8 px-3 rounded-lg bg-muted text-xs font-semibold disabled:opacity-50 flex items-center gap-1 hover:bg-muted/80 transition-colors"
+                  className="h-8 px-3 rounded-xl bg-background border border-border text-xs font-bold disabled:opacity-50 flex items-center gap-1 hover:bg-muted transition-colors shadow-sm"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> Previous
                 </button>
@@ -347,7 +390,7 @@ export function CampaignListPage() {
                   type="button"
                   onClick={goNext}
                   disabled={!page?.links.next}
-                  className="h-8 px-3 rounded-lg bg-muted text-xs font-semibold disabled:opacity-50 flex items-center gap-1 hover:bg-muted/80 transition-colors"
+                  className="h-8 px-3 rounded-xl bg-background border border-border text-xs font-bold disabled:opacity-50 flex items-center gap-1 hover:bg-muted transition-colors shadow-sm"
                 >
                   Next <ChevronRight className="w-3.5 h-3.5" />
                 </button>

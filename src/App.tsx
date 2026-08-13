@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { TooltipProvider } from "@/components/ui/tooltip"
 
 import { AppLayout } from "@/layouts/AppLayout"
+import { ErrorBoundary } from "@/components/common/ErrorBoundary"
+import { NotFoundPage } from "@/pages/NotFoundPage"
 import { LandingPage } from "@/pages/landing/LandingPage"
 import { DashboardPage } from "@/pages/dashboard/DashboardPage"
 import { CampaignListPage } from "@/pages/campaigns/CampaignListPage"
@@ -47,45 +49,50 @@ export function App() {
   }, [])
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <BrowserRouter>
-          <Routes>
-            {/* Public Landing Page */}
-            <Route path="/" element={<LandingPage />} />
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <BrowserRouter>
+            <Routes>
+              {/* Public Landing Page */}
+              <Route path="/" element={<LandingPage />} />
 
-            {/* Auth Routes */}
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-            <Route path="/verify-email/:id/:hash" element={<VerifyEmailPage />} />
+              {/* Auth Routes */}
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/verify-email/:id/:hash" element={<VerifyEmailPage />} />
 
-            {/* Authenticated Workspace */}
-            <Route
-              element={
-                <ProtectedRoute>
-                  <AppLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/campaigns" element={<CampaignListPage />} />
-              <Route path="/campaigns/new" element={<CampaignBuilderPage />} />
-              <Route path="/campaigns/:id" element={<CampaignDetailPage />} />
-              <Route path="/wallet" element={<WalletPage />} />
-              <Route path="/transactions" element={<TransactionsPage />} />
-              <Route path="/analytics" element={<AnalyticsPage />} />
-              <Route path="/affiliate" element={<AffiliatePage />} />
-              <Route path="/notifications" element={<NotificationsPage />} />
-              <Route path="/support" element={<SupportPage />} />
-              <Route path="/support/:id" element={<SupportTicketDetailPage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
-    </QueryClientProvider>
+              {/* Authenticated Workspace */}
+              <Route
+                element={
+                  <ProtectedRoute>
+                    <AppLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/campaigns" element={<CampaignListPage />} />
+                <Route path="/campaigns/new" element={<CampaignBuilderPage />} />
+                <Route path="/campaigns/:id" element={<CampaignDetailPage />} />
+                <Route path="/wallet" element={<WalletPage />} />
+                <Route path="/transactions" element={<TransactionsPage />} />
+                <Route path="/analytics" element={<AnalyticsPage />} />
+                <Route path="/affiliate" element={<AffiliatePage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
+                <Route path="/support" element={<SupportPage />} />
+                <Route path="/support/:id" element={<SupportTicketDetailPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+              </Route>
+
+              {/* 404 Fallback */}
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </BrowserRouter>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   )
 }
 

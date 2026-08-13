@@ -2,22 +2,22 @@ import { useState } from "react"
 import { motion } from "framer-motion"
 import QRCode from "qrcode"
 import {
-  User, Lock, ShieldCheck, Moon, Sun, Bell, Trash2,
-  QrCode, AlertTriangle, Building, Mail, Sparkles, CheckCircle2,
+  User, Lock, ShieldCheck, Moon, Sun, Trash2,
+  QrCode, AlertTriangle, Building, Mail, CheckCircle2,
   Edit3, ChevronRight, Zap, Monitor, Smartphone, KeyRound, Copy, Plus,
 } from "lucide-react"
 import { useUIStore } from "@/stores/uiStore"
 import {
-  useProfile, useUpdateProfile, useChangePassword, useNotificationPreferences,
-  useUpdateNotificationPreferences, useSessions, useRevokeSession,
+  useProfile, useUpdateProfile, useChangePassword, 
+  useSessions, useRevokeSession,
   useEnableTwoFactor, useConfirmTwoFactor, useDisableTwoFactor, useResendVerification,
   useApiKeys, useCreateApiKey, useRevokeApiKey,
 } from "@/hooks/api/useProfile"
 import { ApiError } from "@/lib/apiClient"
 import { cn, timeAgo } from "@/lib/utils"
-import {
-  NOTIFICATION_CHANNEL_LABELS, NOTIFICATION_TYPE_LABELS, type TwoFactorSetup,
-} from "@/types/profile"
+// import {
+//   NOTIFICATION_CHANNEL_LABELS, NOTIFICATION_TYPE_LABELS, type TwoFactorSetup,
+// } from "@/types/profile"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -26,9 +26,10 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from "@/components/ui/dialog"
+import type { TwoFactorSetup } from "@/types/profile"
 
 const inputClass =
-  "w-full h-11 px-3.5 text-xs bg-muted/60 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold"
+  "w-full h-10 px-3.5 text-xs bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-medium"
 
 export function SettingsPage() {
   const { theme, setTheme } = useUIStore()
@@ -44,8 +45,8 @@ export function SettingsPage() {
   const createApiKey = useCreateApiKey()
   const revokeApiKey = useRevokeApiKey()
 
-  const { data: notificationPrefs, isLoading: prefsLoading } = useNotificationPreferences()
-  const updatePrefs = useUpdateNotificationPreferences()
+  // const { data: notificationPrefs, isLoading: prefsLoading } = useNotificationPreferences()
+  // const updatePrefs = useUpdateNotificationPreferences()
 
   const enableTwoFactor = useEnableTwoFactor()
   const confirmTwoFactor = useConfirmTwoFactor()
@@ -189,16 +190,16 @@ export function SettingsPage() {
     }
   }
 
-  const handleTogglePreference = async (notificationType: string, channelCode: string, current: boolean) => {
-    try {
-      await updatePrefs.mutateAsync({
-        preferences: [{ notification_type: notificationType, channel_code: channelCode, is_enabled: !current }],
-      })
-      triggerToast("Notification preference saved")
-    } catch (err) {
-      triggerToast(err instanceof ApiError ? err.message : "Couldn't save that preference.")
-    }
-  }
+  // const handleTogglePreference = async (notificationType: string, channelCode: string, current: boolean) => {
+  //   try {
+  //     await updatePrefs.mutateAsync({
+  //       preferences: [{ notification_type: notificationType, channel_code: channelCode, is_enabled: !current }],
+  //     })
+  //     triggerToast("Notification preference saved")
+  //   } catch (err) {
+  //     triggerToast(err instanceof ApiError ? err.message : "Couldn't save that preference.")
+  //   }
+  // }
 
   const handleRevokeSession = async () => {
     if (confirmRevokeSession === null) return
@@ -241,11 +242,10 @@ export function SettingsPage() {
     }
   }
 
-  // Group notification preferences by type for a compact grid.
-  const groupedPreferences = (notificationPrefs ?? []).reduce<Record<string, typeof notificationPrefs>>((acc, pref) => {
-    acc[pref.notification_type] = [...(acc[pref.notification_type] ?? []), pref]
-    return acc
-  }, {})
+  // const groupedPreferences = (notificationPrefs ?? []).reduce<Record<string, typeof notificationPrefs>>((acc, pref) => {
+  //   acc[pref.notification_type] = [...(acc[pref.notification_type] ?? []), pref]
+  //   return acc
+  // }, {})
 
   const fullName = profile?.name ?? "…"
   const initials = fullName.split(" ").map((n) => n[0]).slice(0, 2).join("")
@@ -255,15 +255,15 @@ export function SettingsPage() {
       variants={staggerContainer}
       initial="hidden"
       animate="show"
-      className="space-y-6 max-w-6xl mx-auto pb-12 relative"
+      className="space-y-6 max-w-6xl mx-auto pb-12 relative font-sans"
     >
-      {/* Dynamic Toast Feedback Notification */}
+      {/* Toast */}
       {toastMessage && (
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
-          className="fixed top-5 right-5 z-50 bg-foreground text-background px-4 py-3 rounded-2xl shadow-xl font-extrabold text-xs flex items-center gap-2 border border-border"
+          className="fixed top-5 right-5 z-50 bg-foreground text-background px-4 py-3 rounded-xl shadow-md text-xs font-semibold flex items-center gap-2"
         >
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           <span>{toastMessage}</span>
@@ -273,21 +273,21 @@ export function SettingsPage() {
       {/* Header Banner */}
       <motion.div variants={staggerItem} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight flex items-center gap-2">
-            <span>Account & System Settings</span>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
+            <span>Profile & Account Settings</span>
             <User className="w-6 h-6 text-primary shrink-0" />
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Manage your personal profile, security, notifications, and active sessions.
+            Manage your personal profile, security options, notification channels, and active devices.
           </p>
         </div>
       </motion.div>
 
       {/* User Hero Overview Card */}
-      <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 p-5 sm:p-7 shadow-sm">
+      <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border p-5 sm:p-6 shadow-sm">
         {profileLoading ? (
           <div className="flex items-center gap-4">
-            <Skeleton className="w-16 h-16 rounded-2xl" />
+            <Skeleton className="w-14 h-14 rounded-xl" />
             <div className="space-y-2">
               <Skeleton className="h-5 w-40 rounded-md" />
               <Skeleton className="h-3.5 w-56 rounded-md" />
@@ -296,19 +296,19 @@ export function SettingsPage() {
         ) : (
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-primary to-accent text-white flex items-center justify-center font-black text-xl shadow-lg shadow-primary/20 shrink-0">
+              <div className="w-14 h-14 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-extrabold text-xl shrink-0">
                 {initials}
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-lg sm:text-xl font-black text-foreground">{fullName}</h2>
+                  <h2 className="text-lg sm:text-xl font-bold text-foreground">{fullName}</h2>
                   {!profile?.email_verified_at && profile?.email_verification_required && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-warning/10 text-warning text-[10px] font-black uppercase tracking-wider">
+                    <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-semibold uppercase tracking-wider">
                       Email Unverified
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5">
+                <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5 font-medium">
                   <Mail className="w-3.5 h-3.5" /> {profile?.email}
                 </p>
                 {!profile?.email_verified_at && profile?.email_verification_required && (
@@ -316,9 +316,9 @@ export function SettingsPage() {
                     type="button"
                     onClick={handleResendVerification}
                     disabled={resendVerification.isPending}
-                    className="mt-1.5 text-[11px] font-bold text-primary hover:underline disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="mt-1.5 text-[11px] font-semibold text-primary hover:underline disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    {resendVerification.isPending ? "Sending…" : "Resend verification email"}
+                    {resendVerification.isPending ? "Sending..." : "Resend verification email"}
                   </button>
                 )}
                 {profile?.phone && (
@@ -333,14 +333,14 @@ export function SettingsPage() {
               <button
                 type="button"
                 onClick={openEditProfile}
-                className="flex-1 sm:flex-none h-10 px-4 rounded-xl bg-primary text-white font-extrabold text-xs flex items-center justify-center gap-2 hover:bg-primary/90 transition-all shadow-md shadow-primary/20"
+                className="flex-1 sm:flex-none h-10 px-4 rounded-xl bg-primary text-primary-foreground font-semibold text-xs flex items-center justify-center gap-2 hover:bg-primary/90 transition-colors shadow-sm"
               >
                 <Edit3 className="w-3.5 h-3.5" /> Edit Profile
               </button>
               <button
                 type="button"
                 onClick={openChangePassword}
-                className="flex-1 sm:flex-none h-10 px-4 rounded-xl border border-border bg-muted/50 text-foreground font-extrabold text-xs flex items-center justify-center gap-2 hover:bg-muted transition-all"
+                className="flex-1 sm:flex-none h-10 px-4 rounded-xl border border-border bg-background text-foreground font-semibold text-xs flex items-center justify-center gap-2 hover:bg-muted transition-colors"
               >
                 <Lock className="w-3.5 h-3.5" /> Security
               </button>
@@ -353,32 +353,32 @@ export function SettingsPage() {
       <motion.div variants={staggerItem} className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
         {/* Card 1: Profile Details */}
-        <div className="bg-card rounded-3xl border border-border/80 p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between">
+        <div className="bg-card rounded-2xl border border-border p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between">
           <div className="space-y-3">
-            <div className="flex items-center justify-between pb-3 border-b border-border/50">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-xl bg-primary/10 text-primary">
                   <User className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-foreground">Profile Information</h3>
+                  <h3 className="text-sm font-bold text-foreground">Profile Information</h3>
                   <p className="text-[11px] text-muted-foreground">Your account identity</p>
                 </div>
               </div>
             </div>
 
             <div className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40">
-                <span className="text-muted-foreground font-semibold">Full Name</span>
-                <span className="font-extrabold text-foreground">{profile?.name ?? "—"}</span>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40 border border-border/60">
+                <span className="text-muted-foreground font-medium">Full Name</span>
+                <span className="font-bold text-foreground">{profile?.name ?? "—"}</span>
               </div>
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40">
-                <span className="text-muted-foreground font-semibold">Email Address</span>
-                <span className="font-extrabold text-foreground truncate max-w-[180px]">{profile?.email ?? "—"}</span>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40 border border-border/60">
+                <span className="text-muted-foreground font-medium">Email Address</span>
+                <span className="font-bold text-foreground truncate max-w-[180px]">{profile?.email ?? "—"}</span>
               </div>
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40">
-                <span className="text-muted-foreground font-semibold">Phone</span>
-                <span className="font-extrabold text-foreground">{profile?.phone ?? "Not set"}</span>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40 border border-border/60">
+                <span className="text-muted-foreground font-medium">Phone</span>
+                <span className="font-bold text-foreground">{profile?.phone ?? "Not set"}</span>
               </div>
             </div>
           </div>
@@ -386,7 +386,7 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={openEditProfile}
-            className="w-full h-10 mt-3 rounded-xl border border-border bg-card text-foreground font-extrabold text-xs flex items-center justify-center gap-1.5 hover:bg-muted transition-all"
+            className="w-full h-10 mt-3 rounded-xl border border-border bg-background text-foreground font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-muted transition-colors"
           >
             <span>Update Profile Details</span>
             <ChevronRight className="w-4 h-4" />
@@ -394,35 +394,37 @@ export function SettingsPage() {
         </div>
 
         {/* Card 2: Security & 2FA */}
-        <div className="bg-card rounded-3xl border border-border/80 p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between">
+        <div className="bg-card rounded-2xl border border-border p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between">
           <div className="space-y-3">
-            <div className="flex items-center justify-between pb-3 border-b border-border/50">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500">
+                <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-foreground">Security & 2FA Protection</h3>
-                  <p className="text-[11px] text-muted-foreground">Password controls and two-factor authentication</p>
+                  <h3 className="text-sm font-bold text-foreground">Security & 2FA Protection</h3>
+                  <p className="text-[11px] text-muted-foreground">Password controls and 2FA authentication</p>
                 </div>
               </div>
               <span className={cn(
-                "px-2.5 py-0.5 rounded-full text-[10px] font-black shrink-0",
-                profile?.two_factor_enabled ? "bg-emerald-500/10 text-emerald-500" : "bg-warning/10 text-warning",
+                "px-2 py-0.5 rounded-md text-[10px] font-semibold shrink-0",
+                profile?.two_factor_enabled
+                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400",
               )}>
                 {profile?.two_factor_enabled ? "2FA Enabled" : "2FA Disabled"}
               </span>
             </div>
 
             <div className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40">
-                <span className="text-muted-foreground font-semibold">Two-Factor Authentication</span>
-                <span className="font-extrabold text-foreground">
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40 border border-border/60">
+                <span className="text-muted-foreground font-medium">Two-Factor Authentication</span>
+                <span className="font-bold text-foreground">
                   {profile?.two_factor_enabled ? "Active (Authenticator App)" : "Disabled"}
                 </span>
               </div>
-              <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40">
-                <span className="text-muted-foreground font-semibold">Last Login</span>
+              <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40 border border-border/60">
+                <span className="text-muted-foreground font-medium">Last Login</span>
                 <span className="font-bold text-foreground">
                   {profile?.last_login_at ? timeAgo(profile.last_login_at) : "—"}
                 </span>
@@ -434,14 +436,14 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={openChangePassword}
-              className="flex-1 h-10 rounded-xl border border-border bg-card text-foreground font-extrabold text-xs flex items-center justify-center gap-1.5 hover:bg-muted transition-all"
+              className="flex-1 h-10 rounded-xl border border-border bg-background text-foreground font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-muted transition-colors"
             >
               <Lock className="w-3.5 h-3.5" /> Change Password
             </button>
             <button
               type="button"
               onClick={open2FADrawer}
-              className="flex-1 h-10 rounded-xl bg-primary/10 text-primary font-extrabold text-xs flex items-center justify-center gap-1.5 hover:bg-primary/20 transition-all"
+              className="flex-1 h-10 rounded-xl bg-primary/10 text-primary font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-primary/20 transition-colors"
             >
               <QrCode className="w-3.5 h-3.5" /> Manage 2FA
             </button>
@@ -449,15 +451,15 @@ export function SettingsPage() {
         </div>
 
         {/* Card 3: Active Sessions */}
-        <div className="bg-card rounded-3xl border border-border/80 p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between">
+        <div className="bg-card rounded-2xl border border-border p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between">
           <div className="space-y-3">
-            <div className="flex items-center justify-between pb-3 border-b border-border/50">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-purple-500/10 text-purple-500">
+                <div className="p-2 rounded-xl bg-primary/10 text-primary">
                   <Monitor className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-foreground">Active Sessions</h3>
+                  <h3 className="text-sm font-bold text-foreground">Active Sessions</h3>
                   <p className="text-[11px] text-muted-foreground">Devices currently signed in to your account</p>
                 </div>
               </div>
@@ -471,16 +473,16 @@ export function SettingsPage() {
             ) : !sessions || sessions.length === 0 ? (
               <p className="text-xs text-muted-foreground text-center py-4">No active sessions found.</p>
             ) : (
-              <div className="space-y-2 text-xs max-h-48 overflow-y-auto">
+              <div className="space-y-2 text-xs max-h-48 overflow-y-auto pr-0.5">
                 {sessions.map((session) => (
-                  <div key={session.id} className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40 gap-2">
+                  <div key={session.id} className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40 border border-border/60 gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <Smartphone className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                       <div className="min-w-0">
-                        <p className="font-extrabold text-foreground truncate flex items-center gap-1.5">
+                        <p className="font-bold text-foreground truncate flex items-center gap-1.5">
                           {session.name}
                           {session.current && (
-                            <span className="px-1.5 py-0.5 rounded-md bg-success/10 text-success text-[9px] font-black uppercase">This device</span>
+                            <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[9px] font-semibold uppercase">This device</span>
                           )}
                         </p>
                         <p className="text-[10px] text-muted-foreground font-medium">
@@ -505,17 +507,17 @@ export function SettingsPage() {
           </div>
         </div>
 
-        {/* Card: API Keys */}
-        <div className="bg-card rounded-3xl border border-border/80 p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between">
+        {/* Card 4: API Keys */}
+        <div className="bg-card rounded-2xl border border-border p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between">
           <div className="space-y-3">
-            <div className="flex items-center justify-between pb-3 border-b border-border/50">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 rounded-xl bg-primary/10 text-primary">
                   <KeyRound className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-foreground">API Keys</h3>
-                  <p className="text-[11px] text-muted-foreground">For partner/reseller integrations</p>
+                  <h3 className="text-sm font-bold text-foreground">API Keys</h3>
+                  <p className="text-[11px] text-muted-foreground">For partner and reseller integrations</p>
                 </div>
               </div>
               <button
@@ -533,15 +535,15 @@ export function SettingsPage() {
                 <Skeleton className="h-11 w-full rounded-xl" />
               </div>
             ) : !apiKeys || apiKeys.length === 0 ? (
-              <p className="text-xs text-muted-foreground text-center py-4">No API keys yet.</p>
+              <p className="text-xs text-muted-foreground text-center py-4">No API keys generated yet.</p>
             ) : (
-              <div className="space-y-2 text-xs max-h-48 overflow-y-auto">
+              <div className="space-y-2 text-xs max-h-48 overflow-y-auto pr-0.5">
                 {apiKeys.map((key) => (
-                  <div key={key.id} className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40 gap-2">
+                  <div key={key.id} className="flex items-center justify-between p-2.5 rounded-xl bg-muted/40 border border-border/60 gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <KeyRound className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                       <div className="min-w-0">
-                        <p className="font-extrabold text-foreground truncate">{key.name}</p>
+                        <p className="font-bold text-foreground truncate">{key.name}</p>
                         <p className="text-[10px] text-muted-foreground font-medium">
                           {key.last_used_at ? `Used ${timeAgo(key.last_used_at)}` : "Never used"}
                         </p>
@@ -562,34 +564,34 @@ export function SettingsPage() {
           </div>
         </div>
 
-        {/* Card 4: Appearance & Interface Preferences */}
-        <div className="bg-card rounded-3xl border border-border/80 p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between">
+        {/* Card 5: Appearance Theme */}
+        <div className="bg-card rounded-2xl border border-border p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between">
           <div className="space-y-3">
-            <div className="flex items-center justify-between pb-3 border-b border-border/50">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-amber-500/10 text-amber-500">
-                  <Sparkles className="w-4 h-4" />
+                <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                  <Sun className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-foreground">Theme & Display Mode</h3>
-                  <p className="text-[11px] text-muted-foreground">Select preferred visual styling</p>
+                  <h3 className="text-sm font-bold text-foreground">Theme & Display Mode</h3>
+                  <p className="text-[11px] text-muted-foreground">Select your visual styling mode</p>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-muted/40 border border-border/60">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-muted/40 border border-border">
               <div>
-                <p className="text-xs font-extrabold text-foreground">Theme Preference</p>
-                <p className="text-[11px] text-muted-foreground">Currently active: <span className="font-bold text-primary capitalize">{theme}</span></p>
+                <p className="text-xs font-bold text-foreground">Theme Mode</p>
+                <p className="text-[11px] text-muted-foreground">Active: <span className="font-semibold text-primary capitalize">{theme}</span></p>
               </div>
 
-              <div className="flex items-center gap-1.5 bg-background p-1 rounded-xl border border-border/60">
+              <div className="flex items-center gap-1 bg-background p-1 rounded-xl border border-border">
                 <button
                   type="button"
                   onClick={() => setTheme("light")}
                   className={cn(
-                    "px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5",
-                    theme === "light" ? "bg-primary text-white shadow-xs" : "text-muted-foreground hover:text-foreground",
+                    "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5",
+                    theme === "light" ? "bg-primary text-primary-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   <Sun className="w-3.5 h-3.5" /> Light
@@ -598,8 +600,8 @@ export function SettingsPage() {
                   type="button"
                   onClick={() => setTheme("dark")}
                   className={cn(
-                    "px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5",
-                    theme === "dark" ? "bg-primary text-white shadow-xs" : "text-muted-foreground hover:text-foreground",
+                    "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5",
+                    theme === "dark" ? "bg-primary text-primary-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   <Moon className="w-3.5 h-3.5" /> Dark
@@ -609,42 +611,40 @@ export function SettingsPage() {
           </div>
 
           <div className="text-[11px] text-muted-foreground font-medium flex items-center gap-1.5">
-            <Zap className="w-3.5 h-3.5 text-primary" /> Changes take effect immediately across all dashboard views.
+            <Zap className="w-3.5 h-3.5 text-primary" /> Theme changes apply across all dashboard views.
           </div>
         </div>
 
-        {/* Card 5: System Notification Preferences */}
-        <div className="bg-card rounded-3xl border border-border/80 p-5 sm:p-6 shadow-sm space-y-4 md:col-span-2">
-          <div className="flex items-center justify-between pb-3 border-b border-border/50">
+        {/* Card 6: Notification Preferences */}
+        {/* <div className="bg-card rounded-2xl border border-border p-5 sm:p-6 shadow-sm space-y-4 md:col-span-2">
+          <div className="flex items-center justify-between pb-3 border-b border-border">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-sky-500/10 text-sky-500">
+              <div className="p-2 rounded-xl bg-primary/10 text-primary">
                 <Bell className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-sm font-black text-foreground">Notification Preferences</h3>
-                <p className="text-[11px] text-muted-foreground">Choose which alerts reach you and where</p>
+                <h3 className="text-sm font-bold text-foreground">Notification Preferences</h3>
+                <p className="text-[11px] text-muted-foreground">Manage real-time alerts across channels</p>
               </div>
             </div>
           </div>
 
           {prefsLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Skeleton className="h-16 w-full rounded-2xl" />
-              <Skeleton className="h-16 w-full rounded-2xl" />
-              <Skeleton className="h-16 w-full rounded-2xl" />
-              <Skeleton className="h-16 w-full rounded-2xl" />
+              <Skeleton className="h-16 w-full rounded-xl" />
+              <Skeleton className="h-16 w-full rounded-xl" />
             </div>
           ) : Object.keys(groupedPreferences).length === 0 ? (
             <p className="text-xs text-muted-foreground text-center py-4">No configurable notification types available.</p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {Object.entries(groupedPreferences).map(([type, prefs]) => (
-                <div key={type} className="p-3.5 rounded-2xl bg-muted/40 border border-border/50 space-y-2.5">
-                  <p className="text-xs font-extrabold text-foreground">{NOTIFICATION_TYPE_LABELS[type] ?? type}</p>
+                <div key={type} className="p-3.5 rounded-xl bg-muted/40 border border-border space-y-2.5">
+                  <p className="text-xs font-bold text-foreground">{NOTIFICATION_TYPE_LABELS[type] ?? type}</p>
                   <div className="space-y-2">
                     {(prefs ?? []).map((pref) => (
                       <div key={pref.channel_code} className="flex items-center justify-between">
-                        <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">
+                        <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">
                           {NOTIFICATION_CHANNEL_LABELS[pref.channel_code] ?? pref.channel_code}
                         </span>
                         <button
@@ -667,16 +667,14 @@ export function SettingsPage() {
               ))}
             </div>
           )}
-        </div>
+        </div> */}
       </motion.div>
 
-      {/* ─── SLIDE-OVER DRAWERS (SHEET) ────────────────────────────────────────── */}
-
-      {/* 1. Edit Profile Drawer */}
+      {/* Edit Profile Drawer */}
       <Sheet open={isEditProfileOpen} onOpenChange={setIsEditProfileOpen}>
-        <SheetContent side="right" className="p-6 sm:max-w-md w-full space-y-6">
-          <SheetHeader className="p-0 border-b border-border/50 pb-4">
-            <SheetTitle className="text-lg font-black text-foreground">Edit Profile Information</SheetTitle>
+        <SheetContent side="right" className="p-6 sm:max-w-md w-full space-y-6 bg-card border-l border-border">
+          <SheetHeader className="p-0 border-b border-border pb-4">
+            <SheetTitle className="text-base font-bold text-foreground">Edit Profile Information</SheetTitle>
             <SheetDescription className="text-xs text-muted-foreground">
               Changing your email requires re-verification before campaigns can be submitted.
             </SheetDescription>
@@ -684,14 +682,14 @@ export function SettingsPage() {
 
           <form onSubmit={handleSaveProfile} className="space-y-4">
             {profileError && (
-              <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">
+              <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{profileError}</span>
               </div>
             )}
 
             <div>
-              <label htmlFor="settings-name" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Full Name</label>
+              <label htmlFor="settings-name" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">Full Name</label>
               <input
                 id="settings-name"
                 type="text"
@@ -705,7 +703,7 @@ export function SettingsPage() {
             </div>
 
             <div>
-              <label htmlFor="settings-email" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Email Address</label>
+              <label htmlFor="settings-email" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">Email Address</label>
               <input
                 id="settings-email"
                 type="email"
@@ -717,7 +715,7 @@ export function SettingsPage() {
             </div>
 
             <div>
-              <label htmlFor="settings-phone" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Phone</label>
+              <label htmlFor="settings-phone" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">Phone</label>
               <input
                 id="settings-phone"
                 type="tel"
@@ -728,31 +726,31 @@ export function SettingsPage() {
               />
             </div>
 
-            <SheetFooter className="p-0 pt-4 border-t border-border/50 flex flex-row gap-2">
+            <SheetFooter className="p-0 pt-4 border-t border-border flex flex-row gap-2">
               <button
                 type="button"
                 onClick={() => setIsEditProfileOpen(false)}
-                className="flex-1 h-11 rounded-xl border border-border text-foreground font-bold text-xs hover:bg-muted"
+                className="flex-1 h-10 rounded-xl border border-border text-foreground font-semibold text-xs hover:bg-muted transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={updateProfile.isPending}
-                className="flex-1 h-11 rounded-xl bg-primary text-white font-extrabold text-xs shadow-md shadow-primary/20 hover:bg-primary/90 disabled:opacity-60"
+                className="flex-1 h-10 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-sm hover:bg-primary/90 transition-colors disabled:opacity-60"
               >
-                {updateProfile.isPending ? "Saving…" : "Save Changes"}
+                {updateProfile.isPending ? "Saving..." : "Save Changes"}
               </button>
             </SheetFooter>
           </form>
         </SheetContent>
       </Sheet>
 
-      {/* 2. Change Password Drawer */}
+      {/* Change Password Drawer */}
       <Sheet open={isChangePasswordOpen} onOpenChange={setIsChangePasswordOpen}>
-        <SheetContent side="right" className="p-6 sm:max-w-md w-full space-y-6">
-          <SheetHeader className="p-0 border-b border-border/50 pb-4">
-            <SheetTitle className="text-lg font-black text-foreground">Change Account Password</SheetTitle>
+        <SheetContent side="right" className="p-6 sm:max-w-md w-full space-y-6 bg-card border-l border-border">
+          <SheetHeader className="p-0 border-b border-border pb-4">
+            <SheetTitle className="text-base font-bold text-foreground">Change Account Password</SheetTitle>
             <SheetDescription className="text-xs text-muted-foreground">
               Updating your password signs out all other devices.
             </SheetDescription>
@@ -760,14 +758,14 @@ export function SettingsPage() {
 
           <form onSubmit={handleUpdatePassword} className="space-y-4">
             {passwordError && (
-              <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">
+              <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{passwordError}</span>
               </div>
             )}
 
             <div>
-              <label htmlFor="settings-current-password" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Current Password</label>
+              <label htmlFor="settings-current-password" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">Current Password</label>
               <input
                 id="settings-current-password"
                 type="password"
@@ -775,12 +773,12 @@ export function SettingsPage() {
                 value={passwordForm.current_password}
                 onChange={(e) => setPasswordForm((f) => ({ ...f, current_password: e.target.value }))}
                 placeholder="••••••••••••"
-                className="w-full h-11 px-3.5 text-xs bg-muted/60 border border-border/80 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={inputClass}
               />
             </div>
 
             <div>
-              <label htmlFor="settings-new-password" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">New Password</label>
+              <label htmlFor="settings-new-password" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">New Password</label>
               <input
                 id="settings-new-password"
                 type="password"
@@ -789,12 +787,12 @@ export function SettingsPage() {
                 value={passwordForm.password}
                 onChange={(e) => setPasswordForm((f) => ({ ...f, password: e.target.value }))}
                 placeholder="••••••••••••"
-                className="w-full h-11 px-3.5 text-xs bg-muted/60 border border-border/80 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={inputClass}
               />
             </div>
 
             <div>
-              <label htmlFor="settings-confirm-password" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Confirm New Password</label>
+              <label htmlFor="settings-confirm-password" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">Confirm New Password</label>
               <input
                 id="settings-confirm-password"
                 type="password"
@@ -803,35 +801,35 @@ export function SettingsPage() {
                 value={passwordForm.password_confirmation}
                 onChange={(e) => setPasswordForm((f) => ({ ...f, password_confirmation: e.target.value }))}
                 placeholder="••••••••••••"
-                className="w-full h-11 px-3.5 text-xs bg-muted/60 border border-border/80 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={inputClass}
               />
             </div>
 
-            <SheetFooter className="p-0 pt-4 border-t border-border/50 flex flex-row gap-2">
+            <SheetFooter className="p-0 pt-4 border-t border-border flex flex-row gap-2">
               <button
                 type="button"
                 onClick={() => setIsChangePasswordOpen(false)}
-                className="flex-1 h-11 rounded-xl border border-border text-foreground font-bold text-xs hover:bg-muted"
+                className="flex-1 h-10 rounded-xl border border-border text-foreground font-semibold text-xs hover:bg-muted transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={changePassword.isPending}
-                className="flex-1 h-11 rounded-xl bg-primary text-white font-extrabold text-xs shadow-md shadow-primary/20 hover:bg-primary/90 disabled:opacity-60"
+                className="flex-1 h-10 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-sm hover:bg-primary/90 transition-colors disabled:opacity-60"
               >
-                {changePassword.isPending ? "Updating…" : "Update Password"}
+                {changePassword.isPending ? "Updating..." : "Update Password"}
               </button>
             </SheetFooter>
           </form>
         </SheetContent>
       </Sheet>
 
-      {/* 3. Manage 2FA Drawer */}
+      {/* Manage 2FA Drawer */}
       <Sheet open={is2FAOpen} onOpenChange={setIs2FAOpen}>
-        <SheetContent side="right" className="p-6 sm:max-w-md w-full space-y-6 overflow-y-auto">
-          <SheetHeader className="p-0 border-b border-border/50 pb-4">
-            <SheetTitle className="text-lg font-black text-foreground">Two-Factor Authentication (2FA)</SheetTitle>
+        <SheetContent side="right" className="p-6 sm:max-w-md w-full space-y-6 overflow-y-auto bg-card border-l border-border">
+          <SheetHeader className="p-0 border-b border-border pb-4">
+            <SheetTitle className="text-base font-bold text-foreground">Two-Factor Authentication (2FA)</SheetTitle>
             <SheetDescription className="text-xs text-muted-foreground">
               Add an extra layer of security using an authenticator app.
             </SheetDescription>
@@ -839,7 +837,7 @@ export function SettingsPage() {
 
           <div className="space-y-4">
             {twoFactorError && (
-              <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">
+              <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{twoFactorError}</span>
               </div>
@@ -847,8 +845,8 @@ export function SettingsPage() {
 
             {profile?.two_factor_enabled ? (
               <div className="space-y-3">
-                <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs space-y-2">
-                  <div className="flex items-center gap-2 text-emerald-500 font-extrabold">
+                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs space-y-2">
+                  <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold">
                     <ShieldCheck className="w-4 h-4" /> 2FA Protection Active
                   </div>
                   <p className="text-muted-foreground leading-relaxed">
@@ -856,23 +854,23 @@ export function SettingsPage() {
                   </p>
                 </div>
                 <div>
-                  <label htmlFor="settings-disable-2fa-password" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Confirm Password to Disable</label>
+                  <label htmlFor="settings-disable-2fa-password" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">Confirm Password to Disable</label>
                   <input
                     id="settings-disable-2fa-password"
                     type="password"
                     value={disablePassword}
                     onChange={(e) => setDisablePassword(e.target.value)}
                     placeholder="••••••••••••"
-                    className="w-full h-11 px-3.5 text-xs bg-muted/60 border border-border/80 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    className={inputClass}
                   />
                 </div>
                 <button
                   type="button"
                   onClick={handleDisable2FA}
                   disabled={disableTwoFactor.isPending || !disablePassword}
-                  className="w-full h-10 rounded-xl bg-destructive/10 text-destructive font-extrabold text-xs hover:bg-destructive/20 transition-all disabled:opacity-50"
+                  className="w-full h-10 rounded-xl bg-destructive text-white font-semibold text-xs hover:bg-destructive/90 transition-colors disabled:opacity-50"
                 >
-                  {disableTwoFactor.isPending ? "Disabling…" : "Disable Two-Factor Authentication"}
+                  {disableTwoFactor.isPending ? "Disabling..." : "Disable Two-Factor Authentication"}
                 </button>
               </div>
             ) : enableTwoFactor.isPending ? (
@@ -881,7 +879,7 @@ export function SettingsPage() {
               </div>
             ) : twoFactorSetup ? (
               <div className="space-y-4">
-                <div className="p-4 rounded-2xl bg-muted/60 border border-border/60 text-center space-y-3">
+                <div className="p-4 rounded-xl bg-muted/40 border border-border text-center space-y-3">
                   {qrDataUrl ? (
                     <img src={qrDataUrl} alt="2FA QR code" className="w-32 h-32 mx-auto rounded-xl border border-border bg-white p-1" />
                   ) : (
@@ -892,12 +890,12 @@ export function SettingsPage() {
                   <p className="text-[11px] font-mono text-muted-foreground break-all">Secret: {twoFactorSetup.secret}</p>
                 </div>
 
-                <div className="p-3.5 rounded-2xl bg-warning/10 border border-warning/30 text-xs space-y-2">
-                  <p className="font-extrabold text-foreground">Save your recovery codes</p>
+                <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs space-y-2">
+                  <p className="font-bold text-foreground">Save your recovery codes</p>
                   <p className="text-muted-foreground">These are shown once — store them somewhere safe.</p>
                   <div className="grid grid-cols-2 gap-1.5 font-mono text-[11px] text-foreground">
                     {twoFactorSetup.recovery_codes.map((code) => (
-                      <span key={code} className="bg-card border border-border/60 rounded-lg px-2 py-1 text-center">{code}</span>
+                      <span key={code} className="bg-card border border-border rounded-md px-2 py-1 text-center font-bold">{code}</span>
                     ))}
                   </div>
                   <label className="flex items-center gap-2 pt-1 cursor-pointer">
@@ -912,7 +910,7 @@ export function SettingsPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="settings-2fa-code" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">6-Digit Verification Code</label>
+                  <label htmlFor="settings-2fa-code" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">6-Digit Verification Code</label>
                   <input
                     id="settings-2fa-code"
                     type="text"
@@ -920,7 +918,7 @@ export function SettingsPage() {
                     value={verificationCode}
                     onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ""))}
                     placeholder="123456"
-                    className="w-full h-11 px-3.5 text-center text-base tracking-widest bg-muted/60 border border-border/80 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold"
+                    className="w-full h-11 px-3.5 text-center text-base tracking-widest bg-background border border-input rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-ring font-bold"
                   />
                 </div>
 
@@ -928,7 +926,7 @@ export function SettingsPage() {
                   <button
                     type="button"
                     onClick={() => { setIs2FAOpen(false); setTwoFactorSetup(null); setQrDataUrl(null) }}
-                    className="flex-1 h-11 rounded-xl border border-border text-foreground font-bold text-xs hover:bg-muted"
+                    className="flex-1 h-10 rounded-xl border border-border text-foreground font-semibold text-xs hover:bg-muted transition-colors"
                   >
                     Cancel
                   </button>
@@ -936,9 +934,9 @@ export function SettingsPage() {
                     type="button"
                     onClick={handleConfirm2FA}
                     disabled={verificationCode.length < 6 || !recoveryAcknowledged || confirmTwoFactor.isPending}
-                    className="flex-1 h-11 rounded-xl bg-primary text-white font-extrabold text-xs shadow-md shadow-primary/20 hover:bg-primary/90 disabled:opacity-50"
+                    className="flex-1 h-10 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-sm hover:bg-primary/90 transition-colors disabled:opacity-50"
                   >
-                    {confirmTwoFactor.isPending ? "Verifying…" : "Enable 2FA"}
+                    {confirmTwoFactor.isPending ? "Verifying..." : "Enable 2FA"}
                   </button>
                 </SheetFooter>
               </div>
@@ -947,16 +945,14 @@ export function SettingsPage() {
         </SheetContent>
       </Sheet>
 
-      {/* ─── CONFIRMATION MODALS (DIALOG) ────────────────────────────────────── */}
-
       {/* Revoke Session Modal */}
       <Dialog open={confirmRevokeSession !== null} onOpenChange={(open) => !open && setConfirmRevokeSession(null)}>
-        <DialogContent className="sm:max-w-md rounded-3xl p-6 bg-card border border-border shadow-2xl">
+        <DialogContent className="sm:max-w-md rounded-2xl p-6 bg-card border border-border shadow-xl">
           <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mb-2">
-              <Trash2 className="w-6 h-6" />
+            <div className="w-10 h-10 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center mb-2">
+              <Trash2 className="w-5 h-5" />
             </div>
-            <DialogTitle className="text-lg font-black text-foreground">Sign Out This Device?</DialogTitle>
+            <DialogTitle className="text-base font-bold text-foreground">Sign Out This Device?</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed mt-1">
               This device will be immediately signed out of your account.
             </DialogDescription>
@@ -966,7 +962,7 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => setConfirmRevokeSession(null)}
-              className="flex-1 h-11 rounded-xl border border-border text-foreground font-extrabold text-xs hover:bg-muted"
+              className="flex-1 h-10 rounded-xl border border-border text-foreground font-semibold text-xs hover:bg-muted transition-colors"
             >
               Cancel
             </button>
@@ -974,9 +970,9 @@ export function SettingsPage() {
               type="button"
               onClick={handleRevokeSession}
               disabled={revokeSession.isPending}
-              className="flex-1 h-11 rounded-xl bg-destructive text-white font-extrabold text-xs shadow-md shadow-destructive/20 hover:bg-destructive/90 disabled:opacity-60"
+              className="flex-1 h-10 rounded-xl bg-destructive text-white font-semibold text-xs shadow-sm hover:bg-destructive/90 transition-colors disabled:opacity-60"
             >
-              {revokeSession.isPending ? "Signing out…" : "Yes, Sign Out"}
+              {revokeSession.isPending ? "Signing out..." : "Yes, Sign Out"}
             </button>
           </DialogFooter>
         </DialogContent>
@@ -984,10 +980,10 @@ export function SettingsPage() {
 
       {/* Generate API Key Sheet */}
       <Sheet open={isCreateKeyOpen} onOpenChange={(open) => !open && closeCreateKeySheet()}>
-        <SheetContent className="sm:max-w-md">
+        <SheetContent className="sm:max-w-md bg-card border-l border-border">
           <SheetHeader>
-            <SheetTitle>{revealedKey ? "Save Your API Key" : "Generate API Key"}</SheetTitle>
-            <SheetDescription>
+            <SheetTitle className="text-base font-bold">{revealedKey ? "Save Your API Key" : "Generate API Key"}</SheetTitle>
+            <SheetDescription className="text-xs text-muted-foreground">
               {revealedKey
                 ? "This key won't be shown again — copy it now."
                 : "Used to authenticate partner/reseller API requests (action=add/status/balance/cancel)."}
@@ -996,15 +992,16 @@ export function SettingsPage() {
 
           <div className="p-4 space-y-4">
             {keyError && (
-              <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-xs text-destructive font-semibold">
-                {keyError}
+              <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{keyError}</span>
               </div>
             )}
 
             {revealedKey ? (
-              <div className="p-3.5 rounded-2xl bg-warning/10 border border-warning/30 text-xs space-y-2">
-                <p className="font-extrabold text-foreground">You won't be able to see this again</p>
-                <div className="flex items-center gap-2 bg-card border border-border/60 rounded-lg px-2.5 py-2">
+              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs space-y-2">
+                <p className="font-bold text-foreground">You won't be able to see this key again</p>
+                <div className="flex items-center gap-2 bg-background border border-input rounded-xl px-3 py-2">
                   <code className="font-mono text-[11px] text-foreground break-all flex-1">{revealedKey}</code>
                   <button
                     type="button"
@@ -1018,7 +1015,7 @@ export function SettingsPage() {
               </div>
             ) : (
               <div>
-                <label htmlFor="settings-api-key-name" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">
+                <label htmlFor="settings-api-key-name" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">
                   Key Name
                 </label>
                 <input
@@ -1037,7 +1034,7 @@ export function SettingsPage() {
                 <button
                   type="button"
                   onClick={closeCreateKeySheet}
-                  className="flex-1 h-11 rounded-xl bg-primary text-white font-extrabold text-xs shadow-md shadow-primary/20 hover:bg-primary/90"
+                  className="flex-1 h-10 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-sm hover:bg-primary/90 transition-colors"
                 >
                   Done
                 </button>
@@ -1046,7 +1043,7 @@ export function SettingsPage() {
                   <button
                     type="button"
                     onClick={closeCreateKeySheet}
-                    className="flex-1 h-11 rounded-xl border border-border text-foreground font-bold text-xs hover:bg-muted"
+                    className="flex-1 h-10 rounded-xl border border-border text-foreground font-semibold text-xs hover:bg-muted transition-colors"
                   >
                     Cancel
                   </button>
@@ -1054,9 +1051,9 @@ export function SettingsPage() {
                     type="button"
                     onClick={handleCreateApiKey}
                     disabled={createApiKey.isPending}
-                    className="flex-1 h-11 rounded-xl bg-primary text-white font-extrabold text-xs shadow-md shadow-primary/20 hover:bg-primary/90 disabled:opacity-50"
+                    className="flex-1 h-10 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-sm hover:bg-primary/90 transition-colors disabled:opacity-50"
                   >
-                    {createApiKey.isPending ? "Generating…" : "Generate Key"}
+                    {createApiKey.isPending ? "Generating..." : "Generate Key"}
                   </button>
                 </>
               )}
@@ -1067,14 +1064,14 @@ export function SettingsPage() {
 
       {/* Revoke API Key Modal */}
       <Dialog open={confirmRevokeApiKey !== null} onOpenChange={(open) => !open && setConfirmRevokeApiKey(null)}>
-        <DialogContent className="sm:max-w-md rounded-3xl p-6 bg-card border border-border shadow-2xl">
+        <DialogContent className="sm:max-w-md rounded-2xl p-6 bg-card border border-border shadow-xl">
           <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mb-2">
-              <Trash2 className="w-6 h-6" />
+            <div className="w-10 h-10 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center mb-2">
+              <Trash2 className="w-5 h-5" />
             </div>
-            <DialogTitle className="text-lg font-black text-foreground">Revoke This API Key?</DialogTitle>
+            <DialogTitle className="text-base font-bold text-foreground">Revoke This API Key?</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed mt-1">
-              Any integration using this key will immediately stop working. This can't be undone.
+              Any integration using this key will immediately stop working. This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
 
@@ -1082,7 +1079,7 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => setConfirmRevokeApiKey(null)}
-              className="flex-1 h-11 rounded-xl border border-border text-foreground font-extrabold text-xs hover:bg-muted"
+              className="flex-1 h-10 rounded-xl border border-border text-foreground font-semibold text-xs hover:bg-muted transition-colors"
             >
               Cancel
             </button>
@@ -1090,9 +1087,9 @@ export function SettingsPage() {
               type="button"
               onClick={handleRevokeApiKey}
               disabled={revokeApiKey.isPending}
-              className="flex-1 h-11 rounded-xl bg-destructive text-white font-extrabold text-xs shadow-md shadow-destructive/20 hover:bg-destructive/90 disabled:opacity-60"
+              className="flex-1 h-10 rounded-xl bg-destructive text-white font-semibold text-xs shadow-sm hover:bg-destructive/90 transition-colors disabled:opacity-60"
             >
-              {revokeApiKey.isPending ? "Revoking…" : "Yes, Revoke"}
+              {revokeApiKey.isPending ? "Revoking..." : "Yes, Revoke"}
             </button>
           </DialogFooter>
         </DialogContent>

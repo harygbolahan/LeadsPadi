@@ -5,11 +5,7 @@ import { useWallet, usePaymentProviders, useFundWallet, useSubmitBankTransferPro
 import { ApiError } from "@/lib/apiClient"
 import { centsToAmount, formatCurrency, cn } from "@/lib/utils"
 
-// PocketFi dedicated-account funding has no "amount now" step — it's managed
-// entirely from the Dedicated Accounts section on the Wallet page instead,
-// so it's excluded from this modal's provider picker.
 const DEDICATED_ACCOUNT_PROVIDER_CODE = "pocketfi"
-
 const PRESETS = [5000, 10000, 25000, 50000, 100000]
 
 const FUND_ERROR_MESSAGES: Record<string, string> = {
@@ -51,8 +47,6 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
   const [successMessage, setSuccessMessage] = useState("")
 
   const amountCents = Math.round((amount || 0) * 100)
-  // Defaults to the first loaded provider until the user picks one explicitly —
-  // derived at render time instead of synced via effect.
   const effectiveProviderCode = providerCode || providers?.[0]?.code || ""
   const selectedProvider = providers?.find((p) => p.code === effectiveProviderCode) ?? null
 
@@ -85,9 +79,7 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
       } else if (result.checkout_url) {
         window.open(result.checkout_url, "_blank", "noopener,noreferrer")
         setCheckoutUrl(result.checkout_url)
-        setSuccessMessage(
-          "We opened checkout in a new tab. Once payment completes, your balance updates automatically.",
-        )
+        setSuccessMessage("We opened checkout in a new tab. Once payment completes, your balance updates automatically.")
         setStep("success")
       } else {
         setSuccessMessage("Your top-up request has been initiated.")
@@ -138,7 +130,7 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={handleClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
           />
 
           {/* Modal Container */}
@@ -147,12 +139,12 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 16 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            className="relative w-full max-w-lg bg-card rounded-3xl border border-border shadow-2xl overflow-hidden z-10"
+            className="relative w-full max-w-lg bg-card rounded-2xl border border-border shadow-xl overflow-hidden z-10 font-sans"
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-6 border-b border-border bg-brand-surface/40">
+            <div className="flex items-center justify-between p-5 border-b border-border bg-muted/30">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-primary text-white flex items-center justify-center shadow-md shadow-primary/20">
+                <div className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
                   <Wallet className="w-5 h-5" />
                 </div>
                 <div>
@@ -163,7 +155,7 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
               <button
                 onClick={handleClose}
                 aria-label="Close"
-                className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
+                className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -171,9 +163,9 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
 
             {/* Content */}
             {step === "form" && (
-              <form onSubmit={handleFund} className="p-6 space-y-5">
+              <form onSubmit={handleFund} className="p-5 sm:p-6 space-y-5">
                 {error && (
-                  <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">
+                  <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive">
                     <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{error}</span>
                   </div>
@@ -181,21 +173,22 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
 
                 {/* Amount input */}
                 <div>
-                  <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-2">
+                  <label htmlFor="fund-amount" className="text-xs font-semibold text-foreground uppercase tracking-wider block mb-1.5">
                     Enter Amount
                   </label>
                   <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-black text-primary">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-bold text-primary">
                       {wallet?.currency_code === "NGN" || !wallet ? "₦" : wallet.currency_code}
                     </span>
                     <input
+                      id="fund-amount"
                       type="number"
                       min={0.01}
                       step={0.01}
                       value={amount || ""}
                       onChange={(e) => setAmount(Number(e.target.value))}
                       placeholder="10,000"
-                      className="w-full h-12 pl-12 pr-4 text-lg font-extrabold bg-muted/50 border border-border rounded-2xl focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary focus:bg-background transition-all"
+                      className="w-full h-11 pl-10 pr-4 text-base font-bold bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
                     />
                   </div>
                   {(belowMin || aboveMax) && (
@@ -214,11 +207,12 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
                       key={p}
                       type="button"
                       onClick={() => setAmount(p)}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all border ${
+                      className={cn(
+                        "px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors",
                         amount === p
-                          ? "bg-primary text-white border-primary shadow-sm"
-                          : "bg-muted/50 border-border text-muted-foreground hover:border-primary hover:text-primary"
-                      }`}
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-background border-input text-muted-foreground hover:border-primary/50 hover:text-foreground",
+                      )}
                     >
                       {formatCurrency(p, wallet?.currency_code)}
                     </button>
@@ -227,11 +221,11 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
 
                 {/* Payment Gateway Option */}
                 <div>
-                  <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-2">
+                  <label className="text-xs font-semibold text-foreground uppercase tracking-wider block mb-1.5">
                     Select Payment Method
                   </label>
                   {providersLoading ? (
-                    <div className="h-14 rounded-2xl bg-muted/50 animate-pulse" />
+                    <div className="h-14 rounded-xl bg-muted animate-pulse" />
                   ) : !providers || providers.length === 0 ? (
                     <p className="text-xs text-muted-foreground">No payment methods are available right now.</p>
                   ) : (
@@ -241,11 +235,12 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
                           key={provider.code}
                           type="button"
                           onClick={() => setProviderCode(provider.code)}
-                          className={`p-3.5 rounded-2xl border-2 text-left flex items-center justify-between transition-all ${
+                          className={cn(
+                            "p-3 rounded-xl border text-left flex items-center justify-between transition-colors",
                             effectiveProviderCode === provider.code
-                              ? "border-primary bg-brand-surface text-primary"
-                              : "border-border text-foreground hover:border-primary/40"
-                          }`}
+                              ? "border-primary bg-muted/60 text-primary"
+                              : "border-border bg-card text-foreground hover:border-primary/40",
+                          )}
                         >
                           <div className="min-w-0">
                             <p className="text-xs font-bold truncate">{provider.display_name}</p>
@@ -262,23 +257,19 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
 
                 {/* Coupon Code */}
                 <div>
-                  <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-2">
-                    Coupon Code <span className="text-muted-foreground normal-case font-medium">(optional)</span>
+                  <label htmlFor="coupon-code" className="text-xs font-semibold text-foreground uppercase tracking-wider block mb-1.5">
+                    Coupon Code <span className="text-muted-foreground normal-case font-normal">(optional)</span>
                   </label>
                   <input
+                    id="coupon-code"
                     type="text"
                     value={couponCode}
                     onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                     placeholder="WELCOME10"
-                    className="w-full h-11 px-3.5 text-xs bg-muted/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 font-bold uppercase"
+                    className="w-full h-10 px-3.5 text-xs bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-semibold uppercase"
                   />
                   {debouncedCoupon && !coupon.isFetching && coupon.data && (
-                    <p
-                      className={cn(
-                        "text-[11px] font-semibold mt-1.5",
-                        coupon.data.valid ? "text-success" : "text-destructive",
-                      )}
-                    >
+                    <p className={cn("text-[11px] font-semibold mt-1.5", coupon.data.valid ? "text-emerald-600 dark:text-emerald-400" : "text-destructive")}>
                       {coupon.data.valid
                         ? coupon.data.type === "percentage_bonus"
                           ? `${coupon.data.value}% bonus will be applied`
@@ -294,10 +285,10 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
                 <button
                   type="submit"
                   disabled={fundWallet.isPending || !effectiveProviderCode || amountCents < 1 || belowMin || aboveMax}
-                  className="w-full h-12 rounded-2xl bg-primary text-white font-extrabold text-sm shadow-xl shadow-primary/20 hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full h-11 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {fundWallet.isPending ? (
-                    <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
                   ) : (
                     <>
                       <span>Proceed to Pay {formatCurrency(amount || 0, wallet?.currency_code)}</span>
@@ -307,52 +298,53 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
                 </button>
 
                 <div className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground pt-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-success" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span>Secure payment via {selectedProvider?.display_name ?? "your provider"}</span>
                 </div>
               </form>
             )}
 
             {step === "bank-transfer-proof" && (
-              <form onSubmit={handleSubmitProof} className="p-6 space-y-5">
-                <div className="flex items-start gap-3 rounded-2xl border border-border bg-muted/40 p-4">
+              <form onSubmit={handleSubmitProof} className="p-5 sm:p-6 space-y-5">
+                <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-4">
                   <Landmark className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                   <div className="text-xs text-muted-foreground leading-relaxed">
                     Complete the bank transfer for{" "}
-                    <span className="font-bold text-foreground">{formatCurrency(amount, wallet?.currency_code)}</span>{" "}
+                    <span className="font-semibold text-foreground">{formatCurrency(amount, wallet?.currency_code)}</span>{" "}
                     using your bank's app, then paste the transfer reference below so Finance can verify it.
                   </div>
                 </div>
 
                 {error && (
-                  <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">
+                  <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive">
                     <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{error}</span>
                   </div>
                 )}
 
                 <div>
-                  <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-2">
+                  <label htmlFor="transfer-ref" className="text-xs font-semibold text-foreground uppercase tracking-wider block mb-1.5">
                     Transfer Reference
                   </label>
                   <input
+                    id="transfer-ref"
                     type="text"
                     required
                     maxLength={255}
                     value={transferReference}
                     onChange={(e) => setTransferReference(e.target.value)}
                     placeholder="e.g. TXN-REF-88213445, sent from Zenith Bank"
-                    className="w-full h-11 px-3.5 text-xs bg-muted/50 border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/30 font-semibold"
+                    className="w-full h-10 px-3.5 text-xs bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-medium"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitProof.isPending || !transferReference.trim()}
-                  className="w-full h-12 rounded-2xl bg-primary text-white font-extrabold text-sm shadow-xl shadow-primary/20 hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full h-11 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {submitProof.isPending ? (
-                    <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
                   ) : (
                     <span>Submit Reference</span>
                   )}
@@ -362,17 +354,17 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
 
             {step === "success" && (
               <div className="p-8 text-center space-y-4">
-                <div className="w-16 h-16 rounded-3xl bg-success/10 text-success mx-auto flex items-center justify-center">
-                  <Check className="w-8 h-8" />
+                <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 mx-auto flex items-center justify-center">
+                  <Check className="w-7 h-7" />
                 </div>
-                <h3 className="text-lg font-bold text-foreground">Top-Up Initiated</h3>
+                <h3 className="text-base font-bold text-foreground">Top-Up Initiated</h3>
                 <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">{successMessage}</p>
                 {checkoutUrl && (
                   <a
                     href={checkoutUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
                   >
                     Reopen checkout <ExternalLink className="w-3.5 h-3.5" />
                   </a>
@@ -380,7 +372,7 @@ export function FundWalletModal({ isOpen, onClose }: FundWalletModalProps) {
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="w-full h-11 rounded-xl border border-border text-foreground font-bold text-xs hover:bg-muted transition-all mt-2"
+                  className="w-full h-10 rounded-xl border border-border text-foreground font-semibold text-xs hover:bg-muted transition-colors mt-2"
                 >
                   Done
                 </button>

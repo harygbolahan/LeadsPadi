@@ -4,9 +4,10 @@ import { motion, AnimatePresence } from "framer-motion"
 import {
   ArrowUpRight, ChevronDown, Rocket, TrendingUp,
   ShieldCheck, Zap, Users, Heart, Eye, Plus, Minus, Star,
-  Globe, Menu, X
+  Globe, Menu, X, Sun, Moon, CheckCircle2, Award, Sparkles, Filter
 } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
+import { useUIStore } from "@/stores/uiStore"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
 import { cn, formatCurrency, formatNumber } from "@/lib/utils"
 
@@ -14,12 +15,63 @@ import heroIllustration from "@/assets/hero_illustration.png"
 import ctaIllustration from "@/assets/cta_illustration.png"
 
 const PLATFORMS_DATA = [
-  { id: "twitter", name: "Twitter / X", actions: "Retweets, Likes, Follows, Replies", icon: "twitter", color: "bg-black text-white" },
-  { id: "youtube", name: "YouTube", actions: "Subscribers, Video Likes, Watch Hours", icon: "youtube", color: "bg-red-600 text-white" },
-  { id: "instagram", name: "Instagram", actions: "Followers, Post Likes, Reels Shares", icon: "instagram", color: "bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white" },
-  { id: "tiktok", name: "TikTok", actions: "Followers, Video Likes, Favorites", icon: "tiktok", color: "bg-slate-900 text-cyan-400" },
-  { id: "telegram", name: "Telegram", actions: "Channel Members, Post Views", icon: "telegram", color: "bg-sky-500 text-white" },
-  { id: "facebook", name: "Facebook", actions: "Page Likes, Group Members, Post Shares", icon: "facebook", color: "bg-blue-600 text-white" },
+  { id: "twitter", name: "Twitter / X", actions: "Retweets, Likes, Follows, Replies", defaultRate: 15, icon: "twitter", color: "bg-black text-white" },
+  { id: "instagram", name: "Instagram", actions: "Followers, Post Likes, Reels Shares", defaultRate: 20, icon: "instagram", color: "bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white" },
+  { id: "youtube", name: "YouTube", actions: "Subscribers, Video Likes, Watch Hours", defaultRate: 35, icon: "youtube", color: "bg-red-600 text-white" },
+  { id: "tiktok", name: "TikTok", actions: "Followers, Video Likes, Favorites", defaultRate: 18, icon: "tiktok", color: "bg-slate-900 text-cyan-400" },
+  { id: "telegram", name: "Telegram", actions: "Channel Members, Post Views", defaultRate: 12, icon: "telegram", color: "bg-sky-500 text-white" },
+  { id: "facebook", name: "Facebook", actions: "Page Likes, Group Members, Post Shares", defaultRate: 25, icon: "facebook", color: "bg-blue-600 text-white" },
+]
+
+const LIVE_TICKER_ITEMS = [
+  { text: "1,000 Instagram Followers delivered", time: "2 mins ago", platform: "instagram" },
+  { text: "5,000 X Retweets & Likes completed", time: "4 mins ago", platform: "twitter" },
+  { text: "2,500 YouTube Subscribers fulfilled", time: "7 mins ago", platform: "youtube" },
+  { text: "10,000 TikTok Video Views delivered", time: "11 mins ago", platform: "tiktok" },
+  { text: "500 Telegram Channel Members joined", time: "15 mins ago", platform: "telegram" },
+]
+
+const SERVICES_CATALOG = [
+  {
+    id: "followers",
+    platform: "all",
+    title: "Organic Followers & Subscribers",
+    description: "Real accounts from verified profiles who subscribe, follow, and engage with content in your target niche.",
+    badge: "Most Popular",
+    icon: Users,
+    dark: false,
+    rate: "From ₦15/unit",
+  },
+  {
+    id: "engagement",
+    platform: "twitter",
+    title: "Authentic Engagement (Likes & Retweets)",
+    description: "Boost retweets, quote posts, video likes, and custom comments that trigger social media algorithm recommendation engines.",
+    badge: "Algorithm Boost",
+    icon: Heart,
+    dark: true,
+    rate: "From ₦12/unit",
+  },
+  {
+    id: "views",
+    platform: "youtube",
+    title: "Massive Reach & Video Views",
+    description: "Amplify post impressions, YouTube watch hours, TikTok view counts, and Telegram channel broadcast reach.",
+    badge: "Fast Delivery",
+    icon: Eye,
+    dark: true,
+    rate: "From ₦10/unit",
+  },
+  {
+    id: "geotargeted",
+    platform: "all",
+    title: "Geo-Targeted Country Campaigns",
+    description: "Filter campaign delivery by specific target demographics (Nigeria, US, UK, EU, SA) for localized brand authority.",
+    badge: "100% Verified",
+    icon: Globe,
+    dark: false,
+    rate: "From ₦25/unit",
+  },
 ]
 
 const WORKING_PROCESS_STEPS = [
@@ -110,20 +162,58 @@ const FAQS = [
 
 export function LandingPage() {
   const { isAuthenticated } = useAuthStore()
+  const { theme, setTheme } = useUIStore()
 
-  // Calculator State & Mobile Menu State
+  // Calculator State & Filters
+  const [selectedPlatform, setSelectedPlatform] = useState("instagram")
   const [calcQuantity, setCalcQuantity] = useState(1000)
   const [calcRate, setCalcRate] = useState(20)
+  const [serviceFilter, setServiceFilter] = useState("all")
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [openProcess, setOpenProcess] = useState<number | null>(0)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
+  const handlePlatformChange = (platId: string) => {
+    setSelectedPlatform(platId)
+    const plat = PLATFORMS_DATA.find((p) => p.id === platId)
+    if (plat) {
+      setCalcRate(plat.defaultRate)
+    }
+  }
+
   const calcTotal = calcQuantity * calcRate
+
+  const filteredServices = SERVICES_CATALOG.filter(
+    (s) => serviceFilter === "all" || s.platform === serviceFilter || s.platform === "all"
+  )
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-[#B9FF66] selection:text-black">
-      {/* ── Top High-Contrast Navigation Bar ────────────────────────────────── */}
-      <header className="sticky top-0 z-50 bg-background/90 backdrop-blur-md border-b-2 border-slate-900/10 dark:border-slate-800">
+      {/* ── Top Announcement Ticker Bar ────────────────────────────────────────── */}
+      <div className="bg-slate-950 text-white text-xs py-2 px-4 border-b border-slate-800 overflow-hidden">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 overflow-hidden whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#B9FF66] text-slate-950 font-black text-[10px] uppercase shrink-0">
+              <Sparkles className="w-3 h-3 fill-current" /> Live Activity
+            </span>
+            <div className="animate-pulse flex items-center gap-3 font-medium text-slate-300 text-xs overflow-hidden text-ellipsis">
+              {LIVE_TICKER_ITEMS.map((item, idx) => (
+                <span key={idx} className="flex items-center gap-2 shrink-0">
+                  <span>🔥 {item.text} • <span className="text-slate-400 font-normal">{item.time}</span></span>
+                  {idx < LIVE_TICKER_ITEMS.length - 1 && <span className="text-slate-600">•</span>}
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="hidden md:flex items-center gap-4 text-[11px] font-bold text-slate-400 shrink-0">
+            <span className="flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> 100% Refund Guarantee</span>
+            <span className="flex items-center gap-1"><Award className="w-3.5 h-3.5 text-amber-400" /> 24/7 Priority Support</span>
+          </div>
+        </div>
+      </div>
+
+      {/* ── High-Contrast Navigation Bar ────────────────────────────────────── */}
+      <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-md border-b-2 border-slate-900/10 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
           <NavLink to="/" className="flex items-center gap-2 sm:gap-3 group shrink-0">
             <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-slate-950 text-white flex items-center justify-center font-black text-xl sm:text-2xl border-2 border-slate-900 shadow-[2px_2px_0px_0px_rgba(185,255,102,1)] sm:shadow-[3px_3px_0px_0px_rgba(185,255,102,1)] group-hover:translate-x-0.5 group-hover:translate-y-0.5 transition-all">
@@ -144,6 +234,16 @@ export function LandingPage() {
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {/* Theme Toggle Button */}
+            <button
+              type="button"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              className="p-2 sm:p-2.5 rounded-xl sm:rounded-2xl border-2 border-slate-900/20 dark:border-slate-800 bg-card text-foreground hover:bg-muted transition-all cursor-pointer shrink-0"
+              aria-label="Toggle theme"
+            >
+              {theme === "dark" ? <Sun className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400" /> : <Moon className="w-4 h-4 sm:w-5 sm:h-5 text-slate-700" />}
+            </button>
+
             {isAuthenticated ? (
               <NavLink
                 to="/dashboard"
@@ -182,7 +282,7 @@ export function LandingPage() {
           </div>
         </div>
 
-        {/* Mobile Navigation Drawer for Landing Page */}
+        {/* Mobile Navigation Drawer */}
         <AnimatePresence>
           {mobileMenuOpen && (
             <motion.div
@@ -280,29 +380,48 @@ export function LandingPage() {
         </AnimatePresence>
       </header>
 
-      {/* ── Hero Section (Goviraa + WizardZ Fusion) ────────────────────── */}
+      {/* ── Hero Section ────────────────────────────────────────────────── */}
       <section className="relative pt-12 pb-20 sm:pt-20 sm:pb-32 overflow-hidden border-b-2 border-slate-900/10 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-10">
           
           <div className="text-center space-y-6 max-w-4xl mx-auto">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#B9FF66]/20 border-2 border-slate-900 text-slate-950 dark:text-white text-xs font-black tracking-wide uppercase shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#B9FF66]/20 border-2 border-slate-900 text-slate-950 dark:text-white text-xs font-black tracking-wide uppercase shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
+            >
               <Zap className="w-4 h-4 text-emerald-600 dark:text-emerald-400 fill-current" />
               Fast • Reliable • Guaranteed Fulfillment
-            </div>
+            </motion.div>
 
-            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black text-foreground tracking-tight leading-[1.1]">
+            <motion.h1
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+              className="text-4xl sm:text-6xl lg:text-7xl font-black text-foreground tracking-tight leading-[1.1]"
+            >
               Navigating Social Growth For Real Success With{" "}
               <span className="bg-[#B9FF66] text-slate-950 px-3 py-1 rounded-2xl border-2 border-slate-900 inline-block shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] my-1">
                 Verified Direct
               </span>{" "}
               Engagement.
-            </h1>
+            </motion.h1>
 
-            <p className="text-base sm:text-xl text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed">
+            <motion.p
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="text-base sm:text-xl text-muted-foreground max-w-2xl mx-auto font-medium leading-relaxed"
+            >
               Launch high-converting targeted campaigns across X, Instagram, YouTube, TikTok, and Telegram with guaranteed fulfillment and real-time SLA verification.
-            </p>
+            </motion.p>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+            <motion.div
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4"
+            >
               <NavLink
                 to={isAuthenticated ? "/campaigns/new" : "/register"}
                 className="w-full sm:w-auto h-14 px-8 rounded-2xl bg-slate-950 text-white font-black text-base border-2 border-slate-900 shadow-[5px_5px_0px_0px_rgba(185,255,102,1)] hover:translate-x-0.5 hover:translate-y-0.5 transition-all flex items-center justify-center gap-2"
@@ -317,14 +436,14 @@ export function LandingPage() {
                 <span>See How It Works</span>
                 <ChevronDown className="w-5 h-5" />
               </a>
-            </div>
+            </motion.div>
           </div>
 
-          {/* Hero Artwork & Stacked Social Platform Visual Stage */}
+          {/* Hero Visual Stage */}
           <div className="pt-6 relative max-w-5xl mx-auto">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               
-              {/* Stacked Fan-Out Social Platforms (Goviraa style) */}
+              {/* Social Platforms List */}
               <div className="lg:col-span-5 space-y-4">
                 <div className="bg-card border-2 border-slate-900 dark:border-slate-800 rounded-[28px] p-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] space-y-4 relative">
                   <div className="flex items-center justify-between pb-3 border-b border-border">
@@ -336,7 +455,11 @@ export function LandingPage() {
                     {PLATFORMS_DATA.slice(0, 4).map((plat) => (
                       <div
                         key={plat.id}
-                        className="flex items-center justify-between p-3 rounded-2xl bg-muted/40 border border-slate-900/10 dark:border-slate-800 hover:border-slate-900 hover:bg-muted transition-all group"
+                        className="flex items-center justify-between p-3 rounded-2xl bg-muted/40 border border-slate-900/10 dark:border-slate-800 hover:border-slate-900 hover:bg-muted transition-all group cursor-pointer"
+                        onClick={() => {
+                          handlePlatformChange(plat.id)
+                          document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" })
+                        }}
                       >
                         <div className="flex items-center gap-3">
                           <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center shadow-xs", plat.color)}>
@@ -354,7 +477,7 @@ export function LandingPage() {
                 </div>
               </div>
 
-              {/* Central Vector Illustration & Floating Pill Badges */}
+              {/* Central Vector Illustration */}
               <div className="lg:col-span-7 relative flex items-center justify-center">
                 
                 {/* Floating Pill Badges */}
@@ -420,7 +543,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* ── Supported Channels Ticker / Grid Section ──────────────────────── */}
+      {/* ── Supported Channels Grid ───────────────────────────────────────── */}
       <section className="py-12 bg-muted/30 border-b-2 border-slate-900/10 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <p className="text-center text-xs font-black uppercase tracking-widest text-muted-foreground">
@@ -428,140 +551,121 @@ export function LandingPage() {
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
             {PLATFORMS_DATA.map((plat) => (
-              <div
+              <button
                 key={plat.id}
-                className="bg-card rounded-2xl border-2 border-slate-900/20 dark:border-slate-800 p-4 text-center space-y-2 hover:border-slate-900 hover:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition-all"
+                type="button"
+                onClick={() => {
+                  handlePlatformChange(plat.id)
+                  document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" })
+                }}
+                className={cn(
+                  "bg-card rounded-2xl border-2 p-4 text-center space-y-2 cursor-pointer transition-all",
+                  selectedPlatform === plat.id
+                    ? "border-slate-900 bg-[#B9FF66]/20 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+                    : "border-slate-900/20 dark:border-slate-800 hover:border-slate-900 hover:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
+                )}
               >
                 <div className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center mx-auto text-foreground">
                   <PlatformIcon platform={plat.id} className="w-5 h-5" />
                 </div>
                 <span className="text-xs font-black text-foreground block">{plat.name}</span>
-              </div>
+              </button>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── Services Section (WizardZ Green Highlight Badge Style) ──────── */}
+      {/* ── Services Section ──────────────────────────────────────────────── */}
       <section id="services" className="py-20 border-b-2 border-slate-900/10 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           
-          <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
-            <span className="bg-[#B9FF66] text-slate-950 font-black text-2xl sm:text-3xl px-4 py-1 rounded-xl border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
-              Services
-            </span>
-            <p className="text-sm sm:text-base text-muted-foreground font-medium max-w-xl">
-              At CampaignHQ, we offer a range of verified services to help businesses, creators, and agencies grow and succeed online.
-            </p>
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
+              <span className="bg-[#B9FF66] text-slate-950 font-black text-2xl sm:text-3xl px-4 py-1 rounded-xl border-2 border-slate-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">
+                Services
+              </span>
+              <p className="text-sm sm:text-base text-muted-foreground font-medium max-w-xl">
+                Verified high-impact social growth services tailored for creators, brands, and digital agencies.
+              </p>
+            </div>
+
+            {/* Platform Filter Pills */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-extrabold text-muted-foreground flex items-center gap-1 mr-1">
+                <Filter className="w-3.5 h-3.5" /> Filter:
+              </span>
+              {["all", "twitter", "youtube", "instagram"].map((filter) => (
+                <button
+                  key={filter}
+                  type="button"
+                  onClick={() => setServiceFilter(filter)}
+                  className={cn(
+                    "px-3 py-1 rounded-xl text-xs font-black border-2 cursor-pointer transition-all capitalize",
+                    serviceFilter === filter
+                      ? "bg-slate-950 text-white border-slate-900 shadow-[2px_2px_0px_0px_rgba(185,255,102,1)]"
+                      : "bg-card text-foreground border-slate-900/20 hover:border-slate-900"
+                  )}
+                >
+                  {filter}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            
-            {/* Card 1: Organic Followers (Light Card) */}
-            <div className="bg-card text-foreground border-2 border-slate-900 rounded-[28px] p-8 min-h-[300px] flex flex-col justify-between shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_rgba(255,255,255,0.2)] transition-all hover:-translate-y-1 relative overflow-hidden group">
-              <div className="space-y-4">
-                <span className="bg-[#B9FF66] text-slate-950 font-black text-xl sm:text-2xl px-3 py-1 rounded-xl border-2 border-slate-900 inline-block shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-                  Organic Followers & Subscribers
-                </span>
-                <p className="text-sm sm:text-base text-muted-foreground font-medium leading-relaxed max-w-sm">
-                  Real accounts from verified profiles who subscribe, follow, and engage with content in your target niche.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-6 border-t border-slate-900/10">
-                <NavLink
-                  to="/register"
-                  className="flex items-center gap-3 text-sm font-black text-foreground group-hover:text-primary transition-colors"
+            {filteredServices.map((service) => {
+              const ServiceIcon = service.icon
+              return (
+                <div
+                  key={service.id}
+                  className={cn(
+                    "border-2 border-slate-900 rounded-[28px] p-8 min-h-[300px] flex flex-col justify-between transition-all hover:-translate-y-1 relative overflow-hidden group",
+                    service.dark
+                      ? "bg-slate-950 text-white shadow-[6px_6px_0px_0px_rgba(185,255,102,1)]"
+                      : "bg-card text-foreground shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_rgba(255,255,255,0.2)]"
+                  )}
                 >
-                  <div className="w-10 h-10 rounded-full bg-slate-950 text-white flex items-center justify-center font-bold">
-                    <ArrowUpRight className="w-5 h-5 text-[#B9FF66]" />
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={cn(
+                        "font-black text-xl sm:text-2xl px-3 py-1 rounded-xl border-2 border-slate-900 inline-block shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]",
+                        service.dark ? "bg-white text-slate-950" : "bg-[#B9FF66] text-slate-950"
+                      )}>
+                        {service.title}
+                      </span>
+                      <span className="text-[11px] font-black px-2.5 py-1 rounded-lg bg-muted text-foreground border border-slate-900/20">
+                        {service.rate}
+                      </span>
+                    </div>
+
+                    <p className={cn("text-sm sm:text-base font-medium leading-relaxed max-w-sm", service.dark ? "text-slate-300" : "text-muted-foreground")}>
+                      {service.description}
+                    </p>
                   </div>
-                  <span>Learn more</span>
-                </NavLink>
-                <Users className="w-16 h-16 text-slate-900/10 dark:text-white/10" />
-              </div>
-            </div>
 
-            {/* Card 2: Authentic Engagement (Dark Card) */}
-            <div className="bg-slate-950 text-white border-2 border-slate-900 rounded-[28px] p-8 min-h-[300px] flex flex-col justify-between shadow-[6px_6px_0px_0px_rgba(185,255,102,1)] transition-all hover:-translate-y-1 relative overflow-hidden group">
-              <div className="space-y-4">
-                <span className="bg-white text-slate-950 font-black text-xl sm:text-2xl px-3 py-1 rounded-xl border-2 border-slate-900 inline-block">
-                  Authentic Engagement (Likes & Retweets)
-                </span>
-                <p className="text-sm sm:text-base text-slate-300 font-medium leading-relaxed max-w-sm">
-                  Boost retweets, quote posts, video likes, and custom comments that trigger social media algorithm recommendation engines.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-6 border-t border-slate-800">
-                <NavLink
-                  to="/register"
-                  className="flex items-center gap-3 text-sm font-black text-white group-hover:text-[#B9FF66] transition-colors"
-                >
-                  <div className="w-10 h-10 rounded-full bg-[#B9FF66] text-slate-950 flex items-center justify-center font-bold">
-                    <ArrowUpRight className="w-5 h-5" />
+                  <div className={cn("flex items-center justify-between pt-6 border-t", service.dark ? "border-slate-800" : "border-slate-900/10")}>
+                    <NavLink
+                      to={isAuthenticated ? "/campaigns/new" : "/register"}
+                      className={cn(
+                        "flex items-center gap-3 text-sm font-black transition-colors",
+                        service.dark ? "text-white group-hover:text-[#B9FF66]" : "text-foreground group-hover:text-primary"
+                      )}
+                    >
+                      <div className={cn("w-10 h-10 rounded-full flex items-center justify-center font-bold", service.dark ? "bg-[#B9FF66] text-slate-950" : "bg-slate-950 text-white")}>
+                        <ArrowUpRight className={cn("w-5 h-5", !service.dark && "text-[#B9FF66]")} />
+                      </div>
+                      <span>Order Campaign</span>
+                    </NavLink>
+                    <ServiceIcon className={cn("w-16 h-16 opacity-10", service.dark ? "text-white" : "text-slate-900 dark:text-white")} />
                   </div>
-                  <span>Learn more</span>
-                </NavLink>
-                <Heart className="w-16 h-16 text-white/10" />
-              </div>
-            </div>
-
-            {/* Card 3: Massive Reach (Dark Card) */}
-            <div className="bg-slate-950 text-white border-2 border-slate-900 rounded-[28px] p-8 min-h-[300px] flex flex-col justify-between shadow-[6px_6px_0px_0px_rgba(185,255,102,1)] transition-all hover:-translate-y-1 relative overflow-hidden group">
-              <div className="space-y-4">
-                <span className="bg-[#B9FF66] text-slate-950 font-black text-xl sm:text-2xl px-3 py-1 rounded-xl border-2 border-slate-900 inline-block shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]">
-                  Massive Reach & Video Views
-                </span>
-                <p className="text-sm sm:text-base text-slate-300 font-medium leading-relaxed max-w-sm">
-                  Amplify post impressions, YouTube watch hours, TikTok view counts, and Telegram channel broadcast reach.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-6 border-t border-slate-800">
-                <NavLink
-                  to="/register"
-                  className="flex items-center gap-3 text-sm font-black text-white group-hover:text-[#B9FF66] transition-colors"
-                >
-                  <div className="w-10 h-10 rounded-full bg-[#B9FF66] text-slate-950 flex items-center justify-center font-bold">
-                    <ArrowUpRight className="w-5 h-5" />
-                  </div>
-                  <span>Learn more</span>
-                </NavLink>
-                <Eye className="w-16 h-16 text-white/10" />
-              </div>
-            </div>
-
-            {/* Card 4: Geo-Targeted Tasks (Light Card) */}
-            <div className="bg-card text-foreground border-2 border-slate-900 rounded-[28px] p-8 min-h-[300px] flex flex-col justify-between shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_rgba(255,255,255,0.2)] transition-all hover:-translate-y-1 relative overflow-hidden group">
-              <div className="space-y-4">
-                <span className="bg-white dark:bg-slate-800 text-foreground font-black text-xl sm:text-2xl px-3 py-1 rounded-xl border-2 border-slate-900 inline-block">
-                  Geo-Targeted Country Campaigns
-                </span>
-                <p className="text-sm sm:text-base text-muted-foreground font-medium leading-relaxed max-w-sm">
-                  Filter campaign delivery by specific target demographics (Nigeria, US, UK, EU, SA) for localized brand authority.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-6 border-t border-slate-900/10">
-                <NavLink
-                  to="/register"
-                  className="flex items-center gap-3 text-sm font-black text-foreground group-hover:text-primary transition-colors"
-                >
-                  <div className="w-10 h-10 rounded-full bg-slate-950 text-white flex items-center justify-center font-bold">
-                    <ArrowUpRight className="w-5 h-5 text-[#B9FF66]" />
-                  </div>
-                  <span>Learn more</span>
-                </NavLink>
-                <Globe className="w-16 h-16 text-slate-900/10 dark:text-white/10" />
-              </div>
-            </div>
-
+                </div>
+              )
+            })}
           </div>
         </div>
       </section>
 
-      {/* ── WizardZ Banner CTA Box ("Let's make things happen") ───────────── */}
+      {/* ── WizardZ Banner CTA Box ────────────────────────────────────────── */}
       <section className="py-12 border-b-2 border-slate-900/10 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="bg-slate-100 dark:bg-slate-900 border-2 border-slate-900 rounded-[32px] p-8 sm:p-12 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
@@ -593,7 +697,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* ── Case Studies Section (WizardZ Dark Container Style) ────────── */}
+      {/* ── Case Studies Section ────────────────────────────────────────── */}
       <section id="case-studies" className="py-20 border-b-2 border-slate-900/10 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           
@@ -642,7 +746,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* ── Our Working Process (WizardZ Accordion Style) ──────────────── */}
+      {/* ── Our Working Process ─────────────────────────────────────────── */}
       <section id="process" className="py-20 border-b-2 border-slate-900/10 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           
@@ -695,7 +799,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* ── Interactive Campaign Cost Calculator (Goviraa + WizardZ) ───── */}
+      {/* ── Interactive Campaign Cost Calculator ────────────────────────── */}
       <section id="pricing" className="py-20 border-b-2 border-slate-900/10 dark:border-slate-800 bg-muted/30">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           
@@ -704,92 +808,148 @@ export function LandingPage() {
               Pricing Calculator
             </span>
             <p className="text-sm sm:text-base text-muted-foreground font-medium">
-              Calculate your exact campaign cost with zero hidden fees.
+              Select your platform and engagement volume for an instant transparent quote.
             </p>
           </div>
 
-          <div className="bg-card border-2 border-slate-900 rounded-[32px] p-6 sm:p-10 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,0.2)] grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+          <div className="bg-card border-2 border-slate-900 rounded-[32px] p-6 sm:p-10 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] dark:shadow-[8px_8px_0px_0px_rgba(255,255,255,0.2)] space-y-8">
             
-            {/* Range Controls (7 cols) */}
-            <div className="md:col-span-7 space-y-6">
-              <div className="space-y-2">
-                <div className="flex justify-between items-center text-sm font-extrabold">
-                  <span>Target Engagement Quantity</span>
-                  <span className="bg-[#B9FF66] text-slate-950 px-3 py-1 rounded-lg border border-slate-900 font-black text-base">
-                    {formatNumber(calcQuantity)} Engagements
-                  </span>
+            {/* Platform Selection Tabs */}
+            <div className="space-y-3">
+              <label className="text-xs font-black uppercase tracking-wider text-muted-foreground block">
+                1. Choose Platform & Service Type
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+                {PLATFORMS_DATA.map((plat) => (
+                  <button
+                    key={plat.id}
+                    type="button"
+                    onClick={() => handlePlatformChange(plat.id)}
+                    className={cn(
+                      "p-3 rounded-2xl border-2 text-left space-y-1 cursor-pointer transition-all",
+                      selectedPlatform === plat.id
+                        ? "bg-[#B9FF66] text-slate-950 border-slate-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] font-black"
+                        : "bg-muted/50 text-foreground border-slate-900/10 hover:border-slate-900 font-bold"
+                    )}
+                  >
+                    <div className="flex items-center gap-2">
+                      <PlatformIcon platform={plat.id} className="w-4 h-4" />
+                      <span className="text-xs truncate">{plat.name}</span>
+                    </div>
+                    <span className="text-[10px] opacity-80 block font-semibold">₦{plat.defaultRate}/unit</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center pt-2">
+              
+              {/* Range Controls */}
+              <div className="md:col-span-7 space-y-6">
+                <div className="space-y-3">
+                  <div className="flex justify-between items-center text-sm font-extrabold">
+                    <span>Target Quantity</span>
+                    <span className="bg-[#B9FF66] text-slate-950 px-3 py-1 rounded-lg border border-slate-900 font-black text-base">
+                      {formatNumber(calcQuantity)} Engagements
+                    </span>
+                  </div>
+
+                  {/* Quantity Presets */}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {[500, 1000, 2500, 5000, 10000, 25000].map((qty) => (
+                      <button
+                        key={qty}
+                        type="button"
+                        onClick={() => setCalcQuantity(qty)}
+                        className={cn(
+                          "px-2.5 py-1 rounded-lg text-xs font-black border transition-all cursor-pointer",
+                          calcQuantity === qty
+                            ? "bg-slate-950 text-white border-slate-900"
+                            : "bg-muted text-muted-foreground border-slate-900/10 hover:border-slate-900"
+                        )}
+                      >
+                        {qty >= 1000 ? `${qty / 1000}k` : qty}
+                      </button>
+                    ))}
+                  </div>
+
+                  <input
+                    type="range"
+                    min={100}
+                    max={50000}
+                    step={100}
+                    value={calcQuantity}
+                    onChange={(e) => setCalcQuantity(Number(e.target.value))}
+                    className="w-full h-3 bg-muted rounded-lg appearance-none cursor-pointer accent-slate-950 dark:accent-[#B9FF66]"
+                  />
+                  <div className="flex justify-between text-xs font-bold text-muted-foreground">
+                    <span>100</span>
+                    <span>25,000</span>
+                    <span>50,000</span>
+                  </div>
                 </div>
-                <input
-                  type="range"
-                  min={100}
-                  max={50000}
-                  step={100}
-                  value={calcQuantity}
-                  onChange={(e) => setCalcQuantity(Number(e.target.value))}
-                  className="w-full h-3 bg-muted rounded-lg appearance-none cursor-pointer accent-slate-950 dark:accent-[#B9FF66]"
-                />
-                <div className="flex justify-between text-xs font-bold text-muted-foreground">
-                  <span>100</span>
-                  <span>25,000</span>
-                  <span>50,000</span>
+
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center text-sm font-extrabold">
+                    <span>Rate per Unit</span>
+                    <span className="bg-[#B9FF66] text-slate-950 px-3 py-1 rounded-lg border border-slate-900 font-black text-base">
+                      ₦{calcRate}.00 / unit
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={10}
+                    max={100}
+                    step={1}
+                    value={calcRate}
+                    onChange={(e) => setCalcRate(Number(e.target.value))}
+                    className="w-full h-3 bg-muted rounded-lg appearance-none cursor-pointer accent-slate-950 dark:accent-[#B9FF66]"
+                  />
+                  <div className="flex justify-between text-xs font-bold text-muted-foreground">
+                    <span>₦10.00</span>
+                    <span>₦50.00</span>
+                    <span>₦100.00</span>
+                  </div>
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <div className="flex justify-between items-center text-sm font-extrabold">
+              {/* Price Output Box */}
+              <div className="md:col-span-5 bg-slate-950 text-white rounded-[24px] border-2 border-slate-900 p-6 space-y-4 shadow-[4px_4px_0px_0px_rgba(185,255,102,1)]">
+                <div className="flex justify-between text-xs font-bold text-slate-300">
+                  <span>Selected Network</span>
+                  <span className="text-white font-black capitalize">{selectedPlatform}</span>
+                </div>
+
+                <div className="flex justify-between text-xs font-bold text-slate-300">
+                  <span>Target Volume</span>
+                  <span className="text-white font-black">{formatNumber(calcQuantity)} units</span>
+                </div>
+
+                <div className="flex justify-between text-xs font-bold text-slate-300">
                   <span>Unit Rate</span>
-                  <span className="bg-[#B9FF66] text-slate-950 px-3 py-1 rounded-lg border border-slate-900 font-black text-base">
-                    ₦{calcRate}.00 / unit
-                  </span>
+                  <span className="text-white font-black">₦{calcRate}.00 / unit</span>
                 </div>
-                <input
-                  type="range"
-                  min={10}
-                  max={100}
-                  step={5}
-                  value={calcRate}
-                  onChange={(e) => setCalcRate(Number(e.target.value))}
-                  className="w-full h-3 bg-muted rounded-lg appearance-none cursor-pointer accent-slate-950 dark:accent-[#B9FF66]"
-                />
-                <div className="flex justify-between text-xs font-bold text-muted-foreground">
-                  <span>₦10.00</span>
-                  <span>₦50.00</span>
-                  <span>₦100.00</span>
+
+                <div className="border-t border-slate-800 pt-4 flex justify-between items-center">
+                  <span className="text-xs font-black uppercase text-slate-400">TOTAL COST</span>
+                  <span className="text-3xl font-black text-[#B9FF66]">{formatCurrency(calcTotal)}</span>
                 </div>
+
+                <NavLink
+                  to={isAuthenticated ? "/campaigns/new" : "/register"}
+                  className="w-full h-12 rounded-xl bg-[#B9FF66] text-slate-950 font-black text-sm flex items-center justify-center gap-2 border-2 border-slate-900 hover:bg-[#a8f54e] transition-all"
+                >
+                  <span>Launch This Campaign</span>
+                  <ArrowUpRight className="w-4 h-4" />
+                </NavLink>
               </div>
+
             </div>
-
-            {/* Price Output Box (5 cols) */}
-            <div className="md:col-span-5 bg-slate-950 text-white rounded-[24px] border-2 border-slate-900 p-6 space-y-4 shadow-[4px_4px_0px_0px_rgba(185,255,102,1)]">
-              <div className="flex justify-between text-xs font-bold text-slate-300">
-                <span>Quantity</span>
-                <span className="text-white font-black">{formatNumber(calcQuantity)} units</span>
-              </div>
-
-              <div className="flex justify-between text-xs font-bold text-slate-300">
-                <span>Unit Rate</span>
-                <span className="text-white font-black">₦{calcRate}.00 / unit</span>
-              </div>
-
-              <div className="border-t border-slate-800 pt-4 flex justify-between items-center">
-                <span className="text-xs font-black uppercase text-slate-400">TOTAL PRICE</span>
-                <span className="text-3xl font-black text-[#B9FF66]">{formatCurrency(calcTotal)}</span>
-              </div>
-
-              <NavLink
-                to={isAuthenticated ? "/campaigns/new" : "/register"}
-                className="w-full h-12 rounded-xl bg-[#B9FF66] text-slate-950 font-black text-sm flex items-center justify-center gap-2 border-2 border-slate-900 hover:bg-[#a8f54e] transition-all"
-              >
-                <span>Launch This Order</span>
-                <ArrowUpRight className="w-4 h-4" />
-              </NavLink>
-            </div>
-
           </div>
         </div>
       </section>
 
-      {/* ── Testimonials Section (Goviraa Style) ───────────────────────── */}
+      {/* ── Testimonials Section ────────────────────────────────────────── */}
       <section id="testimonials" className="py-20 border-b-2 border-slate-900/10 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           
@@ -806,7 +966,7 @@ export function LandingPage() {
             {TESTIMONIALS_DATA.map((t, index) => (
               <div
                 key={index}
-                className="bg-card text-foreground border-2 border-slate-900 rounded-[28px] p-8 flex flex-col justify-between space-y-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_rgba(255,255,255,0.1)]"
+                className="bg-card text-foreground border-2 border-slate-900 rounded-[28px] p-8 flex flex-col justify-between space-y-6 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] dark:shadow-[6px_6px_0px_0px_rgba(255,255,255,0.1)] hover:-translate-y-1 transition-all"
               >
                 <div className="space-y-4">
                   <div className="flex text-amber-500 gap-1">
@@ -836,7 +996,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* ── FAQ Accordion Section (WizardZ & Goviraa Style) ─────────────── */}
+      {/* ── FAQ Section ─────────────────────────────────────────────────── */}
       <section id="faq" className="py-20 border-b-2 border-slate-900/10 dark:border-slate-800">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           
@@ -860,7 +1020,7 @@ export function LandingPage() {
                   <button
                     type="button"
                     onClick={() => setOpenFaq(isOpen ? null : index)}
-                    className="w-full p-6 text-left flex items-center justify-between gap-4 font-black text-base sm:text-lg text-foreground"
+                    className="w-full p-6 text-left flex items-center justify-between gap-4 font-black text-base sm:text-lg text-foreground cursor-pointer"
                   >
                     <span>{faq.q}</span>
                     <div className={cn(
@@ -882,7 +1042,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* ── Bottom CTA & Footer Section ─────────────────────────────────── */}
+      {/* ── Footer ──────────────────────────────────────────────────────── */}
       <footer className="bg-slate-950 text-white pt-16 pb-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           

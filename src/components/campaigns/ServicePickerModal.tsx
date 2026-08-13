@@ -35,15 +35,15 @@ export function ServicePickerModal({ open, onOpenChange, types, selectedTypeId, 
               }}
               className={cn(
                 "w-full flex items-center gap-3 rounded-xl border p-3 text-left transition-colors",
-                isSelected ? "border-primary bg-primary/5" : "border-border/70 hover:border-primary/40 hover:bg-muted/40",
+                isSelected ? "border-primary bg-muted/60" : "border-border/70 hover:border-primary/40 hover:bg-muted/40",
               )}
             >
-              <div className="w-8 h-8 rounded-lg bg-brand-surface text-primary flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-muted text-primary flex items-center justify-center shrink-0">
                 <PlatformIcon platform={type.platform} className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-black text-foreground truncate">{type.display_name}</p>
-                <p className="text-[10px] font-bold text-primary mt-0.5">
+                <p className="text-xs font-bold text-foreground truncate">{type.display_name}</p>
+                <p className="text-[11px] font-semibold text-primary mt-0.5">
                   {formatCurrency(centsToAmount(type.price_per_1000_cents ?? type.default_unit_price_cents * 1000), currency)} / 1000{" "}
                   {type.unit_label}s
                 </p>
@@ -59,9 +59,9 @@ export function ServicePickerModal({ open, onOpenChange, types, selectedTypeId, 
   if (isMobile) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="bottom" className="max-h-[85vh] rounded-t-3xl">
+        <SheetContent side="bottom" className="max-h-[85vh] rounded-t-2xl bg-card border-t border-border">
           <SheetHeader>
-            <SheetTitle>Select a Service</SheetTitle>
+            <SheetTitle className="text-base font-bold">Select a Service</SheetTitle>
           </SheetHeader>
           <div className="px-4 pb-4 overflow-y-auto">{list}</div>
         </SheetContent>
@@ -71,9 +71,9 @@ export function ServicePickerModal({ open, onOpenChange, types, selectedTypeId, 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg rounded-2xl bg-card border border-border">
         <DialogHeader>
-          <DialogTitle>Select a Service</DialogTitle>
+          <DialogTitle className="text-base font-bold">Select a Service</DialogTitle>
         </DialogHeader>
         {list}
       </DialogContent>

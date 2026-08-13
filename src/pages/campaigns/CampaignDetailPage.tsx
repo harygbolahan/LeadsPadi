@@ -30,14 +30,14 @@ const BUDGET_ADJUSTABLE = new Set<CampaignStatus>(["active", "paused", "syncing"
 const TERMINAL = new Set<CampaignStatus>(["rejected", "completed", "cancelled"])
 
 const REVIEW_STATUS_META: Record<CampaignAsset["review_status"], { label: string; color: string; bg: string }> = {
-  not_required: { label: "Ready", color: "text-success", bg: "bg-success/10" },
-  pending: { label: "Pending Review", color: "text-warning", bg: "bg-warning/10" },
-  approved: { label: "Approved", color: "text-success", bg: "bg-success/10" },
+  not_required: { label: "Ready", color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-500/10" },
+  pending: { label: "Pending Review", color: "text-amber-600 dark:text-amber-400", bg: "bg-amber-500/10" },
+  approved: { label: "Approved", color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-500/10" },
   rejected: { label: "Rejected", color: "text-destructive", bg: "bg-destructive/10" },
 }
 
 const inputClass =
-  "w-full h-11 px-3.5 text-xs bg-muted/60 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold"
+  "w-full h-10 px-3.5 text-xs bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-medium"
 
 function toDatetimeLocal(iso: string | null): string {
   if (!iso) return ""
@@ -110,8 +110,8 @@ export function CampaignDetailPage() {
     return (
       <div className="space-y-6">
         <Skeleton className="h-6 w-40 rounded-lg" />
-        <Skeleton className="h-48 w-full rounded-3xl" />
-        <Skeleton className="h-32 w-full rounded-3xl" />
+        <Skeleton className="h-48 w-full rounded-2xl" />
+        <Skeleton className="h-32 w-full rounded-2xl" />
       </div>
     )
   }
@@ -121,7 +121,7 @@ export function CampaignDetailPage() {
       <div className="flex flex-col items-center justify-center py-24 text-center space-y-3">
         <p className="text-xl font-bold text-foreground">Campaign not found</p>
         <p className="text-xs text-muted-foreground max-w-sm">The campaign you are looking for does not exist or has been removed.</p>
-        <NavLink to="/campaigns" className="text-primary text-xs font-bold hover:underline flex items-center gap-1">
+        <NavLink to="/campaigns" className="text-primary text-xs font-semibold hover:underline flex items-center gap-1">
           <ArrowLeft className="w-4 h-4" /> Back to Campaign History
         </NavLink>
       </div>
@@ -290,50 +290,50 @@ export function CampaignDetailPage() {
   return (
     <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-6">
       {toastMessage && (
-        <div className="fixed top-4 right-4 z-60 bg-foreground text-background px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg">
+        <div className="fixed top-4 right-4 z-50 bg-foreground text-background px-4 py-2.5 rounded-xl text-xs font-semibold shadow-md">
           {toastMessage}
         </div>
       )}
 
       <motion.div variants={staggerItem}>
-        <NavLink to="/campaigns" className="inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-primary transition-colors">
+        <NavLink to="/campaigns" className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary transition-colors">
           <ArrowLeft className="w-4 h-4" /> Back to Campaign History
         </NavLink>
       </motion.div>
 
       {actionError && (
-        <motion.div variants={staggerItem} className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs font-semibold text-destructive">
+        <motion.div variants={staggerItem} className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{actionError}</span>
         </motion.div>
       )}
 
       {campaign.status === "rejected" && campaign.rejection_reason && (
-        <motion.div variants={staggerItem} className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs font-semibold text-destructive">
+        <motion.div variants={staggerItem} className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive">
           <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span><strong>Rejected:</strong> {campaign.rejection_reason}</span>
         </motion.div>
       )}
 
       {/* Hero Header */}
-      <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 p-6 sm:p-7 shadow-sm space-y-6">
+      <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border p-5 sm:p-7 shadow-sm space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex items-start gap-4 min-w-0">
-            <div className="w-14 h-14 rounded-2xl bg-brand-surface text-primary flex items-center justify-center shrink-0">
-              <PlatformIcon platform={campaign.campaign_type.platform} className="w-7 h-7" />
+            <div className="w-12 h-12 rounded-xl bg-muted text-primary flex items-center justify-center shrink-0">
+              <PlatformIcon platform={campaign.campaign_type.platform} className="w-6 h-6" />
             </div>
-            <div className="space-y-1.5 min-w-0">
+            <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge className={cn("text-xs font-black px-2.5 py-0.5 border-0 rounded-md", status.bg, status.color)}>
+                <Badge className={cn("text-xs font-semibold px-2.5 py-0.5 border-0 rounded-md", status.bg, status.color)}>
                   {status.label}
                 </Badge>
-                <span className="text-xs font-extrabold text-muted-foreground uppercase tracking-wider">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   {campaign.campaign_type.display_name}
                 </span>
               </div>
-              <h1 className="text-xl sm:text-2xl font-black text-foreground tracking-tight leading-snug">{campaign.name}</h1>
+              <h1 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight leading-snug">{campaign.name}</h1>
               {campaign.description && <p className="text-xs text-muted-foreground max-w-lg">{campaign.description}</p>}
-              <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground pt-0.5">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground pt-1">
                 <span className="flex items-center gap-1 font-medium">
                   <Clock className="w-3.5 h-3.5" /> Created {formatDate(campaign.created_at)}
                 </span>
@@ -358,7 +358,7 @@ export function CampaignDetailPage() {
                 type="button"
                 onClick={handleSubmit}
                 disabled={isMutating}
-                className="flex items-center gap-1.5 h-10 px-4 text-xs font-bold text-white bg-primary rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50"
+                className="flex items-center gap-1.5 h-10 px-4 text-xs font-semibold text-primary-foreground bg-primary rounded-xl hover:bg-primary/90 transition-colors disabled:opacity-50 shadow-sm"
               >
                 <Send className="w-4 h-4" /> Submit for Review
               </button>
@@ -368,7 +368,7 @@ export function CampaignDetailPage() {
                 type="button"
                 onClick={handlePause}
                 disabled={isMutating}
-                className="flex items-center gap-1.5 h-10 px-4 text-xs font-bold text-warning bg-warning/10 rounded-xl hover:bg-warning/20 transition-colors disabled:opacity-50"
+                className="flex items-center gap-1.5 h-10 px-4 text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 rounded-xl hover:bg-amber-500/20 transition-colors disabled:opacity-50"
               >
                 <Pause className="w-4 h-4" /> Pause Campaign
               </button>
@@ -378,7 +378,7 @@ export function CampaignDetailPage() {
                 type="button"
                 onClick={handleResume}
                 disabled={isMutating}
-                className="flex items-center gap-1.5 h-10 px-4 text-xs font-bold text-success bg-success/10 rounded-xl hover:bg-success/20 transition-colors disabled:opacity-50"
+                className="flex items-center gap-1.5 h-10 px-4 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 rounded-xl hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
               >
                 <Play className="w-4 h-4" /> Resume Campaign
               </button>
@@ -387,7 +387,7 @@ export function CampaignDetailPage() {
               <button
                 type="button"
                 onClick={openBudgetDialog}
-                className="flex items-center gap-1.5 h-10 px-4 text-xs font-bold text-muted-foreground bg-muted/70 rounded-xl hover:bg-muted transition-colors"
+                className="flex items-center gap-1.5 h-10 px-4 text-xs font-semibold text-muted-foreground bg-muted rounded-xl hover:bg-muted/80 transition-colors"
               >
                 <TrendingUp className="w-4 h-4" /> Adjust Budget
               </button>
@@ -396,7 +396,7 @@ export function CampaignDetailPage() {
               <button
                 type="button"
                 onClick={openEdit}
-                className="flex items-center gap-1.5 h-10 px-4 text-xs font-bold text-muted-foreground bg-muted/70 rounded-xl hover:bg-muted transition-colors"
+                className="flex items-center gap-1.5 h-10 px-4 text-xs font-semibold text-muted-foreground bg-muted rounded-xl hover:bg-muted/80 transition-colors"
               >
                 <Edit3 className="w-4 h-4" /> Edit
               </button>
@@ -405,7 +405,7 @@ export function CampaignDetailPage() {
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="flex items-center gap-1.5 h-10 px-4 text-xs font-bold text-destructive bg-destructive/10 rounded-xl hover:bg-destructive/20 transition-colors"
+                className="flex items-center gap-1.5 h-10 px-4 text-xs font-semibold text-destructive bg-destructive/10 rounded-xl hover:bg-destructive/20 transition-colors"
               >
                 <Trash2 className="w-4 h-4" /> Delete
               </button>
@@ -416,70 +416,64 @@ export function CampaignDetailPage() {
 
       {/* Metrics Grid */}
       <motion.div variants={staggerItem} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-card rounded-3xl border border-border/80 p-5 shadow-sm space-y-2">
+        <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-              <Zap className="w-3.5 h-3.5 text-info" /> Fulfillment
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+              <Zap className="w-3.5 h-3.5 text-primary" /> Fulfillment
             </span>
-            <span className="text-xs font-black text-foreground">{progress}%</span>
+            <span className="text-xs font-bold text-foreground">{progress}%</span>
           </div>
           <p className="text-2xl font-black text-foreground tracking-tight">{formatNumber(campaign.completed_units)}</p>
-          <p className="text-xs font-semibold text-muted-foreground">Target: {formatNumber(target)} {campaign.campaign_type.unit_label}s</p>
-          <Progress value={progress} className="h-2 rounded-full mt-2" />
+          <p className="text-xs font-medium text-muted-foreground">Target: {formatNumber(target)} {campaign.campaign_type.unit_label}s</p>
+          <Progress value={progress} className="h-1.5 rounded-full mt-2" />
         </div>
 
-        <div className="bg-card rounded-3xl border border-border/80 p-5 shadow-sm space-y-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+        <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-2">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
             <DollarSign className="w-3.5 h-3.5 text-primary" /> Budget
           </span>
           <p className="text-2xl font-black text-foreground tracking-tight">{formatCurrency(centsToAmount(campaign.budget_cents), currency)}</p>
-          <p className="text-xs font-semibold text-muted-foreground">Debited from your wallet</p>
+          <p className="text-xs font-medium text-muted-foreground">Debited from your wallet</p>
         </div>
 
-        <div className="bg-card rounded-3xl border border-border/80 p-5 shadow-sm space-y-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-            <DollarSign className="w-3.5 h-3.5 text-success" /> Spent
+        <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-2">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+            <DollarSign className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> Spent
           </span>
           <p className="text-2xl font-black text-foreground tracking-tight">{formatCurrency(centsToAmount(campaign.spent_cents), currency)}</p>
-          <p className="text-xs font-semibold text-muted-foreground">Actual spend so far</p>
+          <p className="text-xs font-medium text-muted-foreground">Actual spend so far</p>
         </div>
 
-        <div className="bg-card rounded-3xl border border-border/80 p-5 shadow-sm space-y-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-            <DollarSign className="w-3.5 h-3.5 text-warning" /> Unit Price
+        <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-2">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+            <DollarSign className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> Unit Price
           </span>
           <p className="text-2xl font-black text-foreground tracking-tight">
             {campaign.unit_price_cents ? formatCurrency(centsToAmount(campaign.unit_price_cents), currency) : "—"}
           </p>
-          <p className="text-xs font-semibold text-muted-foreground">Per {campaign.campaign_type.unit_label}</p>
+          <p className="text-xs font-medium text-muted-foreground">Per {campaign.campaign_type.unit_label}</p>
         </div>
       </motion.div>
 
       {/* Delivery Trend */}
-      <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 shadow-sm p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between pb-2 border-b border-border/50">
+      <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border shadow-sm p-5 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between pb-2 border-b border-border">
           <div>
-            <h3 className="text-sm font-black text-foreground tracking-tight flex items-center gap-2">
+            <h3 className="text-sm font-bold text-foreground tracking-tight flex items-center gap-2">
               <Activity className="w-4 h-4 text-primary" /> Delivery Trend
             </h3>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Daily units completed, last 30 days</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Daily units completed, last 30 days</p>
           </div>
         </div>
 
         {statsLoading ? (
-          <Skeleton className="h-[200px] w-full rounded-2xl" />
+          <Skeleton className="h-[200px] w-full rounded-xl" />
         ) : !statsHasActivity ? (
           <p className="text-xs text-muted-foreground text-center py-8">No delivery activity yet in this range.</p>
         ) : (
           <div className="w-full min-w-0 overflow-hidden">
             <ResponsiveContainer minWidth={0} width="100%" height={200}>
               <AreaChart data={statsChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="unitsGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#8B5CF6" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} opacity={0.5} />
                 <XAxis
                   dataKey="date"
@@ -490,10 +484,10 @@ export function CampaignDetailPage() {
                 />
                 <YAxis tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} allowDecimals={false} />
                 <Tooltip
-                  contentStyle={{ borderRadius: 16, fontSize: 11, border: "1px solid var(--border)" }}
+                  contentStyle={{ borderRadius: 12, fontSize: 11, border: "1px solid var(--border)", background: "var(--card)" }}
                   formatter={(value) => [formatNumber(Number(value) || 0), campaign.campaign_type.unit_label]}
                 />
-                <Area type="monotone" dataKey="units" stroke="#8B5CF6" strokeWidth={2.5} fill="url(#unitsGrad)" />
+                <Area type="monotone" dataKey="units" stroke="var(--primary)" strokeWidth={2} fill="var(--primary)" fillOpacity={0.15} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -502,13 +496,13 @@ export function CampaignDetailPage() {
 
       {/* Campaign Fields */}
       {Object.keys(campaign.fields ?? {}).length > 0 && (
-        <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 shadow-sm p-6 space-y-4">
-          <h3 className="text-sm font-black text-foreground tracking-tight pb-3 border-b border-border/60">Campaign Details</h3>
+        <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border shadow-sm p-5 sm:p-6 space-y-4">
+          <h3 className="text-sm font-bold text-foreground tracking-tight pb-3 border-b border-border">Campaign Details</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {Object.entries(campaign.fields).map(([key, value]) => (
-              <div key={key} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-muted/40 text-xs">
-                <span className="text-muted-foreground font-semibold capitalize">{key.replace(/_/g, " ")}</span>
-                <span className="font-extrabold text-foreground truncate max-w-[60%] text-right">{String(value)}</span>
+              <div key={key} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-muted/40 border border-border/60 text-xs">
+                <span className="text-muted-foreground font-medium capitalize">{key.replace(/_/g, " ")}</span>
+                <span className="font-bold text-foreground truncate max-w-[60%] text-right">{String(value)}</span>
               </div>
             ))}
           </div>
@@ -516,12 +510,12 @@ export function CampaignDetailPage() {
       )}
 
       {/* Assets */}
-      <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 shadow-sm p-6 space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-border/60">
-          <h3 className="text-sm font-black text-foreground tracking-tight flex items-center gap-2">
+      <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border shadow-sm p-5 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-border">
+          <h3 className="text-sm font-bold text-foreground tracking-tight flex items-center gap-2">
             <Paperclip className="w-4 h-4 text-primary" /> Creative Assets
             {campaign.campaign_type.requires_asset && (
-              <span className="text-[10px] font-bold text-warning bg-warning/10 px-2 py-0.5 rounded-md">Required</span>
+              <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md">Required</span>
             )}
           </h3>
           {!TERMINAL.has(campaign.status) && (
@@ -529,9 +523,9 @@ export function CampaignDetailPage() {
               type="button"
               onClick={handleUploadClick}
               disabled={uploadAsset.isPending}
-              className="flex items-center gap-1.5 h-8 px-3 rounded-xl bg-primary/10 text-primary font-bold text-[11px] hover:bg-primary/20 transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 h-8 px-3 rounded-lg bg-muted text-foreground font-semibold text-xs hover:bg-muted/80 transition-colors disabled:opacity-50"
             >
-              <Upload className="w-3.5 h-3.5" /> {uploadAsset.isPending ? "Uploading…" : "Upload Asset"}
+              <Upload className="w-3.5 h-3.5 text-primary" /> {uploadAsset.isPending ? "Uploading..." : "Upload Asset"}
             </button>
           )}
           <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileChange} />
@@ -544,20 +538,20 @@ export function CampaignDetailPage() {
             {campaign.assets.map((asset) => {
               const reviewMeta = REVIEW_STATUS_META[asset.review_status]
               return (
-                <div key={asset.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-muted/40">
+                <div key={asset.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-muted/40 border border-border/60">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-xl bg-card border border-border/60 flex items-center justify-center shrink-0 text-muted-foreground">
+                    <div className="w-8 h-8 rounded-lg bg-card border border-border flex items-center justify-center shrink-0 text-muted-foreground">
                       {asset.mime_type.startsWith("image/") ? <FileImage className="w-4 h-4" /> : <FileIcon className="w-4 h-4" />}
                     </div>
                     <div className="min-w-0">
-                      <a href={asset.url} target="_blank" rel="noopener noreferrer" className="text-xs font-extrabold text-foreground hover:text-primary truncate block">
+                      <a href={asset.url} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-foreground hover:text-primary truncate block">
                         {asset.original_name}
                       </a>
                       <p className="text-[11px] text-muted-foreground">{(asset.size_bytes / 1024).toFixed(0)} KB</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <Badge className={cn("text-[10px] font-black px-2 py-0.5 border-0 rounded-md", reviewMeta.bg, reviewMeta.color)}>
+                    <Badge className={cn("text-[10px] font-semibold px-2 py-0.5 border-0 rounded-md", reviewMeta.bg, reviewMeta.color)}>
                       {reviewMeta.label}
                     </Badge>
                     {!TERMINAL.has(campaign.status) && (
@@ -580,9 +574,9 @@ export function CampaignDetailPage() {
 
       {/* Edit Drawer */}
       <Sheet open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <SheetContent side="right" className="p-6 sm:max-w-md w-full space-y-6 overflow-y-auto">
-          <SheetHeader className="p-0 border-b border-border/50 pb-4">
-            <SheetTitle className="text-lg font-black text-foreground">Edit Campaign</SheetTitle>
+        <SheetContent side="right" className="p-6 sm:max-w-md w-full space-y-6 overflow-y-auto bg-card border-l border-border">
+          <SheetHeader className="p-0 border-b border-border pb-4">
+            <SheetTitle className="text-base font-bold text-foreground">Edit Campaign</SheetTitle>
             <SheetDescription className="text-xs text-muted-foreground">
               {isFullyEditable
                 ? "This campaign is still editable in full."
@@ -593,14 +587,14 @@ export function CampaignDetailPage() {
           {editForm && (
             <form onSubmit={handleSaveEdit} className="space-y-4">
               {editError && (
-                <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">
+                <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive">
                   <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{editError}</span>
                 </div>
               )}
 
               <div>
-                <label htmlFor="edit-name" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Name</label>
+                <label htmlFor="edit-name" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">Name</label>
                 <input
                   id="edit-name"
                   type="text"
@@ -614,7 +608,7 @@ export function CampaignDetailPage() {
               </div>
 
               <div>
-                <label htmlFor="edit-description" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Description</label>
+                <label htmlFor="edit-description" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">Description</label>
                 <textarea
                   id="edit-description"
                   rows={3}
@@ -629,7 +623,7 @@ export function CampaignDetailPage() {
                 <>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label htmlFor="edit-target-units" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">
+                      <label htmlFor="edit-target-units" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">
                         Target {campaign.campaign_type.unit_label}s
                       </label>
                       <input
@@ -642,7 +636,7 @@ export function CampaignDetailPage() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="edit-unit-price" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Unit Price</label>
+                      <label htmlFor="edit-unit-price" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">Unit Price</label>
                       <input
                         id="edit-unit-price"
                         type="number"
@@ -658,7 +652,7 @@ export function CampaignDetailPage() {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label htmlFor="edit-starts-at" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">Start Date</label>
+                      <label htmlFor="edit-starts-at" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">Start Date</label>
                       <input
                         id="edit-starts-at"
                         type="datetime-local"
@@ -668,7 +662,7 @@ export function CampaignDetailPage() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="edit-ends-at" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">End Date</label>
+                      <label htmlFor="edit-ends-at" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">End Date</label>
                       <input
                         id="edit-ends-at"
                         type="datetime-local"
@@ -680,8 +674,8 @@ export function CampaignDetailPage() {
                   </div>
 
                   {Object.keys(campaign.campaign_type.required_fields_schema?.properties ?? {}).length > 0 && (
-                    <div className="pt-2 border-t border-border/50">
-                      <p className="text-xs font-extrabold text-foreground mb-2 uppercase tracking-wider">{campaign.campaign_type.display_name} Details</p>
+                    <div className="pt-2 border-t border-border">
+                      <p className="text-xs font-semibold text-foreground mb-2 uppercase tracking-wider">{campaign.campaign_type.display_name} Details</p>
                       <DynamicFieldsForm
                         schema={campaign.campaign_type.required_fields_schema}
                         values={editForm.fields}
@@ -692,16 +686,16 @@ export function CampaignDetailPage() {
                 </>
               )}
 
-              <SheetFooter className="p-0 pt-4 border-t border-border/50 flex flex-row gap-2">
-                <button type="button" onClick={() => setIsEditOpen(false)} className="flex-1 h-11 rounded-xl border border-border text-foreground font-bold text-xs hover:bg-muted">
+              <SheetFooter className="p-0 pt-4 border-t border-border flex flex-row gap-2">
+                <button type="button" onClick={() => setIsEditOpen(false)} className="flex-1 h-10 rounded-xl border border-border text-foreground font-semibold text-xs hover:bg-muted transition-colors">
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={updateCampaign.isPending}
-                  className="flex-1 h-11 rounded-xl bg-primary text-white font-extrabold text-xs shadow-md shadow-primary/20 hover:bg-primary/90 disabled:opacity-60"
+                  className="flex-1 h-10 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-sm hover:bg-primary/90 transition-colors disabled:opacity-60"
                 >
-                  {updateCampaign.isPending ? "Saving…" : "Save Changes"}
+                  {updateCampaign.isPending ? "Saving..." : "Save Changes"}
                 </button>
               </SheetFooter>
             </form>
@@ -711,20 +705,20 @@ export function CampaignDetailPage() {
 
       {/* Budget Adjust Dialog */}
       <Dialog open={isBudgetOpen} onOpenChange={setIsBudgetOpen}>
-        <DialogContent className="sm:max-w-md rounded-3xl p-6 bg-card border border-border shadow-2xl">
+        <DialogContent className="sm:max-w-md rounded-2xl p-6 bg-card border border-border shadow-xl">
           <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-2">
-              <TrendingUp className="w-6 h-6" />
+            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-2">
+              <TrendingUp className="w-5 h-5" />
             </div>
-            <DialogTitle className="text-lg font-black text-foreground">Adjust Budget</DialogTitle>
+            <DialogTitle className="text-base font-bold text-foreground">Adjust Budget</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed mt-1">
-              Set a new total target ({campaign.campaign_type.unit_label}s). Increasing debits more budget from your wallet;
+              Set a new target ({campaign.campaign_type.unit_label}s). Increasing debits more budget from your wallet;
               decreasing refunds the excess back.
             </DialogDescription>
           </DialogHeader>
 
           {budgetError && (
-            <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive mt-2">
+            <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive mt-2">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{budgetError}</span>
             </div>
@@ -732,7 +726,7 @@ export function CampaignDetailPage() {
 
           <div className="space-y-3 mt-2">
             <div>
-              <label htmlFor="budget-target-units" className="text-xs font-extrabold text-foreground mb-1 block uppercase tracking-wider">
+              <label htmlFor="budget-target-units" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">
                 New Target (current: {formatNumber(campaign.target_units ?? 0)})
               </label>
               <input
@@ -744,13 +738,13 @@ export function CampaignDetailPage() {
                 className={inputClass}
               />
             </div>
-            <div className="flex items-center justify-between p-3 rounded-xl bg-muted/40 text-xs">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-muted/40 border border-border text-xs">
               <span className="text-muted-foreground font-semibold">New Budget</span>
-              <span className="font-black text-foreground flex items-center gap-1">
+              <span className="font-bold text-foreground flex items-center gap-1">
                 {budgetTargetUnits > (campaign.target_units ?? 0) ? (
-                  <PlusCircle className="w-3.5 h-3.5 text-success" />
+                  <PlusCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 ) : budgetTargetUnits < (campaign.target_units ?? 0) ? (
-                  <MinusCircle className="w-3.5 h-3.5 text-warning" />
+                  <MinusCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                 ) : null}
                 {formatCurrency(centsToAmount(budgetTargetUnits * (campaign.unit_price_cents ?? 0)), currency)}
               </span>
@@ -758,16 +752,16 @@ export function CampaignDetailPage() {
           </div>
 
           <DialogFooter className="mt-4 flex flex-row gap-2">
-            <button type="button" onClick={() => setIsBudgetOpen(false)} className="flex-1 h-11 rounded-xl border border-border text-foreground font-extrabold text-xs hover:bg-muted">
+            <button type="button" onClick={() => setIsBudgetOpen(false)} className="flex-1 h-10 rounded-xl border border-border text-foreground font-semibold text-xs hover:bg-muted transition-colors">
               Cancel
             </button>
             <button
               type="button"
               onClick={handleBudgetSave}
               disabled={increaseBudget.isPending || decreaseBudget.isPending}
-              className="flex-1 h-11 rounded-xl bg-primary text-white font-extrabold text-xs shadow-md shadow-primary/20 hover:bg-primary/90 disabled:opacity-60"
+              className="flex-1 h-10 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-sm hover:bg-primary/90 transition-colors disabled:opacity-60"
             >
-              {increaseBudget.isPending || decreaseBudget.isPending ? "Saving…" : "Save"}
+              {increaseBudget.isPending || decreaseBudget.isPending ? "Saving..." : "Save"}
             </button>
           </DialogFooter>
         </DialogContent>
@@ -775,56 +769,55 @@ export function CampaignDetailPage() {
 
       {/* Confirm Delete */}
       <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <DialogContent className="sm:max-w-md rounded-3xl p-6 bg-card border border-border shadow-2xl">
+        <DialogContent className="sm:max-w-md rounded-2xl p-6 bg-card border border-border shadow-xl">
           <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mb-2">
-              <Trash2 className="w-6 h-6" />
+            <div className="w-10 h-10 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center mb-2">
+              <Trash2 className="w-5 h-5" />
             </div>
-            <DialogTitle className="text-lg font-black text-foreground">Delete This Draft?</DialogTitle>
+            <DialogTitle className="text-base font-bold text-foreground">Delete Draft Campaign?</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed mt-1">
-              This permanently deletes <span className="font-bold text-foreground">{campaign.name}</span>. This can't be undone.
+              This permanently deletes <span className="font-semibold text-foreground">{campaign.name}</span>. This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="mt-4 flex flex-row gap-2">
-            <button type="button" onClick={() => setConfirmDelete(false)} className="flex-1 h-11 rounded-xl border border-border text-foreground font-extrabold text-xs hover:bg-muted">
+            <button type="button" onClick={() => setConfirmDelete(false)} className="flex-1 h-10 rounded-xl border border-border text-foreground font-semibold text-xs hover:bg-muted transition-colors">
               Keep Draft
             </button>
             <button
               type="button"
               onClick={handleDelete}
               disabled={deleteCampaign.isPending}
-              className="flex-1 h-11 rounded-xl bg-destructive text-white font-extrabold text-xs shadow-md shadow-destructive/20 hover:bg-destructive/90 disabled:opacity-60"
+              className="flex-1 h-10 rounded-xl bg-destructive text-white font-semibold text-xs shadow-sm hover:bg-destructive/90 transition-colors disabled:opacity-60"
             >
-              {deleteCampaign.isPending ? "Deleting…" : "Yes, Delete"}
+              {deleteCampaign.isPending ? "Deleting..." : "Delete Campaign"}
             </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-
       {/* Confirm Delete Asset */}
       <Dialog open={!!confirmDeleteAsset} onOpenChange={(open) => !open && setConfirmDeleteAsset(null)}>
-        <DialogContent className="sm:max-w-md rounded-3xl p-6 bg-card border border-border shadow-2xl">
+        <DialogContent className="sm:max-w-md rounded-2xl p-6 bg-card border border-border shadow-xl">
           <DialogHeader>
-            <div className="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center mb-2">
-              <Trash2 className="w-6 h-6" />
+            <div className="w-10 h-10 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center mb-2">
+              <Trash2 className="w-5 h-5" />
             </div>
-            <DialogTitle className="text-lg font-black text-foreground">Remove Asset?</DialogTitle>
+            <DialogTitle className="text-base font-bold text-foreground">Remove Asset?</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed mt-1">
-              <span className="font-bold text-foreground">{confirmDeleteAsset?.original_name}</span> will be removed from this campaign.
+              <span className="font-semibold text-foreground">{confirmDeleteAsset?.original_name}</span> will be removed from this campaign.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="mt-4 flex flex-row gap-2">
-            <button type="button" onClick={() => setConfirmDeleteAsset(null)} className="flex-1 h-11 rounded-xl border border-border text-foreground font-extrabold text-xs hover:bg-muted">
+            <button type="button" onClick={() => setConfirmDeleteAsset(null)} className="flex-1 h-10 rounded-xl border border-border text-foreground font-semibold text-xs hover:bg-muted transition-colors">
               Keep Asset
             </button>
             <button
               type="button"
               onClick={handleDeleteAsset}
               disabled={deleteAsset.isPending}
-              className="flex-1 h-11 rounded-xl bg-destructive text-white font-extrabold text-xs shadow-md shadow-destructive/20 hover:bg-destructive/90 disabled:opacity-60"
+              className="flex-1 h-10 rounded-xl bg-destructive text-white font-semibold text-xs shadow-sm hover:bg-destructive/90 transition-colors disabled:opacity-60"
             >
-              {deleteAsset.isPending ? "Removing…" : "Yes, Remove"}
+              {deleteAsset.isPending ? "Removing..." : "Remove Asset"}
             </button>
           </DialogFooter>
         </DialogContent>

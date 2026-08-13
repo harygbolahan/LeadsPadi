@@ -11,10 +11,10 @@ interface NotificationsDrawerProps {
 }
 
 const VARIANT_ICON = {
-  success: <CheckCircle2 className="w-4 h-4 text-success" />,
-  warning: <AlertTriangle className="w-4 h-4 text-warning" />,
+  success: <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
+  warning: <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />,
   error: <XCircle className="w-4 h-4 text-destructive" />,
-  info: <Info className="w-4 h-4 text-info" />,
+  info: <Info className="w-4 h-4 text-primary" />,
 }
 
 export function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProps) {
@@ -25,14 +25,14 @@ export function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProp
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="fixed inset-0 z-50 flex justify-end font-sans">
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
           />
 
           {/* Slide Over Panel */}
@@ -41,12 +41,12 @@ export function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProp
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="relative w-full max-w-sm bg-card h-full z-10 flex flex-col border-l border-border shadow-2xl"
+            className="relative w-full max-w-sm bg-card h-full z-10 flex flex-col border-l border-border shadow-xl"
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-5 border-b border-border bg-brand-surface/30">
+            <div className="flex items-center justify-between p-4 sm:p-5 border-b border-border bg-muted/30">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-primary text-white flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold">
                   <Bell className="w-4 h-4" />
                 </div>
                 <div>
@@ -56,7 +56,7 @@ export function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProp
               </div>
               <button
                 onClick={onClose}
-                className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground"
+                className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -70,14 +70,14 @@ export function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProp
                 notifications.map((item) => (
                   <div
                     key={item.id}
-                    className={`p-4 flex items-start gap-3 hover:bg-muted/30 transition-colors ${item.is_read ? "" : "bg-brand-surface/40 dark:bg-muted/30"}`}
+                    className={`p-4 flex items-start gap-3 hover:bg-muted/40 transition-colors ${item.is_read ? "" : "bg-muted/30"}`}
                   >
-                    <div className="w-8 h-8 rounded-xl bg-brand-surface flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <div className="w-8 h-8 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 mt-0.5">
                       {VARIANT_ICON[getNotificationVariant(item.type)]}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{item.message}</p>
-                      <span className="text-[10px] text-muted-foreground mt-1 block">{timeAgo(item.created_at)}</span>
+                      <p className="text-xs text-foreground leading-relaxed font-medium">{item.message}</p>
+                      <span className="text-[10px] text-muted-foreground mt-1 block font-semibold">{timeAgo(item.created_at)}</span>
                     </div>
                   </div>
                 ))
@@ -89,14 +89,14 @@ export function NotificationsDrawer({ isOpen, onClose }: NotificationsDrawerProp
               <button
                 onClick={() => markAllRead.mutate()}
                 disabled={markAllRead.isPending}
-                className="text-xs font-bold text-primary hover:underline flex items-center gap-1 disabled:opacity-50"
+                className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 disabled:opacity-50"
               >
                 <Check className="w-3.5 h-3.5" /> Mark all read
               </button>
               <NavLink
                 to="/notifications"
                 onClick={onClose}
-                className="text-xs font-bold text-foreground hover:underline"
+                className="text-xs font-semibold text-foreground hover:underline"
               >
                 View all →
               </NavLink>

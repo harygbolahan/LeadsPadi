@@ -8,6 +8,7 @@ const jsonResponse = (body: unknown, status = 200) =>
 const fakeUser = {
   id: "9c1f6b2e-1a3d-4e2f-8b3a-2f6a9d0c1e11",
   name: "Jane Advertiser",
+  username: "janeadvertiser",
   email: "jane@example.com",
   phone: null,
   email_verified_at: null,
@@ -62,7 +63,9 @@ describe("authStore", () => {
 
     await useAuthStore.getState().register({
       name: fakeUser.name,
+      username: fakeUser.username,
       email: fakeUser.email,
+      phone: "+2348000000000",
       password: "secret123",
       password_confirmation: "secret123",
     })

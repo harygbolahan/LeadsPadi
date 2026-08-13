@@ -12,41 +12,67 @@ interface UIState {
   toggleTheme: () => void
 }
 
+const applyThemeToDocument = (theme: "light" | "dark") => {
+  if (typeof document === "undefined") return
+  const root = document.documentElement
+  root.classList.remove("light", "dark")
+  root.classList.add(theme)
+  try {
+    localStorage.setItem("theme", theme)
+  } catch {
+    // ignore quota/security errors
+  }
+}
+
+const getInitialTheme = (): "light" | "dark" => {
+  if (typeof window === "undefined") return "light"
+  try {
+    const storedTheme = localStorage.getItem("theme")
+    if (storedTheme === "dark" || storedTheme === "light") {
+      return storedTheme
+    }
+    const uiStorage = localStorage.getItem("campaignhq-ui")
+    if (uiStorage) {
+      const parsed = JSON.parse(uiStorage)
+      if (parsed?.state?.theme === "dark" || parsed?.state?.theme === "light") {
+        return parsed.state.theme
+      }
+    }
+  } catch {
+    // fallback
+  }
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+}
+
+const initialTheme = getInitialTheme()
+applyThemeToDocument(initialTheme)
+
 export const useUIStore = create<UIState>()(
   persist(
     (set) => ({
       sidebarCollapsed: false,
       mobileMenuOpen: false,
-      theme: "light",
+      theme: initialTheme,
 
       setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       setMobileMenuOpen: (open) => set({ mobileMenuOpen: open }),
       setTheme: (theme) => {
         set({ theme })
-        if (theme === "dark") {
-          document.documentElement.classList.add("dark")
-        } else {
-          document.documentElement.classList.remove("dark")
-        }
+        applyThemeToDocument(theme)
       },
       toggleTheme: () =>
         set((s) => {
           const next = s.theme === "light" ? "dark" : "light"
-          if (next === "dark") {
-            document.documentElement.classList.add("dark")
-          } else {
-            document.documentElement.classList.remove("dark")
-          }
+          applyThemeToDocument(next)
           return { theme: next }
         }),
     }),
     {
       name: "campaignhq-ui",
       onRehydrateStorage: () => (state) => {
-        // Apply persisted theme on load
-        if (state?.theme === "dark") {
-          document.documentElement.classList.add("dark")
+        if (state?.theme) {
+          applyThemeToDocument(state.theme)
         }
       },
     },

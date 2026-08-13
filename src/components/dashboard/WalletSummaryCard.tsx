@@ -27,37 +27,16 @@ export function WalletSummaryCard() {
   )
 
   return (
-    <div className="group relative -mx-4 -mt-4 space-y-6 overflow-hidden rounded-b-[28px] border-b border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 p-6 text-white shadow-xl sm:mx-0 sm:mt-0 sm:rounded-[28px] sm:border sm:p-8 dark:border-border/80 dark:bg-card">
-      {/* Concentric Circle Graphic Accents */}
-      <svg
-        className="pointer-events-none absolute -top-8 -right-8 h-56 w-56 text-slate-800/40"
-        viewBox="0 0 200 200"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      >
-        <circle cx="150" cy="50" r="35" />
-        <circle cx="150" cy="50" r="65" />
-        <circle cx="150" cy="50" r="95" />
-        <circle cx="150" cy="50" r="125" />
-      </svg>
-
-      {/* Embedded Dashboard Overview Header Row */}
-      <div className="relative z-10 flex flex-col justify-between gap-2 border-b border-slate-800/80 pb-4 sm:flex-row sm:items-center dark:border-border/60">
+    <div className="bg-slate-900 text-slate-100 rounded-2xl border border-slate-800 p-6 sm:p-8 space-y-6 shadow-sm">
+      {/* Dashboard Overview Header Row */}
+      <div className="flex flex-col sm:flex-row justify-between gap-3 border-b border-slate-800 pb-5 sm:items-center">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="flex items-center gap-2 text-xl font-black tracking-tight text-white sm:text-2xl dark:text-foreground">
-              <span>
-                Dashboard{" "}
-                <span className="text-purple-400 dark:text-primary">
-                  Overview
-                </span>
-              </span>
-            </h1>
-          </div>
-          <p className="mt-0.5 text-xs text-slate-300 sm:text-sm dark:text-muted-foreground">
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+            Dashboard Overview
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-slate-400">
             {greeting},{" "}
-            <span className="font-semibold text-white dark:text-foreground">
+            <span className="font-semibold text-white">
               {user?.name ?? "there"}
             </span>
             . {runningCampaignsCount} active campaigns currently running.
@@ -65,66 +44,60 @@ export function WalletSummaryCard() {
         </div>
       </div>
 
-      {/* Top Header Label & Hero Balance */}
-      <div className="relative z-10 space-y-1.5 pt-1 text-center">
-        <p className="text-[10px] font-bold tracking-[0.2em] text-slate-400 uppercase sm:text-xs dark:text-muted-foreground">
+      {/* Available Balance Hero */}
+      <div className="space-y-1.5 text-center py-2">
+        <p className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
           Your Available Balance
         </p>
         {isWalletLoading || !wallet ? (
-          <div className="flex justify-center pt-1">
-            <Skeleton className="h-9 w-40 rounded-xl bg-slate-700/60" />
+          <div className="flex justify-center py-2">
+            <Skeleton className="h-10 w-44 rounded-xl bg-slate-800" />
           </div>
         ) : (
-          <p className="text-3xl font-black tracking-tight text-white sm:text-4xl lg:text-5xl dark:text-foreground">
+          <p className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white">
             {formatCurrency(centsToAmount(wallet.available_balance_cents), wallet.currency_code)}
           </p>
         )}
         {wallet?.is_frozen && (
-          <p className="text-[11px] font-bold text-destructive-foreground bg-destructive/80 inline-block px-2.5 py-0.5 rounded-full mt-1">
+          <span className="inline-block px-3 py-1 rounded-md text-xs font-semibold bg-destructive text-destructive-foreground mt-2">
             Wallet frozen
-          </p>
+          </span>
         )}
       </div>
 
-      {/* Translucent Action Bar */}
-      <div className="relative z-10 mt-6 flex items-center justify-around rounded-2xl border border-slate-700/60 bg-slate-800/60 p-3 backdrop-blur-md sm:mt-7 sm:p-4 dark:border-border/60 dark:bg-muted/80">
+      {/* Clean Action Bar */}
+      <div className="grid grid-cols-3 gap-3 pt-2">
         {/* Deposit Action */}
         <NavLink
           to="/wallet"
-          className="group/btn flex flex-col items-center gap-1.5"
+          className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-800 border border-slate-700/80 hover:bg-slate-700/80 transition-colors group"
         >
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-700/80 text-white shadow-sm transition-all group-hover/btn:scale-110 group-hover/btn:bg-slate-600 sm:h-12 sm:w-12 dark:bg-card dark:text-foreground">
-            <Plus className="h-5 w-5" />
+          <div className="w-10 h-10 rounded-lg bg-slate-700 text-white flex items-center justify-center mb-1.5 group-hover:bg-slate-600 transition-colors">
+            <Plus className="w-5 h-5" />
           </div>
-          <span className="text-[11px] font-bold text-slate-300 transition-colors group-hover/btn:text-white sm:text-xs dark:text-foreground">
-            Deposit
-          </span>
+          <span className="text-xs font-semibold text-slate-200">Deposit</span>
         </NavLink>
 
-        {/* Quick Order Highlight Action */}
+        {/* Quick Order Action */}
         <NavLink
           to="/campaigns/new"
-          className="group/btn flex flex-col items-center gap-1.5"
+          className="flex flex-col items-center justify-center p-3 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors group"
         >
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-white shadow-md shadow-primary/40 transition-all group-hover/btn:scale-110 group-hover/btn:bg-primary/90 sm:h-12 sm:w-12">
-            <Zap className="h-5 w-5 fill-white text-white" />
+          <div className="w-10 h-10 rounded-lg bg-white/20 text-white flex items-center justify-center mb-1.5">
+            <Zap className="w-5 h-5" />
           </div>
-          <span className="text-[11px] font-bold text-purple-300 transition-colors sm:text-xs dark:text-primary">
-            Quick Order
-          </span>
+          <span className="text-xs font-semibold text-white">Quick Order</span>
         </NavLink>
 
         {/* History Action */}
         <NavLink
           to="/transactions"
-          className="group/btn flex flex-col items-center gap-1.5"
+          className="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-800 border border-slate-700/80 hover:bg-slate-700/80 transition-colors group"
         >
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-700/80 text-white shadow-sm transition-all group-hover/btn:scale-110 group-hover/btn:bg-slate-600 sm:h-12 sm:w-12 dark:bg-card dark:text-foreground">
-            <ArrowLeftRight className="h-5 w-5" />
+          <div className="w-10 h-10 rounded-lg bg-slate-700 text-white flex items-center justify-center mb-1.5 group-hover:bg-slate-600 transition-colors">
+            <ArrowLeftRight className="w-5 h-5" />
           </div>
-          <span className="text-[11px] font-bold text-slate-300 transition-colors group-hover/btn:text-white sm:text-xs dark:text-foreground">
-            History
-          </span>
+          <span className="text-xs font-semibold text-slate-200">History</span>
         </NavLink>
       </div>
     </div>

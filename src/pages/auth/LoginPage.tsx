@@ -1,11 +1,11 @@
 import { useState } from "react"
 import { NavLink, useNavigate, useSearchParams } from "react-router-dom"
-import { motion } from "framer-motion"
-import { ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react"
+import { ArrowRight, AlertCircle, CheckCircle2, ShieldCheck } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
 import { ApiError } from "@/lib/apiClient"
 import { PasswordInput } from "@/components/auth/PasswordInput"
 import { useResendVerificationPublic } from "@/hooks/api/useAuth"
+import { AuthLayout } from "@/components/auth/AuthLayout"
 
 export function LoginPage() {
   const navigate = useNavigate()
@@ -64,129 +64,116 @@ export function LoginPage() {
       await resendVerification.mutateAsync({ email })
       setVerificationSent(true)
     } catch {
-      // Resend is enumeration-safe and near-unconditional server-side; a failure
-      // here is almost always a rate limit. Leave the existing error banner up.
+      // Resend is enumeration-safe
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4 relative overflow-hidden">
-      {/* Background glow effects */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent/10 rounded-full blur-3xl pointer-events-none" />
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md bg-card rounded-3xl border border-border/80 p-6 sm:p-8 shadow-2xl relative z-10 space-y-6"
-      >
-        <div className="flex flex-col items-center text-center space-y-2">
-          <NavLink to="/" className="w-12 h-12 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-2xl shadow-md shadow-primary/30">
-            C
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Sign in to access your CampaignHQ dashboard and manage your social media campaigns."
+      badgeText="Nigeria SMM Platform"
+      footer={
+        <p className="text-xs font-medium text-muted-foreground">
+          Don't have an account?{" "}
+          <NavLink to="/register" className="text-primary font-semibold hover:underline">
+            Create Account
           </NavLink>
-          <h1 className="text-2xl font-black text-foreground tracking-tight">
-            <span>Welcome back</span>
-          </h1>
-          <p className="text-xs text-muted-foreground">Sign in to access your CampaignHQ portal</p>
+        </p>
+      }
+    >
+      {error && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive" role="alert" aria-live="polite">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {needsVerification && (
+        verificationSent ? (
+          <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-semibold text-emerald-600 dark:text-emerald-400" role="status" aria-live="polite">
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>If that email is registered and not yet verified, a new link is on its way. Check your inbox.</span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={handleResendVerification}
+            disabled={resendVerification.isPending || !email}
+            className="w-full h-10 rounded-xl border border-border bg-muted text-foreground font-semibold text-xs hover:bg-muted/80 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {resendVerification.isPending ? "Sending..." : "Resend verification email"}
+          </button>
+        )
+      )}
+
+      <form onSubmit={handleLogin} className="space-y-4">
+        <div>
+          <label htmlFor="login-email" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">
+            Username / Email Address
+          </label>
+          <input
+            id="login-email"
+            type="text"
+            required
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@email.com or username"
+            className="w-full h-11 px-3.5 text-xs sm:text-sm bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-medium transition-colors"
+          />
         </div>
 
-        {error && (
-          <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive" role="alert" aria-live="polite">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{error}</span>
-          </div>
-        )}
+        <PasswordInput
+          id="login-password"
+          label="Password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={setPassword}
+          rightSlot={
+            <NavLink to="/forgot-password" className="text-[11px] font-semibold text-primary hover:underline">
+              Forgot?
+            </NavLink>
+          }
+        />
 
-        {needsVerification && (
-          verificationSent ? (
-            <div className="flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400" role="status" aria-live="polite">
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>If that email is registered and not yet verified, a new link is on its way. Check your inbox.</span>
+        {totpRequired && (
+          <div className="p-3 rounded-xl bg-muted/50 border border-border space-y-2">
+            <div className="flex justify-between items-center mb-1">
+              <label htmlFor="login-totp" className="text-xs font-semibold text-foreground flex items-center gap-1.5 uppercase tracking-wider">
+                <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+                <span>Authentication Code</span>
+              </label>
+              <button type="button" onClick={resetTotpStep} className="text-[11px] font-semibold text-primary hover:underline">
+                Start over
+              </button>
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={handleResendVerification}
-              disabled={resendVerification.isPending || !email}
-              className="w-full h-10 rounded-xl border border-border/80 bg-muted/50 text-foreground font-bold text-xs hover:bg-muted transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {resendVerification.isPending ? "Sending…" : "Resend verification email"}
-            </button>
-          )
-        )}
-
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label htmlFor="login-email" className="text-xs font-bold text-foreground mb-1 block uppercase tracking-wider">Username / Email Address</label>
             <input
-              id="login-email"
+              id="login-totp"
               type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
               required
-              autoComplete="username"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@email.com or username"
-              className="w-full h-11 px-3.5 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-medium transition-all"
+              autoFocus
+              maxLength={6}
+              value={totpCode}
+              onChange={(e) => setTotpCode(e.target.value)}
+              placeholder="123456"
+              className="w-full h-11 px-3.5 text-xs sm:text-sm bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-mono tracking-widest text-center font-bold transition-colors"
             />
           </div>
+        )}
 
-          <PasswordInput
-            id="login-password"
-            label="Password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={setPassword}
-            rightSlot={
-              <NavLink to="/forgot-password" className="text-[11px] font-bold text-primary hover:underline">
-                Forgot?
-              </NavLink>
-            }
-          />
-
-          {totpRequired && (
-            <div>
-              <div className="flex justify-between items-center mb-1">
-                <label htmlFor="login-totp" className="text-xs font-bold text-foreground uppercase tracking-wider">Authentication Code</label>
-                <button type="button" onClick={resetTotpStep} className="text-[11px] font-bold text-primary hover:underline">
-                  Start over
-                </button>
-              </div>
-              <input
-                id="login-totp"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                required
-                autoFocus
-                maxLength={6}
-                value={totpCode}
-                onChange={(e) => setTotpCode(e.target.value)}
-                placeholder="123456"
-                className="w-full h-11 px-3.5 text-xs sm:text-sm bg-muted/50 border border-border/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-mono tracking-widest transition-all"
-              />
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full h-11 rounded-xl bg-primary text-white font-extrabold text-xs sm:text-sm shadow-md shadow-primary/25 hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            <span>{isSubmitting ? "Signing in…" : "Sign In to Dashboard"}</span>
-            {!isSubmitting && <ArrowRight className="w-4 h-4" />}
-          </button>
-        </form>
-
-        <div className="pt-2 text-center border-t border-border/60">
-          <p className="text-xs text-muted-foreground">
-            Don't have an account?{" "}
-            <NavLink to="/register" className="text-primary font-bold hover:underline">
-              Create Account
-            </NavLink>
-          </p>
-        </div>
-      </motion.div>
-    </div>
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-full h-11 rounded-xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm hover:bg-primary/90 transition-colors flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          <span>{isSubmitting ? "Signing in..." : "Sign In to Dashboard"}</span>
+          {!isSubmitting && <ArrowRight className="w-4 h-4" />}
+        </button>
+      </form>
+    </AuthLayout>
   )
 }

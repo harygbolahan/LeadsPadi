@@ -34,9 +34,6 @@ export function QuickCampaignCard() {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [fundModalOpen, setFundModalOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // draftReason is set only when create() succeeded but the immediate
-  // submit() afterward failed (e.g. needs an asset upload first) — the
-  // campaign still exists, just not submitted yet.
   const [success, setSuccess] = useState<{ id: string; name: string; draftReason?: string } | null>(null)
 
   const platformKeys = useMemo(() => Object.keys(campaignTypes ?? {}), [campaignTypes])
@@ -95,9 +92,6 @@ export function QuickCampaignCard() {
         await submitCampaign.mutateAsync(campaign.id)
         setSuccess({ id: campaign.id, name: campaign.name })
       } catch (submitErr) {
-        // Campaign itself was created fine — it's just not submittable yet
-        // (needs an asset, budget out of platform bounds, etc). Still exists
-        // as a draft, so point the user at it rather than losing it.
         setSuccess({
           id: campaign.id,
           name: campaign.name,
@@ -124,12 +118,12 @@ export function QuickCampaignCard() {
 
   if (success) {
     return (
-      <div className="bg-card rounded-2xl sm:rounded-3xl border border-border shadow-sm p-6 sm:p-8 flex flex-col items-center justify-center gap-3 sm:gap-4 min-h-[350px] text-center">
-        <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center animate-bounce bg-success/10 text-success">
-          <Check className="w-7 h-7 sm:w-8 sm:h-8" />
+      <div className="bg-card rounded-2xl border border-border shadow-sm p-6 sm:p-8 flex flex-col items-center justify-center gap-4 min-h-[350px] text-center">
+        <div className="w-14 h-14 rounded-xl flex items-center justify-center bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+          <Check className="w-7 h-7" />
         </div>
         <div className="space-y-1">
-          <h3 className="text-lg sm:text-xl font-extrabold text-foreground">
+          <h3 className="text-lg font-bold text-foreground">
             {success.draftReason ? "Campaign Saved" : "Campaign Submitted"}
           </h3>
           <p className="text-xs sm:text-sm text-muted-foreground max-w-md leading-relaxed">
@@ -148,9 +142,9 @@ export function QuickCampaignCard() {
         <button
           type="button"
           onClick={() => navigate(`/campaigns/${success.id}`)}
-          className="bg-brand-surface border border-brand-light px-3.5 py-2 rounded-xl text-xs font-semibold text-primary flex items-center gap-2 hover:bg-primary hover:text-white transition-colors"
+          className="bg-muted border border-border px-4 py-2 rounded-xl text-xs font-semibold text-foreground flex items-center gap-2 hover:bg-muted/80 transition-colors"
         >
-          <ShieldCheck className="w-4 h-4" /> View Campaign <ArrowRight className="w-3.5 h-3.5" />
+          <ShieldCheck className="w-4 h-4 text-primary" /> View Campaign <ArrowRight className="w-3.5 h-3.5" />
         </button>
         <button
           type="button"
@@ -167,22 +161,22 @@ export function QuickCampaignCard() {
   }
 
   return (
-    <div className="bg-card rounded-2xl sm:rounded-3xl border border-border/80 shadow-sm p-4 sm:p-7 space-y-5 sm:space-y-6 relative overflow-hidden">
+    <div className="bg-card rounded-2xl border border-border shadow-sm p-5 sm:p-7 space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-border/60 pb-4">
+      <div className="flex items-center justify-between border-b border-border/80 pb-4">
         <div>
-          <h3 className="text-base sm:text-lg font-black text-foreground tracking-tight flex items-center gap-2">
+          <h3 className="text-base sm:text-lg font-bold text-foreground tracking-tight flex items-center gap-2">
             <span>Quick Campaign Builder</span>
-            <Zap className="w-4 h-4 text-primary fill-primary/20" />
+            <Zap className="w-4 h-4 text-primary" />
           </h3>
-          <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">
-            Launch a campaign in a few clicks
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Select a service and set up your campaign in seconds
           </p>
         </div>
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-semibold text-destructive">
+        <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
@@ -206,7 +200,7 @@ export function QuickCampaignCard() {
                   value={searchFilter}
                   onChange={(e) => setSearchFilter(e.target.value)}
                   placeholder="Search campaign type..."
-                  className="w-full h-9 pl-8 pr-8 text-xs bg-muted/40 border border-border/70 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:bg-background transition-all"
+                  className="w-full h-10 pl-9 pr-9 text-xs bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-medium transition-colors"
                 />
                 {searchFilter && (
                   <button
@@ -214,7 +208,7 @@ export function QuickCampaignCard() {
                     onClick={() => setSearchFilter("")}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5"
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
@@ -222,10 +216,10 @@ export function QuickCampaignCard() {
               <button
                 type="button"
                 onClick={() => setPickerOpen(true)}
-                className="w-full h-12 px-3.5 flex items-center gap-2.5 text-left bg-muted/40 border border-border/70 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 hover:border-primary/40 transition-all"
+                className="w-full h-12 px-4 flex items-center gap-2.5 text-left bg-muted/50 border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring hover:border-primary/50 transition-colors"
               >
-                <span className="text-xs font-bold text-muted-foreground flex-1">
-                  Choose a service… <span className="text-[10px] font-semibold">({filteredTypes.length} available)</span>
+                <span className="text-xs font-semibold text-foreground flex-1">
+                  Choose a service... <span className="text-[11px] text-muted-foreground">({filteredTypes.length} available)</span>
                 </span>
                 <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
               </button>
@@ -247,30 +241,30 @@ export function QuickCampaignCard() {
             <button
               type="button"
               onClick={() => setSelectedType(null)}
-              className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-primary transition-colors"
+              className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary transition-colors"
             >
               <X className="w-3.5 h-3.5" /> Change Type
             </button>
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-brand-surface text-primary flex items-center justify-center">
+              <div className="w-7 h-7 rounded-lg bg-muted text-primary flex items-center justify-center">
                 <PlatformIcon platform={selectedType.platform} className="w-3.5 h-3.5" />
               </div>
-              <span className="text-xs font-extrabold text-foreground">{selectedType.display_name}</span>
+              <span className="text-xs font-bold text-foreground">{selectedType.display_name}</span>
             </div>
           </div>
 
           <div>
-            <label className="text-xs font-bold text-foreground mb-1.5 block">Campaign Name</label>
+            <label className="text-xs font-semibold text-foreground mb-1 block">Campaign Name</label>
             <input
               type="text"
               minLength={3}
               maxLength={255}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full h-11 px-3.5 text-xs bg-muted/50 border border-border/80 rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-primary/40 focus:bg-background transition-all"
+              className="w-full h-10 px-3.5 text-xs bg-background border border-input rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
             />
             {!nameValid && name.length > 0 && (
-              <p className="text-[11px] text-destructive font-semibold mt-1.5">Name must be at least 3 characters.</p>
+              <p className="text-[11px] text-destructive font-semibold mt-1">Name must be at least 3 characters.</p>
             )}
           </div>
 
@@ -278,20 +272,20 @@ export function QuickCampaignCard() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-bold text-foreground mb-1 block">Target {selectedType.unit_label}s</label>
+              <label className="text-xs font-semibold text-foreground mb-1 block">Target {selectedType.unit_label}s</label>
               <input
                 type="number"
                 min={1}
                 value={targetUnits}
                 onChange={(e) => setTargetUnits(Math.max(1, Number(e.target.value)))}
-                className="w-full h-10 px-3 text-xs bg-muted/50 border border-border/80 rounded-xl font-bold focus:outline-none focus:ring-2 focus:ring-primary/40 focus:bg-background transition-all"
+                className="w-full h-10 px-3 text-xs bg-background border border-input rounded-xl font-bold focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
               />
               {!targetUnitsValid && (
-                <p className="text-[11px] text-destructive font-semibold mt-1.5">Must be at least 1.</p>
+                <p className="text-[11px] text-destructive font-semibold mt-1">Must be at least 1.</p>
               )}
             </div>
             <div>
-              <label className="text-xs font-bold text-foreground mb-1 block">
+              <label className="text-xs font-semibold text-foreground mb-1 block">
                 Unit Price ({formatCurrency(centsToAmount(selectedType.min_unit_price_cents), currency)}–
                 {formatCurrency(centsToAmount(selectedType.max_unit_price_cents), currency)})
               </label>
@@ -302,7 +296,7 @@ export function QuickCampaignCard() {
                 step={0.01}
                 value={centsToAmount(unitPriceCents)}
                 onChange={(e) => setUnitPriceCents(Math.round(Number(e.target.value) * 100))}
-                className="w-full h-10 px-3 text-xs bg-muted/50 border border-border/80 rounded-xl font-black focus:outline-none focus:ring-2 focus:ring-primary/40 focus:bg-background transition-all"
+                className="w-full h-10 px-3 text-xs bg-background border border-input rounded-xl font-bold focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
               />
             </div>
           </div>
@@ -314,10 +308,10 @@ export function QuickCampaignCard() {
                 type="button"
                 onClick={() => setTargetUnits(preset)}
                 className={cn(
-                  "flex-1 h-9 text-[11px] font-bold rounded-xl border transition-all",
+                  "flex-1 h-9 text-[11px] font-semibold rounded-xl border transition-colors",
                   targetUnits === preset
-                    ? "bg-primary text-white border-primary shadow-xs"
-                    : "bg-muted/40 border-border/70 text-muted-foreground hover:border-primary/50 hover:text-primary",
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-muted/50 border-input text-muted-foreground hover:text-foreground",
                 )}
               >
                 {preset >= 1000 ? `${preset / 1000}K` : preset}
@@ -326,16 +320,16 @@ export function QuickCampaignCard() {
           </div>
 
           {hasInsufficientFunds && (
-            <div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3.5 py-2.5 text-xs font-semibold text-warning">
+            <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-semibold text-amber-700 dark:text-amber-400">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <span>Your wallet balance isn't enough to cover this budget. Fund your wallet to continue.</span>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-normal text-[11px] text-warning/90">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-medium text-[11px]">
                   <span>
                     Budget: <span className="font-bold">{formatCurrency(centsToAmount(budgetCents), currency)}</span>
                   </span>
                   <span>
-                    You need:{" "}
+                    Need:{" "}
                     <span className="font-bold">
                       {formatCurrency(centsToAmount(budgetCents - (wallet?.available_balance_cents ?? 0)), currency)}
                     </span>{" "}
@@ -346,12 +340,12 @@ export function QuickCampaignCard() {
             </div>
           )}
 
-          {/* Submit / Action Button */}
+          {/* Action Button */}
           {hasInsufficientFunds ? (
             <button
               type="button"
               onClick={() => setFundModalOpen(true)}
-              className="w-full h-12 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition-all shadow-md bg-primary text-white hover:bg-primary/90 active:scale-[0.99] shadow-primary/20"
+              className="w-full h-11 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
             >
               <Wallet className="w-4 h-4" />
               <span>Fund Wallet</span>
@@ -361,15 +355,15 @@ export function QuickCampaignCard() {
               type="submit"
               disabled={!isFormValid || submitting}
               className={cn(
-                "w-full h-12 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition-all shadow-md",
-                "bg-primary text-white hover:bg-primary/90 active:scale-[0.99] shadow-primary/20",
-                (submitting || !isFormValid) && "opacity-75 cursor-not-allowed",
+                "w-full h-11 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm",
+                "bg-primary text-primary-foreground hover:bg-primary/90",
+                (submitting || !isFormValid) && "opacity-70 cursor-not-allowed",
               )}
             >
               {submitting ? (
                 <div className="flex items-center gap-2">
-                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Creating…</span>
+                  <span className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                  <span>Creating...</span>
                 </div>
               ) : (
                 <>

@@ -14,6 +14,7 @@ const USER_ID = "9c1f6b2e-1a3d-4e2f-8b3a-2f6a9d0c1e11"
 const user: User = {
   id: USER_ID,
   name: "Jane Advertiser",
+  username: "janeadvertiser",
   email: "jane@example.com",
   phone: null,
   email_verified_at: "2026-01-01T00:00:00Z",

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { NavLink } from "react-router-dom"
+import { NavLink, useNavigate } from "react-router-dom"
 import { ExternalLink } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
 import { useCampaigns } from "@/hooks/api/useCampaigns"
@@ -7,13 +7,14 @@ import { centsToAmount, formatCurrency, formatNumber, cn } from "@/lib/utils"
 import { CAMPAIGN_STATUS_META, type Campaign } from "@/types/campaign"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
-import { PlatformIcon } from "@/components/common/PlatformIcon"
 import { Skeleton } from "@/components/ui/skeleton"
+import { PlatformIcon } from "@/components/common/PlatformIcon"
 
 const RUNNING_STATUSES = new Set(["active", "approved", "syncing"])
 
 export function RecentCampaignsTable() {
   const [filter, setFilter] = useState<"all" | "running" | "completed">("all")
+  const navigate = useNavigate()
   const currency = useAuthStore((state) => state.user?.currency_code)
   const { data: campaigns, isLoading } = useCampaigns({ per_page: 20 })
 
@@ -28,26 +29,23 @@ export function RecentCampaignsTable() {
   }, [campaigns, filter])
 
   return (
-    <div className="bg-card rounded-2xl sm:rounded-3xl border border-border/80 shadow-sm overflow-hidden flex flex-col justify-between h-full space-y-0">
+    <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden flex flex-col justify-between h-full">
       {/* Header & Filter Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-border/60">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-b border-border">
         <div>
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm sm:text-base font-black text-foreground tracking-tight">Recent Campaigns</h3>
-            <span className="w-2 h-2 rounded-full bg-primary animate-ping" />
-          </div>
-          <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">Campaign status and fulfillment budgets</p>
+          <h3 className="text-base font-bold text-foreground tracking-tight">Recent Campaigns</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">Campaign status and fulfillment budgets</p>
         </div>
 
         <div className="flex items-center justify-between sm:justify-start gap-2">
           {/* Filter Pills */}
-          <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-xl border border-border/40 text-[11px] sm:text-xs">
+          <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-lg border border-border text-xs">
             <button
               type="button"
               onClick={() => setFilter("all")}
               className={cn(
-                "px-2.5 py-1 font-bold rounded-lg transition-all",
-                filter === "all" ? "bg-primary text-white shadow-xs" : "text-muted-foreground hover:text-foreground",
+                "px-2.5 py-1 font-semibold rounded-md transition-colors",
+                filter === "all" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
               All
@@ -56,8 +54,8 @@ export function RecentCampaignsTable() {
               type="button"
               onClick={() => setFilter("running")}
               className={cn(
-                "px-2.5 py-1 font-bold rounded-lg transition-all",
-                filter === "running" ? "bg-primary text-white shadow-xs" : "text-muted-foreground hover:text-foreground",
+                "px-2.5 py-1 font-semibold rounded-md transition-colors",
+                filter === "running" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
               Running
@@ -66,8 +64,8 @@ export function RecentCampaignsTable() {
               type="button"
               onClick={() => setFilter("completed")}
               className={cn(
-                "px-2.5 py-1 font-bold rounded-lg transition-all",
-                filter === "completed" ? "bg-primary text-white shadow-xs" : "text-muted-foreground hover:text-foreground",
+                "px-2.5 py-1 font-semibold rounded-md transition-colors",
+                filter === "completed" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
               Done
@@ -76,7 +74,7 @@ export function RecentCampaignsTable() {
 
           <NavLink
             to="/campaigns"
-            className="text-[11px] sm:text-xs font-bold text-primary hover:underline flex items-center gap-1 whitespace-nowrap"
+            className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 whitespace-nowrap"
           >
             View all <ExternalLink className="w-3.5 h-3.5" />
           </NavLink>
@@ -84,9 +82,9 @@ export function RecentCampaignsTable() {
       </div>
 
       {/* Campaigns List */}
-      <div className="divide-y divide-border/60">
+      <div className="divide-y divide-border">
         {isLoading ? (
-          <div className="p-4 sm:p-6 space-y-3">
+          <div className="p-5 space-y-3">
             <Skeleton className="h-14 w-full rounded-xl" />
             <Skeleton className="h-14 w-full rounded-xl" />
             <Skeleton className="h-14 w-full rounded-xl" />
@@ -106,25 +104,26 @@ export function RecentCampaignsTable() {
             return (
               <div
                 key={campaign.id}
-                className="flex items-center gap-3 sm:gap-4 px-4 sm:px-6 py-3.5 sm:py-4 hover:bg-muted/30 transition-colors group"
+                onClick={() => navigate(`/campaigns/${campaign.id}`)}
+                className="flex items-center gap-3 sm:gap-4 px-5 py-3.5 hover:bg-muted/40 transition-colors group cursor-pointer"
               >
                 {/* Platform icon */}
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-brand-surface text-primary flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                  <PlatformIcon platform={campaign.campaign_type.platform} className="w-4 h-4 sm:w-5 sm:h-5" />
+                <div className="w-9 h-9 rounded-xl bg-muted text-primary flex items-center justify-center flex-shrink-0">
+                  <PlatformIcon platform={campaign.campaign_type.platform} className="w-4 h-4" />
                 </div>
 
                 {/* Campaign Info & Progress Bar */}
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs sm:text-sm font-extrabold text-foreground truncate">{campaign.name}</p>
-                    <Badge className={cn("text-[9px] sm:text-[10px] font-extrabold px-1.5 sm:px-2 py-0.5 border-0 rounded-md flex-shrink-0", status.bg, status.color)}>
+                    <p className="text-xs sm:text-sm font-bold text-foreground truncate group-hover:text-primary transition-colors">{campaign.name}</p>
+                    <Badge className={cn("text-[10px] font-bold px-2 py-0.5 border-0 rounded-md flex-shrink-0", status.bg, status.color)}>
                       {status.label}
                     </Badge>
                   </div>
 
                   <div className="flex items-center gap-2 sm:gap-3">
-                    <Progress value={progress} className="flex-1 h-1.5 sm:h-2 rounded-full" />
-                    <span className="text-[10px] sm:text-[11px] font-bold text-muted-foreground whitespace-nowrap">
+                    <Progress value={progress} className="flex-1 h-1.5 rounded-full" />
+                    <span className="text-[11px] font-medium text-muted-foreground whitespace-nowrap">
                       {formatNumber(campaign.completed_units)}/{formatNumber(target)} ({progress}%)
                     </span>
                   </div>
@@ -132,19 +131,16 @@ export function RecentCampaignsTable() {
 
                 {/* Budget (Desktop & Tablet) */}
                 <div className="text-right flex-shrink-0 hidden md:block">
-                  <p className="text-xs sm:text-sm font-black text-foreground">
+                  <p className="text-xs sm:text-sm font-bold text-foreground">
                     {formatCurrency(centsToAmount(campaign.budget_cents), currency)}
                   </p>
-                  <p className="text-[9px] sm:text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{campaign.campaign_type.platform}</p>
+                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">{campaign.campaign_type.platform}</p>
                 </div>
 
-                {/* Action Link */}
-                <NavLink
-                  to={`/campaigns/${campaign.id}`}
-                  className="p-1.5 sm:p-2 rounded-xl text-muted-foreground hover:text-primary hover:bg-brand-surface transition-colors flex-shrink-0"
-                >
-                  <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                </NavLink>
+                {/* Action Link Icon */}
+                <div className="p-1.5 rounded-lg text-muted-foreground group-hover:text-primary group-hover:bg-muted transition-colors flex-shrink-0">
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </div>
               </div>
             )
           })

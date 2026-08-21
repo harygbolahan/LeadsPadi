@@ -26,7 +26,7 @@ export function ForgotPasswordPage() {
   return (
     <AuthLayout
       title="Reset your password"
-      subtitle="Enter your work email and we'll send you a link to reset your password."
+      subtitle="Enter your email and we'll send you a link to reset your password."
       badgeText="Password Recovery"
       footer={
         <p className="text-xs font-medium text-muted-foreground">
@@ -54,7 +54,7 @@ export function ForgotPasswordPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label htmlFor="forgot-email" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">
-                Work Email
+                Email
               </label>
               <input
                 id="forgot-email"
@@ -63,7 +63,7 @@ export function ForgotPasswordPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@company.com"
+                placeholder="you@example.com"
                 className="w-full h-11 px-3.5 text-xs sm:text-sm bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-medium transition-colors"
               />
             </div>

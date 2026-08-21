@@ -2,7 +2,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { NavLink, useLocation } from "react-router-dom"
 import {
   X, LayoutDashboard, Plus, Megaphone, Wallet, ArrowLeftRight,
-  BarChart3, Share2, Bell, MessageCircle, Settings, Send, HelpCircle
+  BarChart3, Share2, GraduationCap, Bell, MessageCircle, Settings, Send, HelpCircle
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useUIStore } from "@/stores/uiStore"
@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   { label: "Transactions", path: "/transactions", exact: false, icon: ArrowLeftRight },
   { label: "Analytics", path: "/analytics", exact: false, icon: BarChart3 },
   { label: "Affiliate & Earn", path: "/affiliate", exact: false, icon: Share2 },
+  { label: "Tutorials", path: "/tutorials", exact: false, icon: GraduationCap },
   { label: "Notifications", path: "/notifications", exact: false, icon: Bell },
   { label: "Support Center", path: "/support", exact: false, icon: MessageCircle },
   { label: "User Settings", path: "/settings", exact: false, icon: Settings },

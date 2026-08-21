@@ -1,13 +1,11 @@
-import { useState } from "react"
 import { motion } from "framer-motion"
-import { Plus, Wallet as WalletIcon, ShieldAlert, ArrowUpRight, ArrowDownLeft, Receipt } from "lucide-react"
+import { Wallet as WalletIcon, ShieldAlert, ArrowUpRight, ArrowDownLeft, Receipt } from "lucide-react"
 import { NavLink } from "react-router-dom"
 import { useAuthStore } from "@/stores/authStore"
 import { useWallet, useFeeComponents, useWalletTransactions } from "@/hooks/api/useWallet"
 import { centsToAmount, formatCurrency, formatDate, cn } from "@/lib/utils"
 import { transactionTypeLabel } from "@/lib/transactionLabels"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
-import { FundWalletModal } from "@/components/common/FundWalletModal"
 import { DedicatedAccountsSection } from "@/components/common/DedicatedAccountsSection"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyState } from "@/components/common/EmptyState"
@@ -19,26 +17,15 @@ export function WalletPage() {
   const { data: feeComponents } = useFeeComponents()
   const { data: recentActivity, isLoading: isActivityLoading } = useWalletTransactions({ per_page: 5 })
 
-  const [isFundModalOpen, setIsFundModalOpen] = useState(false)
-
   return (
     <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-6">
       {/* Page Header */}
-      <motion.div variants={staggerItem} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
-            <span>Wallet</span>
-            <WalletIcon className="w-6 h-6 text-primary" />
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">Fund your wallet and spend it seamlessly on campaigns.</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setIsFundModalOpen(true)}
-          className="flex items-center gap-2 h-10 px-4 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-sm hover:bg-primary/90 transition-colors self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" /> Fund Wallet
-        </button>
+      <motion.div variants={staggerItem}>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
+          <span>Wallet</span>
+          <WalletIcon className="w-6 h-6 text-primary" />
+        </h1>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">Fund your wallet and spend it seamlessly on campaigns.</p>
       </motion.div>
 
       {wallet?.is_frozen && (
@@ -142,9 +129,6 @@ export function WalletPage() {
           )}
         </div>
       </motion.div>
-
-      {/* Fund Wallet Modal */}
-      <FundWalletModal isOpen={isFundModalOpen} onClose={() => setIsFundModalOpen(false)} />
     </motion.div>
   )
 }

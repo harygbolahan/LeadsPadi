@@ -19,6 +19,7 @@ import { SupportPage } from "@/pages/support/SupportPage"
 import { SupportTicketDetailPage } from "@/pages/support/SupportTicketDetailPage"
 import { SettingsPage } from "@/pages/settings/SettingsPage"
 import { AffiliatePage } from "@/pages/affiliate/AffiliatePage"
+import { TutorialPage } from "@/pages/tutorials/TutorialPage"
 import { LoginPage } from "@/pages/auth/LoginPage"
 import { RegisterPage } from "@/pages/auth/RegisterPage"
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage"
@@ -80,6 +81,7 @@ export function App() {
                 <Route path="/transactions" element={<TransactionsPage />} />
                 <Route path="/analytics" element={<AnalyticsPage />} />
                 <Route path="/affiliate" element={<AffiliatePage />} />
+                <Route path="/tutorials" element={<TutorialPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/support" element={<SupportPage />} />
                 <Route path="/support/:id" element={<SupportTicketDetailPage />} />

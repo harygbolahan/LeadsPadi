@@ -17,6 +17,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/campaigns/new": "Create Campaign",
   "/analytics": "Analytics & Reports",
   "/affiliate": "Affiliate Program",
+  "/tutorials": "Tutorials",
   "/notifications": "Notifications",
   "/support": "Support & Help Desk",
   "/settings": "Account Settings",
@@ -67,6 +68,14 @@ export function Header() {
           >
             <Menu className="w-5 h-5" />
           </button>
+
+          {/* Mobile Brand Mark (<640px, hidden once the page title takes over) */}
+          <div className="flex sm:hidden items-center gap-2 min-w-0">
+            <div className="w-7 h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0 font-bold text-sm shadow-sm">
+              C
+            </div>
+            <span className="font-extrabold text-foreground text-sm tracking-tight truncate">CampaignHQ</span>
+          </div>
 
           <div className="hidden sm:block min-w-0">
             <span className="text-base font-extrabold text-foreground truncate block">

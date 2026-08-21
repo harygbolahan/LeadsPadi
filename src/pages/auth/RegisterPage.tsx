@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { NavLink, useNavigate } from "react-router-dom"
+import { NavLink, useNavigate, useSearchParams } from "react-router-dom"
 import { ArrowRight, AlertCircle } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
 import { ApiError } from "@/lib/apiClient"
@@ -8,6 +8,8 @@ import { AuthLayout } from "@/components/auth/AuthLayout"
 
 export function RegisterPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const referralCode = searchParams.get("ref") ?? undefined
   const { register } = useAuthStore()
   const [name, setName] = useState("")
   const [username, setUsername] = useState("")
@@ -33,6 +35,7 @@ export function RegisterPage() {
         phone,
         password,
         password_confirmation: passwordConfirmation,
+        referral_code: referralCode,
       })
       navigate("/dashboard")
     } catch (err) {

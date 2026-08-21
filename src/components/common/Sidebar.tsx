@@ -1,7 +1,7 @@
 import { NavLink, useLocation } from "react-router-dom"
 import {
   LayoutDashboard, Plus, Megaphone, Wallet, ArrowLeftRight,
-  BarChart3, Bell, MessageCircle, Settings,
+  BarChart3, Bell, MessageCircle, Settings, Share2, GraduationCap,
   ChevronLeft, ChevronRight, HelpCircle, Send
 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -25,6 +25,13 @@ const NAV_SECTIONS = [
       { label: "Wallet", path: "/wallet", exact: false, icon: Wallet },
       { label: "Transactions", path: "/transactions", exact: false, icon: ArrowLeftRight },
       { label: "Analytics", path: "/analytics", exact: false, icon: BarChart3 },
+    ],
+  },
+  {
+    title: "Grow",
+    items: [
+      { label: "Affiliate & Earn", path: "/affiliate", exact: false, icon: Share2 },
+      { label: "Tutorials", path: "/tutorials", exact: false, icon: GraduationCap },
     ],
   },
   {
@@ -113,6 +120,7 @@ export function Sidebar() {
 
               const navLink = (
                 <NavLink
+                  key={item.path}
                   to={item.path}
                   className={cn(
                     "flex items-center gap-3 rounded-xl text-xs sm:text-sm font-medium transition-colors group relative",

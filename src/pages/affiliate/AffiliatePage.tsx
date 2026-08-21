@@ -1,45 +1,96 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { motion } from "framer-motion"
 import {
   Sparkles, DollarSign, Share2, Check, Copy, Users, CheckCircle2,
-  MessageCircle, ExternalLink, Send, ArrowUpRight, ShieldCheck, Gift
+  MessageCircle, ExternalLink, Send, ShieldCheck, Gift, AlertCircle, Clock
 } from "lucide-react"
-import { formatCurrency } from "@/lib/utils"
+import { useAuthStore } from "@/stores/authStore"
+import { useReferral, useUpdateReferralCode, useReferralCommissions, useClaimReferralPayout } from "@/hooks/api/useReferral"
+import { formatCurrency, centsToAmount, formatDate, cn } from "@/lib/utils"
+import { ApiError } from "@/lib/apiClient"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
+import { Skeleton } from "@/components/ui/skeleton"
 
-const MOCK_REFERRALS = [
-  { id: 1, user: "Alex Media Agency", registered: "2026-08-01", spend: 150000, earnings: 15000, status: "Active" },
-  { id: 2, user: "Digital Surge Inc", registered: "2026-07-28", spend: 85000, earnings: 8500, status: "Active" },
-  { id: 3, user: "Tobi Creative Studio", registered: "2026-07-20", spend: 32000, earnings: 3200, status: "Active" },
-]
+function formatRate(bonus: { type: "flat" | "percentage"; value: number } | undefined, currency: string): string {
+  if (!bonus) return "—"
+  return bonus.type === "flat"
+    ? formatCurrency(centsToAmount(bonus.value), currency)
+    : `${(bonus.value / 100).toFixed(2)}%`
+}
+
+const STATUS_META: Record<string, { label: string; className: string }> = {
+  pending: { label: "Pending", className: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+  claimed: { label: "Claimed", className: "bg-sky-500/10 text-sky-600 dark:text-sky-400" },
+  paid: { label: "Paid", className: "bg-emerald-500/10 text-emerald-500" },
+}
 
 export function AffiliatePage() {
-  const [affiliateHandle, setAffiliateHandle] = useState("oyekanmi_mubarak")
-  const [isEditingHandle, setIsEditingHandle] = useState(false)
-  const [copied, setCopied] = useState(false)
-  const [payoutClaimed, setPayoutClaimed] = useState(false)
-  const [isTransferring, setIsTransferring] = useState(false)
+  const currency = useAuthStore((state) => state.user?.currency_code) ?? "NGN"
 
-  const referralLink = `https://campaignhq.com/ref/${affiliateHandle || "partner"}`
-  const totalEarnings = MOCK_REFERRALS.reduce((acc, curr) => acc + curr.earnings, 0)
-  const totalSpend = MOCK_REFERRALS.reduce((acc, curr) => acc + curr.spend, 0)
+  const { data: referral, isLoading } = useReferral()
+  const { data: commissionsPage, isLoading: isCommissionsLoading } = useReferralCommissions()
+  const updateCode = useUpdateReferralCode()
+  const claimPayout = useClaimReferralPayout()
+
+  const [isEditingHandle, setIsEditingHandle] = useState(false)
+  const [handleInput, setHandleInput] = useState("")
+  const [handleError, setHandleError] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [claimError, setClaimError] = useState<string | null>(null)
+  const [claimedJustNow, setClaimedJustNow] = useState(false)
+
+  useEffect(() => {
+    if (referral?.referral_code) setHandleInput(referral.referral_code)
+  }, [referral?.referral_code])
+
+  const commissions = commissionsPage?.data ?? []
+  const referralLink = referral?.referral_code
+    ? `${window.location.origin}/register?ref=${referral.referral_code}`
+    : ""
 
   const handleCopy = () => {
+    if (!referralLink) return
     navigator.clipboard.writeText(referralLink)
     setCopied(true)
     setTimeout(() => setCopied(false), 2500)
   }
 
-  const handleClaimPayout = () => {
-    setIsTransferring(true)
-    setTimeout(() => {
-      setIsTransferring(false)
-      setPayoutClaimed(true)
-      setTimeout(() => setPayoutClaimed(false), 4000)
-    }, 1000)
+  const handleSaveHandle = async () => {
+    setHandleError(null)
+    try {
+      await updateCode.mutateAsync(handleInput)
+      setIsEditingHandle(false)
+    } catch (err) {
+      setHandleError(err instanceof ApiError ? err.message : "Couldn't update your handle. Please try again.")
+    }
+  }
+
+  const handleClaimPayout = async () => {
+    setClaimError(null)
+    try {
+      await claimPayout.mutateAsync()
+      setClaimedJustNow(true)
+      setTimeout(() => setClaimedJustNow(false), 4000)
+    } catch (err) {
+      setClaimError(err instanceof ApiError ? err.message : "Couldn't claim payout. Please try again.")
+    }
   }
 
   const shareText = encodeURIComponent(`Boost your social campaigns on CampaignHQ! Sign up with my link and get started: ${referralLink}`)
+  const recurringRate = formatRate(referral?.program.recurring_commission, currency)
+  const firstFundingRate = formatRate(referral?.program.first_funding_bonus, currency)
+
+  if (isLoading || !referral) {
+    return (
+      <div className="space-y-6 max-w-7xl mx-auto pb-12">
+        <Skeleton className="h-24 w-full rounded-2xl" />
+        <Skeleton className="h-40 w-full rounded-3xl" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32 rounded-3xl" />)}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <motion.div
@@ -54,11 +105,17 @@ export function AffiliatePage() {
           <Sparkles className="w-3.5 h-3.5" /> Exclusive Partner & Referral Program
         </div>
         <h1 className="text-2xl sm:text-4xl font-black text-foreground tracking-tight leading-tight">
-          Earn <span className="text-primary bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">10% Lifetime Cash</span> on Every Referral Deposit.
+          Earn <span className="text-primary bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Cash Commission</span> on Every Referral Deposit.
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-2xl">
-          Invite agencies, creators, and brands to CampaignHQ. Earn 10% recurring cash commissions on every funding they make, deposited straight to your account.
+          Invite agencies, creators, and brands to CampaignHQ. Earn {recurringRate} on every funding they make, deposited straight to your account.
         </p>
+        {!referral.program.enabled && (
+          <div className="flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>The referral program is not currently active. Links can still be shared, but commission won't accrue until it's enabled.</span>
+          </div>
+        )}
       </motion.div>
 
       {/* Referral Link & Social Sharing Hero Card */}
@@ -71,8 +128,11 @@ export function AffiliatePage() {
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-base font-black text-foreground">Your Referral Link</h3>
-                <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500 text-[10px] font-black uppercase tracking-wider">
-                  Active & Earning
+                <span className={cn(
+                  "px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider",
+                  referral.program.enabled ? "bg-emerald-500/10 text-emerald-500" : "bg-muted text-muted-foreground",
+                )}>
+                  {referral.program.enabled ? "Active & Earning" : "Inactive"}
                 </span>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">Share this link to credit referrals directly to your partner account</p>
@@ -81,25 +141,29 @@ export function AffiliatePage() {
 
           <button
             type="button"
-            onClick={() => setIsEditingHandle(!isEditingHandle)}
-            className="text-xs font-bold text-primary hover:underline self-start lg:self-auto"
+            onClick={() => (isEditingHandle ? handleSaveHandle() : setIsEditingHandle(true))}
+            disabled={updateCode.isPending}
+            className="text-xs font-bold text-primary hover:underline self-start lg:self-auto disabled:opacity-60"
           >
-            {isEditingHandle ? "Save Handle" : "Customize Handle"}
+            {isEditingHandle ? (updateCode.isPending ? "Saving..." : "Save Handle") : "Customize Handle"}
           </button>
         </div>
 
         {/* Link Input & Action Bar */}
         <div className="space-y-3">
           {isEditingHandle && (
-            <div className="flex items-center gap-2 max-w-md">
-              <span className="text-xs font-bold text-muted-foreground">Handle:</span>
-              <input
-                type="text"
-                value={affiliateHandle}
-                onChange={(e) => setAffiliateHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
-                className="h-9 px-3 text-xs bg-muted border border-border rounded-xl font-mono text-foreground font-bold focus:outline-none focus:ring-2 focus:ring-primary/40 w-full"
-                placeholder="custom_handle"
-              />
+            <div className="space-y-1.5 max-w-md">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-muted-foreground">Handle:</span>
+                <input
+                  type="text"
+                  value={handleInput}
+                  onChange={(e) => setHandleInput(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))}
+                  className="h-9 px-3 text-xs bg-muted border border-border rounded-xl font-mono text-foreground font-bold focus:outline-none focus:ring-2 focus:ring-primary/40 w-full"
+                  placeholder="custom_handle"
+                />
+              </div>
+              {handleError && <p className="text-[11px] font-semibold text-destructive">{handleError}</p>}
             </div>
           )}
 
@@ -161,32 +225,35 @@ export function AffiliatePage() {
 
       {/* Earnings KPI Bento Grid */}
       <motion.div variants={staggerItem} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Earnings Card */}
+        {/* Pending Commission Card */}
         <div className="bg-card rounded-3xl border border-border/80 p-5 shadow-sm space-y-3 hover:border-primary/40 transition-colors col-span-1 sm:col-span-2 lg:col-span-1">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">TOTAL COMMISSION</span>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">CLAIMABLE COMMISSION</span>
             <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500">
               <DollarSign className="w-4 h-4" />
             </div>
           </div>
           <div>
-            <p className="text-2xl sm:text-3xl font-black text-success tracking-tight">{formatCurrency(totalEarnings)}</p>
-            <p className="text-[11px] font-bold text-muted-foreground mt-0.5">10% recurring cash rewards</p>
+            <p className="text-2xl sm:text-3xl font-black text-success tracking-tight">
+              {formatCurrency(centsToAmount(referral.pending_commission_cents), currency)}
+            </p>
+            <p className="text-[11px] font-bold text-muted-foreground mt-0.5">Ready to claim now</p>
           </div>
+          {claimError && <p className="text-[11px] font-semibold text-destructive">{claimError}</p>}
           <button
             type="button"
             onClick={handleClaimPayout}
-            disabled={isTransferring}
-            className="w-full h-9 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-emerald-700 active:scale-98 transition-all shadow-xs"
+            disabled={claimPayout.isPending || referral.pending_commission_cents === 0}
+            className="w-full h-9 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-emerald-700 active:scale-98 transition-all shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isTransferring ? (
+            {claimPayout.isPending ? (
               <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-            ) : payoutClaimed ? (
+            ) : claimedJustNow ? (
               <Check className="w-4 h-4 text-white" />
             ) : (
               <DollarSign className="w-3.5 h-3.5" />
             )}
-            <span>{payoutClaimed ? "Payout Claimed!" : isTransferring ? "Processing..." : "Claim Payout"}</span>
+            <span>{claimedJustNow ? "Payout Requested!" : claimPayout.isPending ? "Processing..." : "Claim Payout"}</span>
           </button>
         </div>
 
@@ -199,24 +266,26 @@ export function AffiliatePage() {
             </div>
           </div>
           <div>
-            <p className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">{MOCK_REFERRALS.length} Accounts</p>
+            <p className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">{referral.referred_count} Accounts</p>
             <p className="text-[11px] font-bold text-success flex items-center gap-1 mt-1">
-              <ShieldCheck className="w-3.5 h-3.5" /> All active & verified
+              <ShieldCheck className="w-3.5 h-3.5" /> Signed up via your link
             </p>
           </div>
         </div>
 
-        {/* Total Referred Volume */}
+        {/* Lifetime Paid */}
         <div className="bg-card rounded-3xl border border-border/80 p-5 shadow-sm space-y-2 hover:border-primary/40 transition-colors">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">REFERRED TOP-UPS</span>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">LIFETIME PAID</span>
             <div className="p-2 rounded-xl bg-purple-500/10 text-purple-500">
               <Gift className="w-4 h-4" />
             </div>
           </div>
           <div>
-            <p className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">{formatCurrency(totalSpend)}</p>
-            <p className="text-[11px] font-semibold text-muted-foreground mt-1">Cumulative advertiser spend</p>
+            <p className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
+              {formatCurrency(centsToAmount(referral.lifetime_paid_commission_cents), currency)}
+            </p>
+            <p className="text-[11px] font-semibold text-muted-foreground mt-1">Already credited to your wallet</p>
           </div>
         </div>
 
@@ -225,12 +294,14 @@ export function AffiliatePage() {
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">COMMISSION RATE</span>
             <div className="p-2 rounded-xl bg-blue-500/10 text-blue-500">
-              <ArrowUpRight className="w-4 h-4" />
+              <DollarSign className="w-4 h-4" />
             </div>
           </div>
-          <div>
-            <p className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">10.0%</p>
-            <p className="text-[11px] font-bold text-success mt-1">Lifetime on every deposit</p>
+          <div className="space-y-0.5">
+            <p className="text-lg font-black text-foreground tracking-tight">{recurringRate} <span className="text-[11px] font-semibold text-muted-foreground">recurring</span></p>
+            {referral.program.first_funding_bonus.enabled && (
+              <p className="text-[11px] font-bold text-success">+ {firstFundingRate} first deposit bonus</p>
+            )}
           </div>
         </div>
       </motion.div>
@@ -239,7 +310,7 @@ export function AffiliatePage() {
       <motion.div variants={staggerItem} className="bg-card rounded-3xl border border-border/80 p-5 sm:p-6 shadow-sm space-y-4">
         <div className="pb-2 border-b border-border/50">
           <h3 className="text-base font-black text-foreground tracking-tight">How the Partner Program Works</h3>
-          <p className="text-xs text-muted-foreground mt-0.5">Start earning lifetime cash in 3 simple steps</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Start earning cash commission in 3 simple steps</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -266,10 +337,10 @@ export function AffiliatePage() {
           <div className="p-4 rounded-2xl bg-muted/40 border border-border/50 space-y-2">
             <div className="flex items-center gap-2">
               <span className="w-7 h-7 rounded-xl bg-emerald-600 text-white font-black text-xs flex items-center justify-center">3</span>
-              <h4 className="text-xs font-black text-foreground">Get 10% Cash Automatically</h4>
+              <h4 className="text-xs font-black text-foreground">Earn Cash Commission</h4>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Instantly earn 10% of their deposit value. Claim your earnings as a cash payout anytime.
+              Commission accrues automatically on their deposits. Claim it as a payout anytime — an admin reviews and releases it to your wallet.
             </p>
           </div>
         </div>
@@ -280,51 +351,64 @@ export function AffiliatePage() {
         <div className="flex items-center justify-between px-5 sm:px-6 py-5 border-b border-border/60">
           <div>
             <h3 className="text-base font-black text-foreground tracking-tight flex items-center gap-2">
-              <span>Referral Network Ledger</span>
+              <span>Commission Ledger</span>
               <Users className="w-4 h-4 text-primary" />
             </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">Advertisers registered via your partner link</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Commission earned from advertisers you referred</p>
           </div>
-          <span className="text-xs font-bold text-success bg-success/10 px-3 py-1 rounded-xl">
-            10% Cash Reward Active
-          </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-border/60 text-muted-foreground font-extrabold uppercase text-[10px] tracking-wider bg-muted/30">
-                <th className="py-3.5 px-4 sm:px-6">Advertiser Account</th>
-                <th className="py-3.5 px-4 text-right">Total Top-Ups</th>
-                <th className="py-3.5 px-4 text-right">Your Earnings (10%)</th>
-                <th className="py-3.5 px-4 sm:px-6 text-center">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/40 font-medium">
-              {MOCK_REFERRALS.map((ref) => (
-                <tr key={ref.id} className="hover:bg-muted/30 transition-colors">
-                  <td className="py-4 px-4 sm:px-6">
-                    <div>
-                      <p className="font-black text-foreground text-sm">{ref.user}</p>
-                      <p className="text-[11px] font-semibold text-muted-foreground mt-0.5">Joined {ref.registered}</p>
-                    </div>
-                  </td>
-                  <td className="py-4 px-4 text-right font-bold text-foreground text-sm">
-                    {formatCurrency(ref.spend)}
-                  </td>
-                  <td className="py-4 px-4 text-right font-black text-success text-sm">
-                    +{formatCurrency(ref.earnings)}
-                  </td>
-                  <td className="py-4 px-4 sm:px-6 text-center">
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-500 text-[10px] font-black">
-                      <CheckCircle2 className="w-3 h-3" /> {ref.status}
-                    </span>
-                  </td>
+        {isCommissionsLoading ? (
+          <div className="p-6 space-y-3">
+            <Skeleton className="h-12 w-full rounded-xl" />
+            <Skeleton className="h-12 w-full rounded-xl" />
+          </div>
+        ) : commissions.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 py-16 text-center">
+            <Clock className="w-6 h-6 text-muted-foreground" />
+            <p className="text-sm font-bold text-foreground">No commission yet</p>
+            <p className="text-xs text-muted-foreground max-w-xs">Share your link — commission appears here as soon as a referred advertiser funds their wallet.</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-border/60 text-muted-foreground font-extrabold uppercase text-[10px] tracking-wider bg-muted/30">
+                  <th className="py-3.5 px-4 sm:px-6">Referred Advertiser</th>
+                  <th className="py-3.5 px-4">Source</th>
+                  <th className="py-3.5 px-4 text-right">Commission</th>
+                  <th className="py-3.5 px-4 sm:px-6 text-center">Status</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-border/40 font-medium">
+                {commissions.map((c) => {
+                  const status = STATUS_META[c.status]
+                  return (
+                    <tr key={c.id} className="hover:bg-muted/30 transition-colors">
+                      <td className="py-4 px-4 sm:px-6">
+                        <div>
+                          <p className="font-black text-foreground text-sm">{c.referred_user?.name ?? "—"}</p>
+                          <p className="text-[11px] font-semibold text-muted-foreground mt-0.5">{formatDate(c.created_at)}</p>
+                        </div>
+                      </td>
+                      <td className="py-4 px-4 text-muted-foreground text-xs">
+                        {c.source_type === "first_funding" ? "First Deposit" : "Recurring"}
+                      </td>
+                      <td className="py-4 px-4 text-right font-black text-success text-sm">
+                        +{formatCurrency(centsToAmount(c.amount_cents), currency)}
+                      </td>
+                      <td className="py-4 px-4 sm:px-6 text-center">
+                        <span className={cn("inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-black", status.className)}>
+                          <CheckCircle2 className="w-3 h-3" /> {status.label}
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </motion.div>
     </motion.div>
   )

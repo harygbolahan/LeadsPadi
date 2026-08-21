@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from "react-router-dom"
-import { LayoutDashboard, Megaphone, Plus, Wallet, Menu } from "lucide-react"
+import { LayoutDashboard, Megaphone, Share2, GraduationCap, Menu } from "lucide-react"
 import { useUIStore } from "@/stores/uiStore"
 import { cn } from "@/lib/utils"
 
@@ -40,33 +40,37 @@ export function MobileBottomNav() {
         <span className="text-[10px]">Orders</span>
       </NavLink>
 
-      {/* Center Action Button: + Create Campaign */}
+      {/* Referral */}
       <NavLink
-        to="/campaigns/new"
-        className="flex flex-col items-center justify-center -mt-5 w-12 h-12 rounded-full bg-primary text-white shadow-lg shadow-primary/30 active:scale-95 transition-all"
-      >
-        <Plus className="w-6 h-6" />
-      </NavLink>
-
-      {/* Wallet */}
-      <NavLink
-        to="/wallet"
+        to="/affiliate"
         className={cn(
           "flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition-all",
-          isActive("/wallet") ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground",
+          isActive("/affiliate") ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground",
         )}
       >
-        <Wallet className="w-5 h-5" />
-        <span className="text-[10px]">Wallet</span>
+        <Share2 className="w-5 h-5" />
+        <span className="text-[10px]">Referral</span>
       </NavLink>
 
-      {/* Menu Trigger */}
+      {/* Tutorial */}
+      <NavLink
+        to="/tutorials"
+        className={cn(
+          "flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition-all",
+          isActive("/tutorials") ? "text-primary font-bold" : "text-muted-foreground hover:text-foreground",
+        )}
+      >
+        <GraduationCap className="w-5 h-5" />
+        <span className="text-[10px]">Tutorial</span>
+      </NavLink>
+
+      {/* More */}
       <button
         onClick={() => setMobileMenuOpen(true)}
         className="flex flex-col items-center gap-1 py-1 px-3 rounded-xl text-muted-foreground hover:text-foreground transition-all"
       >
         <Menu className="w-5 h-5" />
-        <span className="text-[10px]">Menu</span>
+        <span className="text-[10px]">More</span>
       </button>
     </div>
   )

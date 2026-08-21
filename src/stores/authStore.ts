@@ -36,6 +36,7 @@ export interface RegisterPayload {
   phone: string
   password: string
   password_confirmation: string
+  referral_code?: string
 }
 
 interface AuthState {

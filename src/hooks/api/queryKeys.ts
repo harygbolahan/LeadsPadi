@@ -42,4 +42,12 @@ export const queryKeys = {
     list: (params?: unknown) => ["notifications", "list", params] as const,
     unreadCount: ["notifications", "unread-count"] as const,
   },
+  tutorials: {
+    list: ["tutorials"] as const,
+    detail: (id: string) => ["tutorials", id] as const,
+  },
+  referral: {
+    summary: ["referral"] as const,
+    commissions: (cursor?: string) => ["referral", "commissions", cursor] as const,
+  },
 }

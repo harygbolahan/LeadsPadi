@@ -151,7 +151,7 @@ export function AnalyticsPage() {
   const platformBreakdown: PlatformBreakdown[] = useMemo(() => {
     const byPlatform = new Map<string, PlatformBreakdown>()
     for (const campaign of campaigns) {
-      const platform = campaign.campaign_type.platform
+      const platform = campaign.campaign_type.platform?.slug ?? "unknown"
       const entry = byPlatform.get(platform) ?? {
         platform,
         spendCents: 0,

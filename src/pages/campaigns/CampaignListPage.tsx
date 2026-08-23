@@ -87,7 +87,7 @@ export function CampaignListPage() {
     if (!search.trim()) return campaigns
     const q = search.toLowerCase()
     return campaigns.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.campaign_type.platform.toLowerCase().includes(q),
+      (c) => c.name.toLowerCase().includes(q) || (c.campaign_type.platform?.name ?? "").toLowerCase().includes(q),
     )
   }, [page, categoryFilter, activeTabMeta, search])
 
@@ -531,12 +531,12 @@ function CampaignRow({ campaign, currency, mobile, isMutating, onPause, onResume
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-muted text-primary flex items-center justify-center shrink-0">
-              <PlatformIcon platform={campaign.campaign_type.platform} className="w-4 h-4" />
+              <PlatformIcon platform={campaign.campaign_type.platform?.slug ?? ""} className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <h3 className="text-xs font-bold text-foreground truncate">{campaign.name}</h3>
               <p className="text-[10px] font-medium text-muted-foreground capitalize mt-0.5">
-                {campaign.campaign_type.platform} · {timeAgo(campaign.created_at)}
+                {campaign.campaign_type.platform?.name ?? ""} · {timeAgo(campaign.created_at)}
               </p>
             </div>
           </div>
@@ -571,12 +571,12 @@ function CampaignRow({ campaign, currency, mobile, isMutating, onPause, onResume
     >
       <div className="flex items-center gap-3 min-w-0">
         <div className="w-9 h-9 rounded-xl bg-muted text-primary flex items-center justify-center shrink-0">
-          <PlatformIcon platform={campaign.campaign_type.platform} className="w-4.5 h-4.5" />
+          <PlatformIcon platform={campaign.campaign_type.platform?.slug ?? ""} className="w-4.5 h-4.5" />
         </div>
         <div className="min-w-0">
           <p className="text-xs sm:text-sm font-bold text-foreground truncate group-hover:text-primary transition-colors">{campaign.name}</p>
           <p className="text-[11px] font-medium text-muted-foreground mt-0.5 capitalize">
-            {campaign.campaign_type.platform} · {timeAgo(campaign.created_at)}
+            {campaign.campaign_type.platform?.name ?? ""} · {timeAgo(campaign.created_at)}
           </p>
         </div>
       </div>

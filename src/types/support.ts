@@ -2,6 +2,8 @@
 
 export type TicketStatus = "open" | "pending" | "resolved" | "closed"
 export type TicketPriority = "low" | "normal" | "high" | "urgent"
+export type TicketMode = "bot" | "awaiting_human" | "human"
+export type MessageSenderType = "advertiser" | "admin" | "bot"
 
 export const TICKET_STATUS_META: Record<TicketStatus, { label: string; color: string; bg: string }> = {
   open: { label: "Open", color: "text-info", bg: "bg-info/10" },
@@ -32,9 +34,13 @@ export interface TicketAdmin {
 
 export interface SupportTicketMessage {
   id: number
+  sender_type: MessageSenderType
   author_user: TicketPerson | null
   author_admin: TicketAdmin | null
-  body: string
+  body: string | null
+  attachment_url: string | null
+  attachment_mime_type: string | null
+  attachment_original_name: string | null
   created_at: string
 }
 
@@ -44,9 +50,14 @@ export interface SupportTicket {
   subject: string
   status: TicketStatus
   priority: TicketPriority
-  opened_by: TicketPerson
+  mode: TicketMode
+  opened_by: TicketPerson | null
   assigned_to_admin: TicketAdmin | null
+  claimed_at: string | null
   resolved_at: string | null
+  last_message_at: string | null
+  unread_count: number
+  // Only populated on show()/create()/reply() responses — NOT on the list (index) endpoint.
   messages: SupportTicketMessage[]
   created_at: string
   updated_at: string
@@ -54,6 +65,13 @@ export interface SupportTicket {
 
 export interface CreateTicketPayload {
   subject: string
-  body: string
+  body?: string
   priority?: TicketPriority
+  attachment?: File
+}
+
+export interface ReplyTicketPayload {
+  ticketId: string
+  body?: string
+  attachment?: File
 }

@@ -9,12 +9,12 @@ import { cn, centsToAmount, formatCurrency } from "@/lib/utils"
 import { SUBMIT_ERROR_MESSAGES } from "@/lib/campaignMessages"
 import { QUANTITY_PRESETS } from "@/lib/constants"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
-import { DynamicFieldsForm } from "@/components/campaigns/DynamicFieldsForm"
+import { FulfillmentFieldsForm } from "@/components/campaigns/FulfillmentFieldsForm"
 import { ServicePickerModal } from "@/components/campaigns/ServicePickerModal"
 import { PlatformFilterRow } from "@/components/campaigns/PlatformFilterRow"
 import { FundWalletModal } from "@/components/common/FundWalletModal"
 import { Skeleton } from "@/components/ui/skeleton"
-import type { CampaignType } from "@/types/campaign"
+import type { CampaignFields, CampaignType } from "@/types/campaign"
 
 export function QuickCampaignCard() {
   const navigate = useNavigate()
@@ -28,7 +28,7 @@ export function QuickCampaignCard() {
   const [name, setName] = useState("")
   const [targetUnits, setTargetUnits] = useState(500)
   const [unitPriceCents, setUnitPriceCents] = useState(0)
-  const [fields, setFields] = useState<Record<string, unknown>>({})
+  const [fields, setFields] = useState<CampaignFields>({})
   const [searchFilter, setSearchFilter] = useState("")
   const [activePlatform, setActivePlatform] = useState("all")
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -61,7 +61,7 @@ export function QuickCampaignCard() {
     setError(null)
   }
 
-  const handleFieldChange = (key: string, value: unknown) => {
+  const handleFieldChange = (key: keyof CampaignFields, value: string) => {
     setFields((prev) => ({ ...prev, [key]: value }))
   }
 
@@ -247,7 +247,7 @@ export function QuickCampaignCard() {
             </button>
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-lg bg-muted text-primary flex items-center justify-center">
-                <PlatformIcon platform={selectedType.platform} className="w-3.5 h-3.5" />
+                <PlatformIcon platform={selectedType.platform?.slug ?? ""} className="w-3.5 h-3.5" />
               </div>
               <span className="text-xs font-bold text-foreground">{selectedType.display_name}</span>
             </div>
@@ -268,7 +268,7 @@ export function QuickCampaignCard() {
             )}
           </div>
 
-          <DynamicFieldsForm schema={selectedType.required_fields_schema} values={fields} onChange={handleFieldChange} />
+          <FulfillmentFieldsForm values={fields} onChange={handleFieldChange} />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -285,19 +285,10 @@ export function QuickCampaignCard() {
               )}
             </div>
             <div>
-              <label className="text-xs font-semibold text-foreground mb-1 block">
-                Unit Price ({formatCurrency(centsToAmount(selectedType.min_unit_price_cents), currency)}–
-                {formatCurrency(centsToAmount(selectedType.max_unit_price_cents), currency)})
-              </label>
-              <input
-                type="number"
-                min={centsToAmount(selectedType.min_unit_price_cents)}
-                max={centsToAmount(selectedType.max_unit_price_cents)}
-                step={0.01}
-                value={centsToAmount(unitPriceCents)}
-                onChange={(e) => setUnitPriceCents(Math.round(Number(e.target.value) * 100))}
-                className="w-full h-10 px-3 text-xs bg-background border border-input rounded-xl font-bold focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
-              />
+              <label className="text-xs font-semibold text-foreground mb-1 block">Unit Price</label>
+              <div className="w-full h-10 px-3 flex items-center text-xs bg-muted/50 border border-input rounded-xl font-bold text-muted-foreground">
+                {formatCurrency(centsToAmount(unitPriceCents), currency)}
+              </div>
             </div>
           </div>
 

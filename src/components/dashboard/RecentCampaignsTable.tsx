@@ -109,7 +109,7 @@ export function RecentCampaignsTable() {
               >
                 {/* Platform icon */}
                 <div className="w-9 h-9 rounded-xl bg-muted text-primary flex items-center justify-center flex-shrink-0">
-                  <PlatformIcon platform={campaign.campaign_type.platform} className="w-4 h-4" />
+                  <PlatformIcon platform={campaign.campaign_type.platform?.slug ?? ""} className="w-4 h-4" />
                 </div>
 
                 {/* Campaign Info & Progress Bar */}
@@ -134,7 +134,7 @@ export function RecentCampaignsTable() {
                   <p className="text-xs sm:text-sm font-bold text-foreground">
                     {formatCurrency(centsToAmount(campaign.budget_cents), currency)}
                   </p>
-                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">{campaign.campaign_type.platform}</p>
+                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">{campaign.campaign_type.platform?.name ?? ""}</p>
                 </div>
 
                 {/* Action Link Icon */}

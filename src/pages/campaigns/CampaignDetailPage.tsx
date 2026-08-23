@@ -16,13 +16,13 @@ import {
 import { ApiError } from "@/lib/apiClient"
 import { centsToAmount, formatCurrency, formatNumber, formatDate, cn } from "@/lib/utils"
 import { SUBMIT_ERROR_MESSAGES } from "@/lib/campaignMessages"
-import { CAMPAIGN_STATUS_META, type CampaignAsset, type CampaignStatus } from "@/types/campaign"
+import { CAMPAIGN_STATUS_META, type CampaignAsset, type CampaignFields, type CampaignStatus } from "@/types/campaign"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
-import { DynamicFieldsForm } from "@/components/campaigns/DynamicFieldsForm"
+import { FulfillmentFieldsForm } from "@/components/campaigns/FulfillmentFieldsForm"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from "@/components/ui/sheet"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 
@@ -92,7 +92,7 @@ export function CampaignDetailPage() {
   const [isEditOpen, setIsEditOpen] = useState(false)
   const [editForm, setEditForm] = useState<{
     name: string; description: string; target_units: number; unit_price_cents: number
-    fields: Record<string, unknown>; starts_at: string; ends_at: string
+    fields: CampaignFields; starts_at: string; ends_at: string
   } | null>(null)
   const [editError, setEditError] = useState<string | null>(null)
   const [isBudgetOpen, setIsBudgetOpen] = useState(false)
@@ -320,7 +320,7 @@ export function CampaignDetailPage() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex items-start gap-4 min-w-0">
             <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0 shadow-sm border border-primary/20">
-              <PlatformIcon platform={campaign.campaign_type.platform} className="w-7 h-7" />
+              <PlatformIcon platform={campaign.campaign_type.platform?.slug ?? ""} className="w-7 h-7" />
             </div>
             <div className="space-y-1.5 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -673,16 +673,13 @@ export function CampaignDetailPage() {
                     </div>
                   </div>
 
-                  {Object.keys(campaign.campaign_type.required_fields_schema?.properties ?? {}).length > 0 && (
-                    <div className="pt-2 border-t border-border">
-                      <p className="text-xs font-semibold text-foreground mb-2 uppercase tracking-wider">{campaign.campaign_type.display_name} Details</p>
-                      <DynamicFieldsForm
-                        schema={campaign.campaign_type.required_fields_schema}
-                        values={editForm.fields}
-                        onChange={(key, value) => setEditForm((f) => f && { ...f, fields: { ...f.fields, [key]: value } })}
-                      />
-                    </div>
-                  )}
+                  <div className="pt-2 border-t border-border">
+                    <p className="text-xs font-semibold text-foreground mb-2 uppercase tracking-wider">{campaign.campaign_type.display_name} Details</p>
+                    <FulfillmentFieldsForm
+                      values={editForm.fields}
+                      onChange={(key, value) => setEditForm((f) => f && { ...f, fields: { ...f.fields, [key]: value } })}
+                    />
+                  </div>
                 </>
               )}
 

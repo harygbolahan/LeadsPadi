@@ -9,13 +9,13 @@ import { ApiError } from "@/lib/apiClient"
 import { centsToAmount, formatCurrency, formatNumber, cn } from "@/lib/utils"
 import { SUBMIT_ERROR_MESSAGES } from "@/lib/campaignMessages"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
-import { DynamicFieldsForm } from "@/components/campaigns/DynamicFieldsForm"
+import { FulfillmentFieldsForm } from "@/components/campaigns/FulfillmentFieldsForm"
 import { ServicePickerModal } from "@/components/campaigns/ServicePickerModal"
 import { PlatformFilterRow } from "@/components/campaigns/PlatformFilterRow"
 import { FundWalletModal } from "@/components/common/FundWalletModal"
 import { Skeleton } from "@/components/ui/skeleton"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
-import type { CampaignType } from "@/types/campaign"
+import type { CampaignFields, CampaignType } from "@/types/campaign"
 
 export function CampaignBuilderPage() {
   const navigate = useNavigate()
@@ -36,7 +36,7 @@ export function CampaignBuilderPage() {
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [targetUnits, setTargetUnits] = useState<number>(1000)
   const [unitPrice, setUnitPrice] = useState<number>(0)
-  const [fields, setFields] = useState<Record<string, unknown>>({})
+  const [fields, setFields] = useState<CampaignFields>({})
   const [startsAt, setStartsAt] = useState("")
   const [endsAt, setEndsAt] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -75,7 +75,7 @@ export function CampaignBuilderPage() {
     setSavedDraftId(null)
   }
 
-  const handleFieldChange = (key: string, value: unknown) => {
+  const handleFieldChange = (key: keyof CampaignFields, value: string) => {
     setFields((prev) => ({ ...prev, [key]: value }))
   }
 
@@ -211,13 +211,13 @@ export function CampaignBuilderPage() {
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <PlatformIcon platform={type.platform} className="w-4 h-4 text-primary" />
+                          <PlatformIcon platform={type.platform?.slug ?? ""} className="w-4 h-4 text-primary" />
                           <span className="text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate">
                             {type.display_name}
                           </span>
                         </div>
                         <span className="text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md shrink-0">
-                          {formatCurrency(centsToAmount(type.price_per_1000_cents ?? type.default_unit_price_cents * 1000), currency)} / 1K
+                          {formatCurrency(centsToAmount(type.default_unit_price_cents * 1000), currency)} / 1K
                         </span>
                       </div>
                       {type.description && (
@@ -231,12 +231,12 @@ export function CampaignBuilderPage() {
               <div className="p-4 rounded-xl border border-primary/30 bg-primary/5 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0 font-bold shadow-sm">
-                    <PlatformIcon platform={selectedType.platform} className="w-5 h-5" />
+                    <PlatformIcon platform={selectedType.platform?.slug ?? ""} className="w-5 h-5" />
                   </div>
                   <div>
                     <h3 className="text-xs sm:text-sm font-bold text-foreground">{selectedType.display_name}</h3>
                     <p className="text-[11px] font-semibold text-primary mt-0.5">
-                      Rate: {formatCurrency(centsToAmount(selectedType.price_per_1000_cents ?? selectedType.default_unit_price_cents * 1000), currency)} per 1,000 {selectedType.unit_label}s
+                      Rate: {formatCurrency(centsToAmount(selectedType.default_unit_price_cents * 1000), currency)} per 1,000 {selectedType.unit_label}s
                     </p>
                   </div>
                 </div>
@@ -312,11 +312,9 @@ export function CampaignBuilderPage() {
               />
             </div>
 
-            {Object.keys(selectedType.required_fields_schema?.properties ?? {}).length > 0 && (
-              <div className="space-y-4 pt-1 border-t border-border/60">
-                <DynamicFieldsForm schema={selectedType.required_fields_schema} values={fields} onChange={handleFieldChange} />
-              </div>
-            )}
+            <div className="space-y-4 pt-1 border-t border-border/60">
+              <FulfillmentFieldsForm values={fields} onChange={handleFieldChange} />
+            </div>
           </motion.div>
 
           {/* Step 3: Quantity, Budget & Launch */}

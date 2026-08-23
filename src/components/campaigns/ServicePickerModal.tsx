@@ -39,12 +39,12 @@ export function ServicePickerModal({ open, onOpenChange, types, selectedTypeId, 
               )}
             >
               <div className="w-8 h-8 rounded-lg bg-muted text-primary flex items-center justify-center shrink-0">
-                <PlatformIcon platform={type.platform} className="w-4 h-4" />
+                <PlatformIcon platform={type.platform?.slug ?? ""} className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-bold text-foreground truncate">{type.display_name}</p>
                 <p className="text-[11px] font-semibold text-primary mt-0.5">
-                  {formatCurrency(centsToAmount(type.price_per_1000_cents ?? type.default_unit_price_cents * 1000), currency)} / 1000{" "}
+                  {formatCurrency(centsToAmount(type.default_unit_price_cents * 1000), currency)} / 1000{" "}
                   {type.unit_label}s
                 </p>
               </div>

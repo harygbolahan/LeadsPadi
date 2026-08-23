@@ -1,7 +1,7 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { motion } from "framer-motion"
-import { MessageCircle, Plus, Send, CheckCircle2, ChevronRight, X, AlertTriangle, ChevronLeft } from "lucide-react"
+import { MessageCircle, Plus, Send, CheckCircle2, ChevronRight, X, AlertTriangle, ChevronLeft, Paperclip } from "lucide-react"
 import { useSupportTickets, useCreateSupportTicket } from "@/hooks/api/useSupportTickets"
 import { ApiError } from "@/lib/apiClient"
 import { formatDate } from "@/lib/utils"
@@ -28,15 +28,33 @@ export function SupportPage() {
   const [subject, setSubject] = useState("")
   const [priority, setPriority] = useState<TicketPriority>("normal")
   const [body, setBody] = useState("")
+  const [attachment, setAttachment] = useState<File | null>(null)
   const [submitted, setSubmitted] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ""
+    if (!file) return
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setFormError("Attachments must be a PNG, JPG, or WEBP image.")
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFormError("Attachments must be 5MB or smaller.")
+      return
+    }
+    setFormError(null)
+    setAttachment(file)
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!subject || !body) return
+    if (!subject || (!body && !attachment)) return
     setFormError(null)
     try {
-      await createTicket.mutateAsync({ subject, body, priority })
+      await createTicket.mutateAsync({ subject, body: body || undefined, priority, attachment: attachment ?? undefined })
       setSubmitted(true)
       setTimeout(() => {
         setSubmitted(false)
@@ -44,10 +62,15 @@ export function SupportPage() {
         setSubject("")
         setBody("")
         setPriority("normal")
+        setAttachment(null)
         setPage(1)
       }, 1500)
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : "Couldn't submit your ticket. Please try again.")
+      if (err instanceof ApiError && err.errors?.body?.length) {
+        setFormError(err.errors.body[0])
+      } else {
+        setFormError(err instanceof ApiError ? err.message : "Couldn't submit your ticket. Please try again.")
+      }
     }
   }
 
@@ -125,6 +148,11 @@ export function SupportPage() {
                         <Badge className={cn("text-[10px] font-semibold px-2 py-0.5 border-0 rounded-md capitalize", priorityMeta.bg, priorityMeta.color)}>
                           {priorityMeta.label}
                         </Badge>
+                        {t.unread_count > 0 && (
+                          <Badge className="text-[10px] font-bold px-2 py-0.5 border-0 rounded-md bg-primary text-primary-foreground">
+                            {t.unread_count} new
+                          </Badge>
+                        )}
                       </div>
                       <p className="text-xs sm:text-sm font-bold text-foreground group-hover:text-primary transition-colors truncate">{t.subject}</p>
                       <p className="text-[11px] font-medium text-muted-foreground">Opened {formatDate(t.created_at)}</p>
@@ -225,7 +253,6 @@ export function SupportPage() {
                   <label htmlFor="ticket-body" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">Message Details</label>
                   <textarea
                     id="ticket-body"
-                    required
                     rows={4}
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
@@ -234,9 +261,35 @@ export function SupportPage() {
                   />
                 </div>
 
+                {attachment && (
+                  <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs font-medium text-foreground">
+                    <Paperclip className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
+                    <span className="truncate flex-1">{attachment.name}</span>
+                    <button type="button" onClick={() => setAttachment(null)} className="text-muted-foreground hover:text-foreground shrink-0">
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleFileSelect}
+                  className="hidden"
+                  id="ticket-attachment"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border text-xs font-semibold text-foreground hover:bg-muted transition-colors"
+                >
+                  <Paperclip className="w-3.5 h-3.5" /> Attach image
+                </button>
+
                 <button
                   type="submit"
-                  disabled={createTicket.isPending}
+                  disabled={createTicket.isPending || !subject || (!body && !attachment)}
                   className="w-full h-10 rounded-xl bg-primary text-primary-foreground font-semibold text-xs flex items-center justify-center gap-2 shadow-sm hover:bg-primary/90 transition-colors disabled:opacity-60"
                 >
                   <Send className="w-4 h-4" /> {createTicket.isPending ? "Submitting..." : "Submit Support Ticket"}

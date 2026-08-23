@@ -28,41 +28,35 @@ export const CAMPAIGN_STATUS_META: Record<CampaignStatus, { label: string; color
   cancelled: { label: "Cancelled", color: "text-destructive", bg: "bg-destructive/10" },
 }
 
-// Lightweight JSON-Schema-like shape the backend validator recognizes — see
-// campaigns.md "Campaign types & the dynamic fields form". `format`/`description`
-// are UI hints only, not enforced server-side.
-export interface CampaignFieldSchema {
-  type: "string" | "integer" | "number" | "boolean" | "url"
-  format?: string
-  description?: string
-  enum?: string[]
-  minLength?: number
-  maxLength?: number
-  pattern?: string
-  minimum?: number
-  maximum?: number
+export interface Platform {
+  id: string
+  name: string
+  slug: string
+  icon: string | null
+  sort_order: number
+  is_enabled: boolean
 }
 
-export interface CampaignFieldsSchema {
-  type: "object"
-  required?: string[]
-  properties: Record<string, CampaignFieldSchema>
+// Every campaign type takes this same fixed shape now — `link` (the
+// fulfillment target URL, required) + `notes` (free text, optional). There
+// is no more per-type custom schema (see CampaignHQBackend's
+// ValidCampaignTypeFields).
+export interface CampaignFields {
+  link?: string
+  notes?: string
 }
 
 export interface CampaignType {
   id: string
   slug: string
-  platform: string
+  platform_id: string
+  platform: Platform | null
   action: string
   display_name: string
   description: string | null
   icon: string | null
   unit_label: string
   default_unit_price_cents: number
-  price_per_1000_cents: number | null
-  min_unit_price_cents: number
-  max_unit_price_cents: number
-  required_fields_schema: CampaignFieldsSchema
   requires_asset: boolean
   is_enabled: boolean
   fulfillment_mode: "manual_review" | "auto"
@@ -80,17 +74,14 @@ export interface RawCampaignType {
   id: number
   uuid: string
   slug: string
-  platform: string
+  platform_id: string
+  platform: Platform | null
   action: string
   display_name: string
   description: string | null
   icon: string | null
   unit_label: string
   default_unit_price_cents: number
-  price_per_1000_cents: number | null
-  min_unit_price_cents: number
-  max_unit_price_cents: number
-  required_fields_schema: CampaignFieldsSchema
   requires_asset: boolean
   is_enabled: boolean
   fulfillment_mode: "manual_review" | "auto"
@@ -120,7 +111,7 @@ export interface Campaign {
   unit_price_cents: number | null
   budget_cents: number
   spent_cents: number
-  fields: Record<string, unknown>
+  fields: CampaignFields
   starts_at: string | null
   ends_at: string | null
   approved_at: string | null
@@ -186,7 +177,7 @@ export interface CreateCampaignPayload {
   description?: string | null
   target_units?: number
   unit_price_cents?: number
-  fields?: Record<string, unknown>
+  fields?: CampaignFields
   starts_at?: string
   ends_at?: string
 }
@@ -199,7 +190,7 @@ export interface UpdateCampaignPayload {
   description?: string | null
   target_units?: number
   unit_price_cents?: number
-  fields?: Record<string, unknown>
+  fields?: CampaignFields
   starts_at?: string
   ends_at?: string
 }

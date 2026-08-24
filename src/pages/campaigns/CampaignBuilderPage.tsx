@@ -79,8 +79,17 @@ export function CampaignBuilderPage() {
 
   const nameValid = name.trim().length >= 3
   const targetUnitsValid = targetUnits >= 1
+  const linkValid = (() => {
+    if (!fields.link) return false
+    try {
+      new URL(fields.link)
+      return true
+    } catch {
+      return false
+    }
+  })()
 
-  const isFormValid = !!selectedType && nameValid && targetUnitsValid
+  const isFormValid = !!selectedType && nameValid && targetUnitsValid && linkValid
 
   const handleCreate = async () => {
     if (!selectedType || !isFormValid) return

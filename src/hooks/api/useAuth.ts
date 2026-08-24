@@ -24,13 +24,6 @@ export function useResetPassword() {
   })
 }
 
-export function useVerifyEmail() {
-  return useMutation({
-    mutationFn: ({ id, hash }: { id: string; hash: string }) =>
-      apiClient.post<ApiMessage>(`/auth/email/verify/${id}/${hash}`),
-  })
-}
-
 export interface ResendVerificationPayload {
   email: string
 }

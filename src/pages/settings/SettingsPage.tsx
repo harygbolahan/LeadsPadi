@@ -8,9 +8,10 @@ import {
 } from "lucide-react"
 import { useUIStore } from "@/stores/uiStore"
 import {
-  useProfile, useUpdateProfile, useChangePassword, 
+  useProfile, useUpdateProfile, useChangePassword,
   useSessions, useRevokeSession,
   useEnableTwoFactor, useConfirmTwoFactor, useDisableTwoFactor, useResendVerification,
+  useVerifyEmailOtp,
   useApiKeys, useCreateApiKey, useRevokeApiKey,
 } from "@/hooks/api/useProfile"
 import { ApiError } from "@/lib/apiClient"
@@ -52,6 +53,7 @@ export function SettingsPage() {
   const confirmTwoFactor = useConfirmTwoFactor()
   const disableTwoFactor = useDisableTwoFactor()
   const resendVerification = useResendVerification()
+  const verifyEmailOtp = useVerifyEmailOtp()
 
   // Drawer / Modal States
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false)
@@ -84,12 +86,40 @@ export function SettingsPage() {
     setTimeout(() => setToastMessage(null), 3000)
   }
 
+  const [emailOtpVisible, setEmailOtpVisible] = useState(false)
+  const [emailOtpCode, setEmailOtpCode] = useState("")
+  const [emailOtpError, setEmailOtpError] = useState<string | null>(null)
+
   const handleResendVerification = async () => {
     try {
       const res = await resendVerification.mutateAsync()
+      setEmailOtpVisible(true)
+      setEmailOtpError(null)
       triggerToast(res.message)
     } catch (err) {
       triggerToast(err instanceof ApiError ? err.message : "Couldn't send the verification email. Try again shortly.")
+    }
+  }
+
+  const handleVerifyEmailOtp = async () => {
+    setEmailOtpError(null)
+    try {
+      await verifyEmailOtp.mutateAsync(emailOtpCode)
+      setEmailOtpVisible(false)
+      setEmailOtpCode("")
+      triggerToast("Email verified!")
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.errorCode === "OTP_INVALID") {
+          setEmailOtpError("That code is incorrect. Please try again.")
+        } else if (err.errorCode === "OTP_EXPIRED") {
+          setEmailOtpError("That code has expired. Request a new one.")
+        } else {
+          setEmailOtpError(err.message)
+        }
+      } else {
+        setEmailOtpError("Something went wrong. Please try again.")
+      }
     }
   }
 
@@ -302,7 +332,7 @@ export function SettingsPage() {
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-lg sm:text-xl font-bold text-foreground">{fullName}</h2>
-                  {!profile?.email_verified_at && profile?.email_verification_required && (
+                  {!profile?.email_verified_at && (
                     <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-semibold uppercase tracking-wider">
                       Email Unverified
                     </span>
@@ -311,15 +341,47 @@ export function SettingsPage() {
                 <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5 font-medium">
                   <Mail className="w-3.5 h-3.5" /> {profile?.email}
                 </p>
-                {!profile?.email_verified_at && profile?.email_verification_required && (
+                {!profile?.email_verified_at && !emailOtpVisible && (
                   <button
                     type="button"
                     onClick={handleResendVerification}
                     disabled={resendVerification.isPending}
                     className="mt-1.5 text-[11px] font-semibold text-primary hover:underline disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    {resendVerification.isPending ? "Sending..." : "Resend verification email"}
+                    {resendVerification.isPending ? "Sending..." : "Verify email"}
                   </button>
+                )}
+                {!profile?.email_verified_at && emailOtpVisible && (
+                  <div className="mt-2 flex flex-col gap-1.5">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={emailOtpCode}
+                        onChange={(e) => setEmailOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        placeholder="6-digit code"
+                        className="h-8 w-28 px-2.5 text-xs font-semibold bg-background border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-ring tracking-widest"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleVerifyEmailOtp}
+                        disabled={emailOtpCode.length < 6 || verifyEmailOtp.isPending}
+                        className="h-8 px-3 text-[11px] font-semibold rounded-lg bg-primary text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {verifyEmailOtp.isPending ? "Verifying..." : "Verify"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleResendVerification}
+                        disabled={resendVerification.isPending}
+                        className="text-[11px] font-semibold text-primary hover:underline disabled:opacity-60 disabled:cursor-not-allowed"
+                      >
+                        Resend code
+                      </button>
+                    </div>
+                    {emailOtpError && <p className="text-[11px] font-medium text-destructive">{emailOtpError}</p>}
+                  </div>
                 )}
                 {profile?.phone && (
                   <p className="text-[11px] text-muted-foreground mt-0.5 font-medium flex items-center gap-1.5">

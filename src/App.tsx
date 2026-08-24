@@ -24,7 +24,6 @@ import { LoginPage } from "@/pages/auth/LoginPage"
 import { RegisterPage } from "@/pages/auth/RegisterPage"
 import { ForgotPasswordPage } from "@/pages/auth/ForgotPasswordPage"
 import { ResetPasswordPage } from "@/pages/auth/ResetPasswordPage"
-import { VerifyEmailPage } from "@/pages/auth/VerifyEmailPage"
 import { useAuthStore } from "@/stores/authStore"
 
 const queryClient = new QueryClient()
@@ -63,7 +62,6 @@ export function App() {
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
-              <Route path="/verify-email/:id/:hash" element={<VerifyEmailPage />} />
 
               {/* Authenticated Workspace */}
               <Route

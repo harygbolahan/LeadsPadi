@@ -9,7 +9,6 @@ const DEDICATED_ACCOUNT_PROVIDER_CODE = "pocketfi"
 const PRESETS = [5000, 10000, 25000, 50000, 100000]
 
 const FUND_ERROR_MESSAGES: Record<string, string> = {
-  EMAIL_VERIFICATION_REQUIRED: "Verify your email before funding your wallet.",
   NOT_FOUND: "That payment provider isn't available right now.",
   COUPON_INVALID: "That coupon code isn't valid.",
   COUPON_EXPIRED: "That coupon has expired.",

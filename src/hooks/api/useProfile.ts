@@ -67,6 +67,18 @@ export function useResendVerification() {
   })
 }
 
+export function useVerifyEmailOtp() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (code: string) =>
+      apiClient.post<ApiEnvelope<User>>("/auth/email/verify", { code }).then((res) => res.data),
+    onSuccess: (user) => {
+      queryClient.setQueryData(queryKeys.auth.me, user)
+      useAuthStore.getState().setUser(user)
+    },
+  })
+}
+
 export function useSessions() {
   return useQuery({
     queryKey: ["auth", "sessions"] as const,

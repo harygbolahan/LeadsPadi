@@ -12,7 +12,6 @@ import { PlatformIcon } from "@/components/common/PlatformIcon"
 import { FulfillmentFieldsForm } from "@/components/campaigns/FulfillmentFieldsForm"
 import { ServicePickerModal } from "@/components/campaigns/ServicePickerModal"
 import { PlatformFilterRow } from "@/components/campaigns/PlatformFilterRow"
-import { FundWalletModal } from "@/components/common/FundWalletModal"
 import { Skeleton } from "@/components/ui/skeleton"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
 import type { CampaignFields, CampaignType } from "@/types/campaign"
@@ -28,7 +27,6 @@ export function CampaignBuilderPage() {
   const [activePlatform, setActivePlatform] = useState("all")
   const [search, setSearch] = useState("")
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [fundModalOpen, setFundModalOpen] = useState(false)
 
   const [selectedTypeId, setSelectedTypeId] = useState<string | null>(null)
   const [name, setName] = useState("")
@@ -453,7 +451,7 @@ export function CampaignBuilderPage() {
             {hasInsufficientFunds ? (
               <button
                 type="button"
-                onClick={() => setFundModalOpen(true)}
+                onClick={() => navigate("/wallet")}
                 className="w-full h-12 rounded-xl font-bold text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 <Wallet className="w-4 h-4" />
@@ -482,8 +480,6 @@ export function CampaignBuilderPage() {
           </motion.div>
         </>
       )}
-
-      <FundWalletModal isOpen={fundModalOpen} onClose={() => setFundModalOpen(false)} />
 
       {!isLoadingTypes && allTypes.length === 0 && (
         <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border p-8 text-center text-sm text-muted-foreground font-medium">

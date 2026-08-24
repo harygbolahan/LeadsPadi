@@ -12,7 +12,6 @@ import { PlatformIcon } from "@/components/common/PlatformIcon"
 import { FulfillmentFieldsForm } from "@/components/campaigns/FulfillmentFieldsForm"
 import { ServicePickerModal } from "@/components/campaigns/ServicePickerModal"
 import { PlatformFilterRow } from "@/components/campaigns/PlatformFilterRow"
-import { FundWalletModal } from "@/components/common/FundWalletModal"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { CampaignFields, CampaignType } from "@/types/campaign"
 
@@ -32,7 +31,6 @@ export function QuickCampaignCard() {
   const [searchFilter, setSearchFilter] = useState("")
   const [activePlatform, setActivePlatform] = useState("all")
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [fundModalOpen, setFundModalOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<{ id: string; name: string; draftReason?: string } | null>(null)
 
@@ -335,7 +333,7 @@ export function QuickCampaignCard() {
           {hasInsufficientFunds ? (
             <button
               type="button"
-              onClick={() => setFundModalOpen(true)}
+              onClick={() => navigate("/wallet")}
               className="w-full h-11 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
             >
               <Wallet className="w-4 h-4" />
@@ -366,8 +364,6 @@ export function QuickCampaignCard() {
           )}
         </form>
       )}
-
-      <FundWalletModal isOpen={fundModalOpen} onClose={() => setFundModalOpen(false)} />
     </div>
   )
 }

@@ -641,8 +641,7 @@ export function CampaignDetailPage() {
                         id="edit-unit-price"
                         type="number"
                         step={0.01}
-                        min={centsToAmount(campaign.campaign_type.min_unit_price_cents)}
-                        max={centsToAmount(campaign.campaign_type.max_unit_price_cents)}
+                        min={0}
                         value={centsToAmount(editForm.unit_price_cents)}
                         onChange={(e) => setEditForm((f) => f && { ...f, unit_price_cents: Math.round(Number(e.target.value) * 100) })}
                         className={inputClass}

@@ -1,5 +1,6 @@
 import Echo from "laravel-echo"
 import Pusher from "pusher-js"
+import type { ChannelAuthorizationData } from "pusher-js/types/src/core/auth/options"
 import { getAuthToken } from "./apiClient"
 
 const PUSHER_APP_KEY = import.meta.env.VITE_PUSHER_APP_KEY
@@ -22,7 +23,7 @@ export function getEcho(): Echo<"pusher"> | null {
     cluster: PUSHER_APP_CLUSTER,
     forceTLS: true,
     authorizer: (channel: { name: string }) => ({
-      authorize: (socketId: string, callback: (error: boolean, data: unknown) => void) => {
+      authorize: (socketId: string, callback: (error: Error | null, data: ChannelAuthorizationData | null) => void) => {
         const token = getAuthToken()
         fetch(`${API_BASE_URL}/broadcasting/auth`, {
           method: "POST",
@@ -34,8 +35,8 @@ export function getEcho(): Echo<"pusher"> | null {
           body: JSON.stringify({ socket_id: socketId, channel_name: channel.name }),
         })
           .then((res) => res.json())
-          .then((data) => callback(false, data))
-          .catch((err) => callback(true, err))
+          .then((data: ChannelAuthorizationData) => callback(null, data))
+          .catch((err) => callback(err instanceof Error ? err : new Error(String(err)), null))
       },
     }),
   })

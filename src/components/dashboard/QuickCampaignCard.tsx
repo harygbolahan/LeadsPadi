@@ -308,6 +308,11 @@ export function QuickCampaignCard() {
             ))}
           </div>
 
+          <div className="flex items-center justify-between rounded-xl border border-border bg-muted/40 px-3.5 py-2.5">
+            <span className="text-xs font-semibold text-muted-foreground">Total Amount</span>
+            <span className="text-sm font-extrabold text-foreground">{formatCurrency(centsToAmount(budgetCents), currency)}</span>
+          </div>
+
           {hasInsufficientFunds && (
             <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-semibold text-amber-700 dark:text-amber-400">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />

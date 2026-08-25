@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiClient, type ApiEnvelope, type ApiListEnvelope, type ApiMessage } from "@/lib/apiClient"
+import { toast } from "@/components/ui/toast"
+import { getErrorMessage } from "@/lib/errorMessage"
 import type { AppNotification } from "@/types/notification"
 import { queryKeys } from "./queryKeys"
 
@@ -42,6 +44,9 @@ export function useMarkNotificationRead() {
     mutationFn: (id: string) =>
       apiClient.patch<ApiEnvelope<AppNotification>>(`/notifications/${id}/read`).then((res) => res.data),
     onSuccess: () => invalidateNotifications(queryClient),
+    onError: (error) => {
+      toast.add({ title: "Failed to mark notification as read", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -49,6 +54,12 @@ export function useMarkAllNotificationsRead() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () => apiClient.post<ApiMessage>("/notifications/read-all"),
-    onSuccess: () => invalidateNotifications(queryClient),
+    onSuccess: () => {
+      invalidateNotifications(queryClient)
+      toast.add({ title: "All notifications marked as read", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to mark notifications as read", description: getErrorMessage(error), type: "error" })
+    },
   })
 }

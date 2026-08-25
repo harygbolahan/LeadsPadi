@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiClient, type ApiEnvelope, type ApiMessage } from "@/lib/apiClient"
+import { toast } from "@/components/ui/toast"
+import { getErrorMessage } from "@/lib/errorMessage"
 import { useAuthStore, type User } from "@/stores/authStore"
 import type {
   ApiKey,
@@ -28,6 +30,10 @@ export function useUpdateProfile() {
     onSuccess: (user) => {
       queryClient.setQueryData(queryKeys.auth.me, user)
       useAuthStore.getState().setUser(user)
+      toast.add({ title: "Profile updated successfully", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to update profile", description: getErrorMessage(error), type: "error" })
     },
   })
 }
@@ -35,6 +41,12 @@ export function useUpdateProfile() {
 export function useChangePassword() {
   return useMutation({
     mutationFn: (payload: ChangePasswordPayload) => apiClient.patch<ApiMessage>("/profile/password", payload),
+    onSuccess: () => {
+      toast.add({ title: "Password changed successfully", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to change password", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -57,6 +69,10 @@ export function useUpdateNotificationPreferences() {
         .then((res) => res.data),
     onSuccess: (preferences) => {
       queryClient.setQueryData(["profile", "notification-preferences"], preferences)
+      toast.add({ title: "Notification preferences updated", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to update notification preferences", description: getErrorMessage(error), type: "error" })
     },
   })
 }
@@ -64,6 +80,12 @@ export function useUpdateNotificationPreferences() {
 export function useResendVerification() {
   return useMutation({
     mutationFn: () => apiClient.post<ApiMessage>("/auth/email/resend"),
+    onSuccess: () => {
+      toast.add({ title: "Verification email sent", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to send verification email", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -75,6 +97,10 @@ export function useVerifyEmailOtp() {
     onSuccess: (user) => {
       queryClient.setQueryData(queryKeys.auth.me, user)
       useAuthStore.getState().setUser(user)
+      toast.add({ title: "Email verified successfully", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to verify email", description: getErrorMessage(error), type: "error" })
     },
   })
 }
@@ -92,6 +118,10 @@ export function useRevokeSession() {
     mutationFn: (sessionId: number) => apiClient.delete(`/auth/sessions/${sessionId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["auth", "sessions"] })
+      toast.add({ title: "Session revoked", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to revoke session", description: getErrorMessage(error), type: "error" })
     },
   })
 }
@@ -110,6 +140,10 @@ export function useCreateApiKey() {
       apiClient.post<ApiEnvelope<CreatedApiKey>>("/auth/api-keys", { name }).then((res) => res.data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["auth", "api-keys"] })
+      toast.add({ title: "API key created", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to create API key", description: getErrorMessage(error), type: "error" })
     },
   })
 }
@@ -120,6 +154,10 @@ export function useRevokeApiKey() {
     mutationFn: (keyId: number) => apiClient.delete(`/auth/api-keys/${keyId}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["auth", "api-keys"] })
+      toast.add({ title: "API key revoked", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to revoke API key", description: getErrorMessage(error), type: "error" })
     },
   })
 }
@@ -127,6 +165,9 @@ export function useRevokeApiKey() {
 export function useEnableTwoFactor() {
   return useMutation({
     mutationFn: () => apiClient.post<ApiEnvelope<TwoFactorSetup>>("/auth/two-factor/enable").then((res) => res.data),
+    onError: (error) => {
+      toast.add({ title: "Failed to start two-factor setup", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -137,6 +178,10 @@ export function useConfirmTwoFactor() {
     onSuccess: () => {
       useAuthStore.getState().fetchMe()
       queryClient.invalidateQueries({ queryKey: queryKeys.auth.me })
+      toast.add({ title: "Two-factor authentication enabled", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to confirm two-factor code", description: getErrorMessage(error), type: "error" })
     },
   })
 }
@@ -148,6 +193,10 @@ export function useDisableTwoFactor() {
     onSuccess: () => {
       useAuthStore.getState().fetchMe()
       queryClient.invalidateQueries({ queryKey: queryKeys.auth.me })
+      toast.add({ title: "Two-factor authentication disabled", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to disable two-factor authentication", description: getErrorMessage(error), type: "error" })
     },
   })
 }

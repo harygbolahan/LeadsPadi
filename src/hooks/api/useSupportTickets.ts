@@ -1,6 +1,8 @@
 import { useEffect } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiClient, type ApiEnvelope, type ApiListEnvelope } from "@/lib/apiClient"
+import { toast } from "@/components/ui/toast"
+import { getErrorMessage } from "@/lib/errorMessage"
 import { getEcho } from "@/lib/echoClient"
 import { useAuthStore } from "@/stores/authStore"
 import type { CreateTicketPayload, ReplyTicketPayload, SupportTicket } from "@/types/support"
@@ -62,6 +64,10 @@ export function useCreateSupportTicket() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["support-tickets"] })
+      toast.add({ title: "Support ticket created", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to create support ticket", description: getErrorMessage(error), type: "error" })
     },
   })
 }
@@ -88,6 +94,10 @@ export function useReplyToTicket() {
         queryClient.invalidateQueries({ queryKey: queryKeys.supportTickets.detail(ticketId) })
       }
       queryClient.invalidateQueries({ queryKey: ["support-tickets"] })
+      toast.add({ title: "Reply sent", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to send reply", description: getErrorMessage(error), type: "error" })
     },
   })
 }
@@ -100,6 +110,10 @@ export function useEscalateTicket() {
     onSuccess: (ticket) => {
       queryClient.setQueryData(queryKeys.supportTickets.detail(ticket.id), ticket)
       queryClient.invalidateQueries({ queryKey: ["support-tickets"] })
+      toast.add({ title: "Ticket escalated", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to escalate ticket", description: getErrorMessage(error), type: "error" })
     },
   })
 }

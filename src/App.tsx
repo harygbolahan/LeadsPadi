@@ -2,6 +2,7 @@ import { useEffect } from "react"
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { Toaster } from "@/components/ui/toast"
 
 import { AppLayout } from "@/layouts/AppLayout"
 import { ErrorBoundary } from "@/components/common/ErrorBoundary"
@@ -52,6 +53,7 @@ export function App() {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
+          <Toaster />
           <BrowserRouter>
             <Routes>
               {/* Public Landing Page */}

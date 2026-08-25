@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiClient, type ApiEnvelope, type ApiListEnvelope } from "@/lib/apiClient"
+import { toast } from "@/components/ui/toast"
+import { getErrorMessage } from "@/lib/errorMessage"
 import type {
   CouponValidation,
   CreateWithdrawalPayload,
@@ -119,6 +121,10 @@ export function useGenerateDedicatedAccount(providerCode: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.wallet.dedicatedAccounts(providerCode) })
       queryClient.invalidateQueries({ queryKey: queryKeys.wallet.dedicatedAccountBanks(providerCode) })
+      toast.add({ title: "Dedicated account generated", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to generate dedicated account", description: getErrorMessage(error), type: "error" })
     },
   })
 }
@@ -167,7 +173,13 @@ export function useFundWallet() {
           idempotencyKey: crypto.randomUUID(),
         })
         .then((res) => res.data),
-    onSuccess: () => invalidate(),
+    onSuccess: () => {
+      invalidate()
+      toast.add({ title: "Funding request submitted", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to fund wallet", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -180,6 +192,12 @@ export function useSubmitBankTransferProof() {
           { reference },
         )
         .then((res) => res.data),
+    onSuccess: () => {
+      toast.add({ title: "Payment proof submitted", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to submit payment proof", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -212,6 +230,10 @@ export function useRequestWithdrawal() {
     onSuccess: () => {
       invalidate()
       queryClient.invalidateQueries({ queryKey: ["wallet", "withdrawals"] })
+      toast.add({ title: "Withdrawal requested", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to request withdrawal", description: getErrorMessage(error), type: "error" })
     },
   })
 }
@@ -226,7 +248,13 @@ export function useRequestRefund() {
           { amount_cents: amountCents },
         )
         .then((res) => res.data),
-    onSuccess: () => invalidate(),
+    onSuccess: () => {
+      invalidate()
+      toast.add({ title: "Refund requested", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to request refund", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -268,6 +296,10 @@ export function usePayInvoice() {
     onSuccess: () => {
       invalidate()
       queryClient.invalidateQueries({ queryKey: ["wallet", "invoices"] })
+      toast.add({ title: "Invoice paid successfully", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to pay invoice", description: getErrorMessage(error), type: "error" })
     },
   })
 }
@@ -286,6 +318,9 @@ export function useDownloadInvoicePdf() {
       link.click()
       link.remove()
       URL.revokeObjectURL(url)
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to download invoice", description: getErrorMessage(error), type: "error" })
     },
   })
 }

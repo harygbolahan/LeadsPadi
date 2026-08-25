@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiClient, type ApiEnvelope, type ApiListEnvelope } from "@/lib/apiClient"
+import { toast } from "@/components/ui/toast"
+import { getErrorMessage } from "@/lib/errorMessage"
 import type {
   Campaign,
   CampaignAsset,
@@ -131,7 +133,13 @@ export function useCreateCampaign() {
   return useMutation({
     mutationFn: (payload: CreateCampaignPayload) =>
       apiClient.post<ApiEnvelope<Campaign>>("/campaigns", payload).then((res) => res.data),
-    onSuccess: () => invalidate(),
+    onSuccess: () => {
+      invalidate()
+      toast.add({ title: "Campaign created successfully", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to create campaign", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -140,7 +148,13 @@ export function useUpdateCampaign(campaignId: string) {
   return useMutation({
     mutationFn: (payload: UpdateCampaignPayload) =>
       apiClient.patch<ApiEnvelope<Campaign>>(`/campaigns/${campaignId}`, payload).then((res) => res.data),
-    onSuccess: () => invalidate(campaignId),
+    onSuccess: () => {
+      invalidate(campaignId)
+      toast.add({ title: "Campaign updated successfully", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to update campaign", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -148,7 +162,13 @@ export function useDeleteCampaign() {
   const invalidate = useInvalidateCampaigns()
   return useMutation({
     mutationFn: (campaignId: string) => apiClient.delete(`/campaigns/${campaignId}`),
-    onSuccess: () => invalidate(),
+    onSuccess: () => {
+      invalidate()
+      toast.add({ title: "Campaign deleted", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to delete campaign", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -161,7 +181,13 @@ export function useSubmitCampaign() {
   return useMutation({
     mutationFn: (campaignId: string) =>
       apiClient.post<ApiEnvelope<Campaign>>(`/campaigns/${campaignId}/submit`).then((res) => res.data),
-    onSuccess: (_data, campaignId) => invalidate(campaignId),
+    onSuccess: (_data, campaignId) => {
+      invalidate(campaignId)
+      toast.add({ title: "Campaign submitted for review", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to submit campaign", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -170,7 +196,13 @@ export function useCancelCampaign() {
   return useMutation({
     mutationFn: (campaignId: string) =>
       apiClient.post<ApiEnvelope<Campaign>>(`/campaigns/${campaignId}/cancel`).then((res) => res.data),
-    onSuccess: (_data, campaignId) => invalidate(campaignId),
+    onSuccess: (_data, campaignId) => {
+      invalidate(campaignId)
+      toast.add({ title: "Campaign cancelled", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to cancel campaign", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -179,7 +211,13 @@ export function usePauseCampaign() {
   return useMutation({
     mutationFn: (campaignId: string) =>
       apiClient.post<ApiEnvelope<Campaign>>(`/campaigns/${campaignId}/pause`).then((res) => res.data),
-    onSuccess: (_data, campaignId) => invalidate(campaignId),
+    onSuccess: (_data, campaignId) => {
+      invalidate(campaignId)
+      toast.add({ title: "Campaign paused", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to pause campaign", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -188,7 +226,13 @@ export function useResumeCampaign() {
   return useMutation({
     mutationFn: (campaignId: string) =>
       apiClient.post<ApiEnvelope<Campaign>>(`/campaigns/${campaignId}/resume`).then((res) => res.data),
-    onSuccess: (_data, campaignId) => invalidate(campaignId),
+    onSuccess: (_data, campaignId) => {
+      invalidate(campaignId)
+      toast.add({ title: "Campaign resumed", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to resume campaign", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -199,7 +243,13 @@ export function useIncreaseCampaignBudget() {
       apiClient
         .post<ApiEnvelope<Campaign>>(`/campaigns/${campaignId}/budget/increase`, { target_units: targetUnits })
         .then((res) => res.data),
-    onSuccess: (_data, { campaignId }) => invalidate(campaignId),
+    onSuccess: (_data, { campaignId }) => {
+      invalidate(campaignId)
+      toast.add({ title: "Campaign budget increased", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to increase campaign budget", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -210,7 +260,13 @@ export function useDecreaseCampaignBudget() {
       apiClient
         .post<ApiEnvelope<Campaign>>(`/campaigns/${campaignId}/budget/decrease`, { target_units: targetUnits })
         .then((res) => res.data),
-    onSuccess: (_data, { campaignId }) => invalidate(campaignId),
+    onSuccess: (_data, { campaignId }) => {
+      invalidate(campaignId)
+      toast.add({ title: "Campaign budget decreased", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to decrease campaign budget", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -224,7 +280,13 @@ export function useUploadCampaignAsset(campaignId: string) {
         .upload<ApiEnvelope<CampaignAsset>>(`/campaigns/${campaignId}/assets`, formData)
         .then((res) => res.data)
     },
-    onSuccess: () => invalidate(campaignId),
+    onSuccess: () => {
+      invalidate(campaignId)
+      toast.add({ title: "Asset uploaded successfully", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to upload asset", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -232,6 +294,12 @@ export function useDeleteCampaignAsset(campaignId: string) {
   const invalidate = useInvalidateCampaigns()
   return useMutation({
     mutationFn: (assetId: string) => apiClient.delete(`/campaigns/${campaignId}/assets/${assetId}`),
-    onSuccess: () => invalidate(campaignId),
+    onSuccess: () => {
+      invalidate(campaignId)
+      toast.add({ title: "Asset deleted", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to delete asset", description: getErrorMessage(error), type: "error" })
+    },
   })
 }

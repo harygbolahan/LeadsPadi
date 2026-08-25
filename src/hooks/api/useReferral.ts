@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiClient, type ApiEnvelope, type ApiListEnvelope } from "@/lib/apiClient"
+import { toast } from "@/components/ui/toast"
+import { getErrorMessage } from "@/lib/errorMessage"
 import type { ReferralCommission, ReferralPayoutRequest, ReferralSummary } from "@/types/referral"
 import { queryKeys } from "./queryKeys"
 
@@ -15,7 +17,13 @@ export function useUpdateReferralCode() {
   return useMutation({
     mutationFn: (referral_code: string) =>
       apiClient.patch<ApiEnvelope<{ referral_code: string }>>("/referral/code", { referral_code }).then((res) => res.data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.referral.summary }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.referral.summary })
+      toast.add({ title: "Referral code updated", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to update referral code", description: getErrorMessage(error), type: "error" })
+    },
   })
 }
 
@@ -33,6 +41,10 @@ export function useClaimReferralPayout() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.referral.summary })
       queryClient.invalidateQueries({ queryKey: ["referral", "commissions"] })
+      toast.add({ title: "Payout requested", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Failed to request payout", description: getErrorMessage(error), type: "error" })
     },
   })
 }

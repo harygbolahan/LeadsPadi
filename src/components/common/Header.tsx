@@ -3,6 +3,8 @@ import { Bell, Sun, Moon, Menu, ChevronDown, User, Settings, LogOut } from "luci
 import { useUIStore } from "@/stores/uiStore"
 import { useAuthStore } from "@/stores/authStore"
 import { useUnreadNotificationCount } from "@/hooks/api/useNotifications"
+
+import { BrandLogo } from "@/components/common/BrandLogo"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -30,6 +32,7 @@ export function Header() {
   const location = useLocation()
   const navigate = useNavigate()
 
+ 
   const [notifDrawerOpen, setNotifDrawerOpen] = useState(false)
   const currentTitle =
     PAGE_TITLES[location.pathname] ??
@@ -69,12 +72,9 @@ export function Header() {
             <Menu className="w-5 h-5" />
           </button>
 
-          {/* Mobile Brand Mark (<640px, hidden once the page title takes over) */}
+          {/* Mobile Brand Mark */}
           <div className="flex sm:hidden items-center gap-2 min-w-0">
-            <div className="w-7 h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0 font-bold text-sm shadow-sm">
-              C
-            </div>
-            <span className="font-extrabold text-foreground text-sm tracking-tight truncate">CampaignHQ</span>
+            <BrandLogo size="sm" />
           </div>
 
           <div className="hidden sm:block min-w-0">
@@ -85,7 +85,7 @@ export function Header() {
         </div>
 
         {/* Right Action Bar */}
-        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* Notifications Button */}
           <button
             type="button"
@@ -93,35 +93,38 @@ export function Header() {
             className="relative p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
             aria-label="View notifications"
           >
-            <Bell className="w-5 h-5" />
+            <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
             {!!unreadCount && unreadCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-primary ring-2 ring-card" />
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary ring-2 ring-card" />
             )}
           </button>
 
-          {/* Theme Mode Toggle */}
           <button
             type="button"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
-            aria-label="Toggle theme"
+            className="h-8 px-2.5 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold flex items-center gap-1.5 shadow-xs transition-transform active:scale-95 cursor-pointer"
+            aria-label="Toggle theme mode"
+            title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
           >
-            {theme === "dark" ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            <div className="w-5 h-5 rounded-full bg-white/80 flex items-center justify-center shadow-xs">
+              {theme === "dark" ? <Moon className="w-3 h-3 text-amber-900 fill-amber-900" /> : <Sun className="w-3 h-3 text-amber-600 fill-amber-500" />}
+            </div>
           </button>
 
-          {/* User Menu Dropdown */}
+          
+
+          {/* User Menu Dropdown with circular outline */}
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex items-center gap-1.5 sm:gap-2 h-9 px-2 sm:px-2.5 rounded-xl text-xs font-bold text-foreground hover:bg-muted transition-colors outline-none cursor-pointer shrink-0">
-              <div className="w-7 h-7 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
-                <span className="text-primary font-extrabold text-xs">{user?.name ? user.name[0] : "U"}</span>
+            <DropdownMenuTrigger className="flex items-center gap-1.5 h-9 pl-1 pr-2 rounded-full border border-primary/30 hover:border-primary/60 transition-colors outline-none cursor-pointer shrink-0">
+              <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                <User className="w-3.5 h-3.5 text-primary" />
               </div>
-              <span className="hidden sm:block truncate max-w-[100px]">{user?.name?.split(" ")[0] || "User"}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              <ChevronDown className="w-3 h-3 text-muted-foreground shrink-0" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 rounded-2xl p-1.5 shadow-xl">
               <DropdownMenuLabel className="px-3 py-2">
-                <p className="font-bold text-foreground text-xs">{user?.name || "Oyekanmi Mubarak"}</p>
-                <p className="text-[11px] text-muted-foreground font-normal truncate">{user?.email || "mubarak@campaignhq.com"}</p>
+                <p className="font-bold text-foreground text-xs">{user?.name || "Account"}</p>
+                <p className="text-[11px] text-muted-foreground font-normal truncate">{user?.email || ""}</p>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => navigate("/settings")} className="cursor-pointer rounded-xl text-xs font-semibold">

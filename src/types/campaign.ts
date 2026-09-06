@@ -51,6 +51,7 @@ export interface CampaignType {
   slug: string
   platform_id: string
   platform: Platform | null
+  category?: string | null
   action: string
   display_name: string
   description: string | null
@@ -76,6 +77,7 @@ export interface RawCampaignType {
   slug: string
   platform_id: string
   platform: Platform | null
+  category?: string | null
   action: string
   display_name: string
   description: string | null

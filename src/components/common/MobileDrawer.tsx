@@ -1,16 +1,16 @@
 import { motion, AnimatePresence } from "framer-motion"
 import { NavLink, useLocation } from "react-router-dom"
 import {
-  X, LayoutDashboard, Plus, Megaphone, Wallet, ArrowLeftRight,
+  X, LayoutDashboard, Megaphone, Wallet, ArrowLeftRight,
   BarChart3, Share2, GraduationCap, Bell, MessageCircle, Settings, Send, HelpCircle
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useUIStore } from "@/stores/uiStore"
 import { useUnreadNotificationCount } from "@/hooks/api/useNotifications"
+import { BrandLogo } from "@/components/common/BrandLogo"
 
 const NAV_ITEMS = [
   { label: "Dashboard", path: "/dashboard", exact: false, icon: LayoutDashboard },
-  { label: "Create Campaign", path: "/campaigns/new", exact: true, icon: Plus },
   { label: "Campaign History", path: "/campaigns", exact: false, icon: Megaphone },
   { label: "Wallet", path: "/wallet", exact: false, icon: Wallet },
   { label: "Transactions", path: "/transactions", exact: false, icon: ArrowLeftRight },
@@ -57,15 +57,10 @@ export function MobileDrawer() {
           >
             {/* Header */}
             <div className="flex items-center justify-between h-[64px] px-5 border-b border-sidebar-border">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold text-base">
-                  C
-                </div>
-                <span className="font-extrabold text-foreground text-base">CampaignHQ</span>
-              </div>
+              <BrandLogo size="md" />
               <button
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-2 rounded-lg text-muted-foreground hover:bg-muted transition-colors"
+                className="p-2 rounded-xl text-muted-foreground hover:bg-muted transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>

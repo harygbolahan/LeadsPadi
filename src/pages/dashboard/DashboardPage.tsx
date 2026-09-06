@@ -1,44 +1,52 @@
+import { useEffect } from "react"
+import { useLocation } from "react-router-dom"
 import { motion } from "framer-motion"
+import { WalletSummaryCard } from "@/components/dashboard/WalletSummaryCard"
 import { QuickCampaignCard } from "@/components/dashboard/QuickCampaignCard"
 import { OrderGuideCard } from "@/components/dashboard/OrderGuideCard"
-import { CampaignPerformanceChart } from "@/components/dashboard/CampaignPerformanceChart"
-import { RecentCampaignsTable } from "@/components/dashboard/RecentCampaignsTable"
-import { RecentTransactions } from "@/components/dashboard/RecentTransactions"
-import { WalletSummaryCard } from "@/components/dashboard/WalletSummaryCard"
 import { staggerContainer, staggerItem } from "@/components/common/PageTransition"
 
 export function DashboardPage() {
+  const location = useLocation()
+
+  useEffect(() => {
+    if (location.hash === "#order" || location.hash === "#order-section" || window.location.hash === "#order-section") {
+      const el = document.getElementById("order-section")
+      if (el) {
+        setTimeout(() => el.scrollIntoView({ behavior: "smooth" }), 150)
+      }
+    }
+  }, [location.hash])
   return (
     <motion.div
       variants={staggerContainer}
       initial="hidden"
       animate="show"
-      className="space-y-6"
+      className="space-y-7"
     >
-      {/* ── FINTECH WALLET HERO CARD WITH EMBEDDED DASHBOARD HEADER ──────────── */}
+
+
+      {/* ── WALLET BALANCE & GREETINGS HERO CARD ─────────────────────────────── */}
       <motion.div variants={staggerItem}>
         <WalletSummaryCard />
       </motion.div>
 
-      {/* ── CORE FEATURED BENTO ROW: Quick Builder & Analytics (7 cols + 5 cols) ── */}
-      <motion.div variants={staggerItem} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Quick Builder Bento (7 Cols) */}
-        <div className="lg:col-span-7">
+      {/* ── CORE GOVIRAA ORDER WORKSPACE (7 cols Platform Order + 5 cols How to Order) ── */}
+      <motion.div variants={staggerItem} className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+        {/* Left Column: Platform Selector & Order Configuration (7 Cols) */}
+        <div id="order-section" className="lg:col-span-7 scroll-mt-24">
           <QuickCampaignCard />
         </div>
 
-        {/* Performance Chart & Order Guide Stack (5 Cols) */}
-        <div className="lg:col-span-5 space-y-6">
-          <CampaignPerformanceChart />
+        {/* Right Column: How to order Step Guide (5 Cols) */}
+        <div className="lg:col-span-5 sticky top-22">
           <OrderGuideCard />
         </div>
       </motion.div>
 
-      {/* ── RECENT CAMPAIGNS & TRANSACTIONS ROW ──────────────────────────────── */}
-      <motion.div variants={staggerItem} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <RecentCampaignsTable />
-        <RecentTransactions />
-      </motion.div>
+    
     </motion.div>
   )
 }
+
+export default DashboardPage

@@ -5,6 +5,7 @@ import { Header } from "@/components/common/Header"
 import { MobileDrawer } from "@/components/common/MobileDrawer"
 import { MobileBottomNav } from "@/components/common/MobileBottomNav"
 import { PageTransition } from "@/components/common/PageTransition"
+import { TelegramFab } from "@/components/common/TelegramFab"
 import { useUIStore } from "@/stores/uiStore"
 import { cn } from "@/lib/utils"
 
@@ -44,6 +45,9 @@ export function AppLayout() {
           </div>
         </main>
       </div>
+
+      {/* Floating Telegram Action Button */}
+      <TelegramFab />
     </div>
   )
 }

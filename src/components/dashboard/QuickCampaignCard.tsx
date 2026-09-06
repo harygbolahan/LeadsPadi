@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { Search, Check, X, ShieldCheck, Zap, ArrowRight, AlertTriangle, ChevronDown, Wallet } from "lucide-react"
+import { motion, AnimatePresence } from "framer-motion"
+import { Search, Check, ShieldCheck, ArrowRight, AlertTriangle, ChevronDown, Wallet, X, Tag } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
 import { useCampaignTypes, useCreateCampaign, useSubmitCampaign } from "@/hooks/api/useCampaigns"
 import { useWallet } from "@/hooks/api/useWallet"
@@ -9,11 +10,33 @@ import { cn, centsToAmount, formatCurrency } from "@/lib/utils"
 import { SUBMIT_ERROR_MESSAGES } from "@/lib/campaignMessages"
 import { QUANTITY_PRESETS } from "@/lib/constants"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
-import { FulfillmentFieldsForm } from "@/components/campaigns/FulfillmentFieldsForm"
-import { ServicePickerModal } from "@/components/campaigns/ServicePickerModal"
-import { PlatformFilterRow } from "@/components/campaigns/PlatformFilterRow"
-import { Skeleton } from "@/components/ui/skeleton"
 import type { CampaignFields, CampaignType } from "@/types/campaign"
+
+interface PlatformOption {
+  id: string
+  label: string
+  backendKey: string
+}
+
+const SOCIAL_MEDIA_PLATFORMS: PlatformOption[] = [
+  { id: "everything", label: "Everything", backendKey: "all" },
+  { id: "instagram", label: "Instagram", backendKey: "instagram" },
+  { id: "facebook", label: "Facebook", backendKey: "facebook" },
+  { id: "tiktok", label: "Tiktok", backendKey: "tiktok" },
+  { id: "x", label: "X Services", backendKey: "twitter" },
+  { id: "youtube", label: "YouTube", backendKey: "youtube" },
+  { id: "snapchat", label: "Snapchat", backendKey: "snapchat" },
+  { id: "whatsapp", label: "WhatsApp", backendKey: "whatsapp" },
+  { id: "threads", label: "Threads", backendKey: "threads" },
+  { id: "linkedin", label: "LinkedIn", backendKey: "linkedin" },
+]
+
+const MUSIC_PLATFORMS: PlatformOption[] = [
+  { id: "tiktok-sound", label: "Tiktok sound", backendKey: "tiktok" },
+  { id: "spotify", label: "Spotify", backendKey: "spotify" },
+  { id: "audiomack", label: "Audiomack", backendKey: "music" },
+  { id: "boomplay", label: "Boomplay", backendKey: "music" },
+]
 
 export function QuickCampaignCard() {
   const navigate = useNavigate()
@@ -23,62 +46,160 @@ export function QuickCampaignCard() {
   const createCampaign = useCreateCampaign()
   const submitCampaign = useSubmitCampaign()
 
+  const [activePlatformId, setActivePlatformId] = useState<string>("everything")
   const [selectedType, setSelectedType] = useState<CampaignType | null>(null)
-  const [name, setName] = useState("")
-  const [targetUnits, setTargetUnits] = useState(500)
-  const [unitPriceCents, setUnitPriceCents] = useState(0)
-  const [fields, setFields] = useState<CampaignFields>({})
+  const [selectedCategory, setSelectedCategory] = useState<string>("")
+  const [categoryDrawerOpen, setCategoryDrawerOpen] = useState(false)
+  const [serviceDrawerOpen, setServiceDrawerOpen] = useState(false)
+  const [categoryDrawerSearch, setCategoryDrawerSearch] = useState("")
+  const [serviceDrawerSearch, setServiceDrawerSearch] = useState("")
+  const [link, setLink] = useState("")
+  const [targetUnits, setTargetUnits] = useState<number>(500)
+  const [unitPriceCents, setUnitPriceCents] = useState<number>(0)
   const [searchFilter, setSearchFilter] = useState("")
-  const [activePlatform, setActivePlatform] = useState("all")
-  const [pickerOpen, setPickerOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<{ id: string; name: string; draftReason?: string } | null>(null)
 
-  const platformKeys = useMemo(() => Object.keys(campaignTypes ?? {}), [campaignTypes])
-  const allTypes = useMemo(() => Object.values(campaignTypes ?? {}).flat(), [campaignTypes])
-  const filteredTypes = useMemo(() => {
-    let list = activePlatform === "all" ? allTypes : campaignTypes?.[activePlatform] ?? []
+  // Find corresponding backend key for the active platform
+  const currentPlatformKey = useMemo(() => {
+    const allPlatforms = [...SOCIAL_MEDIA_PLATFORMS, ...MUSIC_PLATFORMS]
+    const found = allPlatforms.find((p) => p.id === activePlatformId)
+    return found ? found.backendKey : "all"
+  }, [activePlatformId])
+
+  // Aggregate all campaign types or types for selected platform
+  const availableTypes = useMemo(() => {
+    if (!campaignTypes) return []
+    if (currentPlatformKey === "all") {
+      return Object.values(campaignTypes).flat()
+    }
+    return campaignTypes[currentPlatformKey] ?? []
+  }, [campaignTypes, currentPlatformKey])
+
+  // Extract distinct categories from available types
+  const availableCategories = useMemo(() => {
+    const cats = new Set<string>()
+    for (const t of availableTypes) {
+      const cat = t.category || t.platform?.name
+      if (cat) cats.add(cat)
+    }
+    return Array.from(cats)
+  }, [availableTypes])
+
+  // Filter types by search and category
+  const servicesForCategory = useMemo(() => {
+    let list = availableTypes
+    if (selectedCategory) {
+      list = list.filter((t) => {
+        const cat = t.category || t.platform?.name
+        return cat ? cat === selectedCategory : true
+      })
+    }
     const q = searchFilter.trim().toLowerCase()
-    if (q) list = list.filter((t) => t.display_name.toLowerCase().includes(q))
+    if (q) {
+      list = list.filter((t) => {
+        const cat = t.category || t.platform?.name
+        return t.display_name.toLowerCase().includes(q) || Boolean(cat && cat.toLowerCase().includes(q))
+      })
+    }
     return list
-  }, [activePlatform, allTypes, campaignTypes, searchFilter])
+  }, [availableTypes, selectedCategory, searchFilter])
+
+  // Count services per category
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const t of availableTypes) {
+      const cat = t.category || t.platform?.name
+      if (cat) {
+        counts[cat] = (counts[cat] ?? 0) + 1
+      }
+    }
+    return counts
+  }, [availableTypes])
+
+  // Search filtered categories for category drawer
+  const filteredDrawerCategories = useMemo(() => {
+    if (!categoryDrawerSearch.trim()) return availableCategories
+    const q = categoryDrawerSearch.trim().toLowerCase()
+    return availableCategories.filter((c) => c.toLowerCase().includes(q))
+  }, [availableCategories, categoryDrawerSearch])
+
+  // Search filtered services for service drawer
+  const filteredDrawerServices = useMemo(() => {
+    let list = servicesForCategory
+    if (serviceDrawerSearch.trim()) {
+      const q = serviceDrawerSearch.trim().toLowerCase()
+      list = list.filter((t) =>
+        t.display_name.toLowerCase().includes(q) ||
+        Boolean(t.description && t.description.toLowerCase().includes(q)) ||
+        Boolean(t.unit_label && t.unit_label.toLowerCase().includes(q))
+      )
+    }
+    return list
+  }, [servicesForCategory, serviceDrawerSearch])
 
   const budgetCents = targetUnits * unitPriceCents
   const hasInsufficientFunds = !!wallet && budgetCents > wallet.available_balance_cents
 
-  const nameValid = name.trim().length >= 3
-  const targetUnitsValid = targetUnits >= 1
   const linkValid = (() => {
-    if (!fields.link) return false
+    if (!link.trim()) return false
     try {
-      new URL(fields.link)
+      new URL(link.trim())
       return true
     } catch {
       return false
     }
   })()
 
-  const isFormValid = !!selectedType && nameValid && targetUnitsValid && linkValid
+  const isFormValid = !!selectedType && targetUnits >= 1 && linkValid
 
-  const handleSelectType = (type: CampaignType) => {
+  const handleSelectPlatform = (platform: PlatformOption) => {
+    setActivePlatformId(platform.id)
+    setSelectedType(null)
+    setSelectedCategory("")
+    setError(null)
+    setCategoryDrawerOpen(false)
+    setServiceDrawerOpen(false)
+    setCategoryDrawerSearch("")
+    setServiceDrawerSearch("")
+  }
+
+  const handleSelectService = (type: CampaignType) => {
     setSelectedType(type)
     setUnitPriceCents(type.default_unit_price_cents)
-    setFields({})
-    setName(type.display_name)
     setError(null)
   }
 
-  const handleFieldChange = (key: keyof CampaignFields, value: string) => {
-    setFields((prev) => ({ ...prev, [key]: value }))
+  const handleSelectCategoryFromDrawer = (cat: string) => {
+    setSelectedCategory(cat)
+    setSelectedType(null)
+    setCategoryDrawerOpen(false)
+    setCategoryDrawerSearch("")
+    // Seamlessly transition to service selection drawer
+    setTimeout(() => {
+      setServiceDrawerOpen(true)
+    }, 150)
+  }
+
+  const handleSelectServiceFromDrawer = (type: CampaignType) => {
+    handleSelectService(type)
+    setServiceDrawerOpen(false)
+    setServiceDrawerSearch("")
   }
 
   const resetForm = () => {
+    setActivePlatformId("everything")
     setSelectedType(null)
-    setName("")
+    setSelectedCategory("")
+    setLink("")
     setTargetUnits(500)
     setUnitPriceCents(0)
-    setFields({})
     setSearchFilter("")
+    setError(null)
+    setCategoryDrawerOpen(false)
+    setServiceDrawerOpen(false)
+    setCategoryDrawerSearch("")
+    setServiceDrawerSearch("")
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -86,10 +207,14 @@ export function QuickCampaignCard() {
     if (!selectedType || !isFormValid) return
     setError(null)
 
+    const fields: CampaignFields = {
+      link: link.trim(),
+    }
+
     try {
       const campaign = await createCampaign.mutateAsync({
         campaign_type_id: selectedType.id,
-        name: name.trim(),
+        name: `${selectedType.display_name} - ${targetUnits} units`,
         target_units: targetUnits,
         unit_price_cents: unitPriceCents,
         fields,
@@ -110,7 +235,7 @@ export function QuickCampaignCard() {
       }
     } catch (err) {
       if (err instanceof ApiError && err.errorCode === "CAMPAIGN_TYPE_DISABLED") {
-        setError("This campaign type was just disabled and can no longer be used. Pick a different type.")
+        setError("This campaign type was just disabled. Please choose a different service.")
       } else if (err instanceof ApiError && err.errors) {
         setError(Object.values(err.errors).flat()[0] ?? err.message)
       } else if (err instanceof ApiError) {
@@ -125,230 +250,296 @@ export function QuickCampaignCard() {
 
   if (success) {
     return (
-      <div className="bg-card rounded-2xl border border-border shadow-sm p-6 sm:p-8 flex flex-col items-center justify-center gap-4 min-h-[350px] text-center">
-        <div className="w-14 h-14 rounded-xl flex items-center justify-center bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-          <Check className="w-7 h-7" />
+      <div className="bg-card rounded-3xl border border-border/80 shadow-xs p-8 sm:p-10 flex flex-col items-center justify-center gap-5 text-center min-h-[420px]">
+        <div className="w-16 h-16 rounded-full flex items-center justify-center bg-primary/10 text-primary">
+          <Check className="w-8 h-8" />
         </div>
-        <div className="space-y-1">
-          <h3 className="text-lg font-bold text-foreground">
-            {success.draftReason ? "Campaign Saved" : "Campaign Submitted"}
+        <div className="space-y-1.5 max-w-md">
+          <h3 className="text-xl font-black text-foreground">
+            {success.draftReason ? "Campaign Saved" : "Order Successfully Placed!"}
           </h3>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-md leading-relaxed">
+          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
             {success.draftReason ? (
               <>
-                <span className="font-bold text-foreground">{success.name}</span> was saved, but couldn't be
-                submitted yet: {success.draftReason} Finish it from the campaign page.
+                <span className="font-bold text-foreground">{success.name}</span> was saved: {success.draftReason}
               </>
             ) : (
               <>
-                <span className="font-bold text-foreground">{success.name}</span> was submitted for review.
+                Your order for <span className="font-bold text-foreground">{success.name}</span> is now active and processing.
               </>
             )}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate(`/campaigns/${success.id}`)}
-          className="bg-muted border border-border px-4 py-2 rounded-xl text-xs font-semibold text-foreground flex items-center gap-2 hover:bg-muted/80 transition-colors"
-        >
-          <ShieldCheck className="w-4 h-4 text-primary" /> View Campaign <ArrowRight className="w-3.5 h-3.5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setSuccess(null)
-            resetForm()
-          }}
-          className="text-[11px] font-semibold text-muted-foreground hover:text-foreground"
-        >
-          Start another campaign
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button
+            type="button"
+            onClick={() => navigate(`/campaigns/${success.id}`)}
+            className="bg-primary text-primary-foreground font-bold px-5 py-2.5 rounded-2xl text-xs flex items-center gap-2 hover:bg-primary/90 transition-all shadow-xs"
+          >
+            <ShieldCheck className="w-4 h-4" /> View Campaign <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSuccess(null)
+              resetForm()
+            }}
+            className="px-4 py-2.5 rounded-2xl border border-border text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          >
+            Place another order
+          </button>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="bg-card rounded-2xl border border-border shadow-sm p-5 sm:p-7 space-y-5">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border/80 pb-4">
-        <div>
-          <h3 className="text-base sm:text-lg font-bold text-foreground tracking-tight flex items-center gap-2">
-            <span>Quick Campaign Builder</span>
-            <Zap className="w-4 h-4 text-primary" />
-          </h3>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Select a service and set up your campaign in seconds
-          </p>
+    <div className="bg-card rounded-3xl border border-border/80 shadow-xs p-6 sm:p-8 space-y-7">
+      {/* Top Header */}
+      <div className="space-y-1">
+        <h2 className="text-xl sm:text-2xl font-black text-foreground tracking-tight">
+          Select Your Platform
+        </h2>
+        <p className="text-xs sm:text-sm text-muted-foreground">
+          Choose your platform and start growing
+        </p>
+      </div>
+
+      {/* Search Bar Input */}
+      <div className="relative">
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <input
+          type="text"
+          value={searchFilter}
+          onChange={(e) => setSearchFilter(e.target.value)}
+          placeholder="Search for a service or platform..."
+          className="w-full h-12 pl-11 pr-4 text-xs sm:text-sm bg-muted/40 border border-input rounded-2xl focus:outline-none focus:ring-2 focus:ring-ring font-medium transition-colors placeholder:text-muted-foreground"
+        />
+      </div>
+
+      {/* Category Section: SOCIAL MEDIA */}
+      <div className="space-y-3">
+        <p className="text-[11px] font-extrabold text-muted-foreground tracking-wider uppercase">
+          Social Media
+        </p>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-2.5">
+          {SOCIAL_MEDIA_PLATFORMS.map((platform) => {
+            const isSelected = activePlatformId === platform.id
+            return (
+              <button
+                key={platform.id}
+                type="button"
+                onClick={() => handleSelectPlatform(platform)}
+                className={cn(
+                  "h-14 sm:h-15 px-3.5 rounded-2xl border flex items-center gap-3 transition-all duration-150 cursor-pointer select-none group text-left",
+                  isSelected
+                    ? "border-primary bg-primary/8 ring-1 ring-primary text-foreground shadow-2xs"
+                    : "border-border/70 bg-card hover:border-primary/40 hover:bg-muted/40 text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <div className="w-6 h-6 flex items-center justify-center shrink-0">
+                  <PlatformIcon platform={platform.id} className="w-5 h-5" />
+                </div>
+                <span className="text-xs sm:text-[13px] font-bold truncate">
+                  {platform.label}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Category Section: MUSIC PROMOTION */}
+      <div className="space-y-3">
+        <p className="text-[11px] font-extrabold text-muted-foreground tracking-wider uppercase">
+          Music Promotion
+        </p>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          {MUSIC_PLATFORMS.map((platform) => {
+            const isSelected = activePlatformId === platform.id
+            return (
+              <button
+                key={platform.id}
+                type="button"
+                onClick={() => handleSelectPlatform(platform)}
+                className={cn(
+                  "h-14 sm:h-15 px-3.5 rounded-2xl border flex items-center gap-3 transition-all duration-150 cursor-pointer select-none group text-left",
+                  isSelected
+                    ? "border-primary bg-primary/8 ring-1 ring-primary text-foreground shadow-2xs"
+                    : "border-border/70 bg-card hover:border-primary/40 hover:bg-muted/40 text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <div className="w-6 h-6 flex items-center justify-center shrink-0">
+                  <PlatformIcon platform={platform.id} className="w-5 h-5" />
+                </div>
+                <span className="text-xs sm:text-[13px] font-bold truncate">
+                  {platform.label}
+                </span>
+              </button>
+            )
+          })}
         </div>
       </div>
 
       {error && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive">
+        <div className="flex items-start gap-2.5 rounded-2xl border border-destructive/30 bg-destructive/10 p-3.5 text-xs font-bold text-destructive">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
 
-      {!selectedType ? (
-        <div className="space-y-3">
-          {isLoadingTypes ? (
-            <div className="space-y-2">
-              <Skeleton className="h-9 w-full rounded-xl" />
-              <Skeleton className="h-11 w-full rounded-xl" />
-            </div>
-          ) : (
-            <>
-              <PlatformFilterRow platforms={platformKeys} active={activePlatform} onChange={setActivePlatform} />
-
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                <input
-                  type="text"
-                  value={searchFilter}
-                  onChange={(e) => setSearchFilter(e.target.value)}
-                  placeholder="Search campaign type..."
-                  className="w-full h-10 pl-9 pr-9 text-xs bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-medium transition-colors"
-                />
-                {searchFilter && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchFilter("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setPickerOpen(true)}
-                className="w-full h-12 px-4 flex items-center gap-2.5 text-left bg-muted/50 border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring hover:border-primary/50 transition-colors"
-              >
-                <span className="text-xs font-semibold text-foreground flex-1">
-                  Choose a service... <span className="text-[11px] text-muted-foreground">({filteredTypes.length} available)</span>
-                </span>
-                <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
-              </button>
-
-              <ServicePickerModal
-                open={pickerOpen}
-                onOpenChange={setPickerOpen}
-                types={filteredTypes}
-                selectedTypeId={null}
-                currency={currency}
-                onSelect={handleSelectType}
-              />
-            </>
-          )}
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="flex items-center justify-between pb-1">
-            <button
-              type="button"
-              onClick={() => setSelectedType(null)}
-              className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-primary transition-colors"
-            >
-              <X className="w-3.5 h-3.5" /> Change Type
-            </button>
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-muted text-primary flex items-center justify-center">
-                <PlatformIcon platform={selectedType.platform?.slug ?? ""} className="w-3.5 h-3.5" />
-              </div>
-              <span className="text-xs font-bold text-foreground">{selectedType.display_name}</span>
-            </div>
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-foreground mb-1 block">Campaign Name</label>
-            <input
-              type="text"
-              minLength={3}
-              maxLength={255}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full h-10 px-3.5 text-xs bg-background border border-input rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
-            />
-            {!nameValid && name.length > 0 && (
-              <p className="text-[11px] text-destructive font-semibold mt-1">Name must be at least 3 characters.</p>
-            )}
-          </div>
-
-          <FulfillmentFieldsForm values={fields} onChange={handleFieldChange} />
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-semibold text-foreground mb-1 block">Target {selectedType.unit_label}s</label>
-              <input
-                type="number"
-                min={1}
-                value={targetUnits}
-                onChange={(e) => setTargetUnits(Math.max(1, Number(e.target.value)))}
-                className="w-full h-10 px-3 text-xs bg-background border border-input rounded-xl font-bold focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
-              />
-              {!targetUnitsValid && (
-                <p className="text-[11px] text-destructive font-semibold mt-1">Must be at least 1.</p>
+      {/* Order Form Section */}
+      <form onSubmit={handleSubmit} className="space-y-5 pt-2 border-t border-border/60">
+        {/* Service Type Drawer Trigger */}
+        <div className="space-y-1.5">
+          <label className="text-xs sm:text-[13px] font-bold text-foreground block">
+            Service Type
+          </label>
+          <button
+            type="button"
+            onClick={() => setCategoryDrawerOpen(true)}
+            className="w-full h-12 px-4 rounded-2xl bg-muted/30 hover:bg-muted/50 border border-input focus:outline-none focus:ring-2 focus:ring-ring flex items-center justify-between transition-colors text-left cursor-pointer group"
+          >
+            <div className="flex items-center gap-2.5 min-w-0 pr-2">
+              {selectedCategory ? (
+                <div className="w-5 h-5 flex items-center justify-center shrink-0">
+                  <PlatformIcon platform={selectedCategory} className="w-4 h-4" />
+                </div>
+              ) : (
+                <Tag className="w-4 h-4 text-primary shrink-0" />
               )}
+              <span className={cn("text-xs sm:text-sm truncate", selectedCategory ? "font-bold text-foreground" : "text-muted-foreground font-medium")}>
+                {selectedCategory || "Select a category / service type..."}
+              </span>
             </div>
-            <div>
-              <label className="text-xs font-semibold text-foreground mb-1 block">Unit Price</label>
-              <div className="w-full h-10 px-3 flex items-center text-xs bg-muted/50 border border-input rounded-xl font-bold text-muted-foreground">
-                {formatCurrency(centsToAmount(unitPriceCents), currency)}
-              </div>
-            </div>
-          </div>
+            <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 group-hover:text-foreground transition-colors" />
+          </button>
+        </div>
 
-          <div className="flex gap-1.5">
-            {QUANTITY_PRESETS.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => setTargetUnits(preset)}
-                className={cn(
-                  "flex-1 h-9 text-[11px] font-semibold rounded-xl border transition-colors",
-                  targetUnits === preset
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-muted/50 border-input text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {preset >= 1000 ? `${preset / 1000}K` : preset}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center justify-between rounded-xl border border-border bg-muted/40 px-3.5 py-2.5">
-            <span className="text-xs font-semibold text-muted-foreground">Total Amount</span>
-            <span className="text-sm font-extrabold text-foreground">{formatCurrency(centsToAmount(budgetCents), currency)}</span>
-          </div>
-
-          {hasInsufficientFunds && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-semibold text-amber-700 dark:text-amber-400">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <span>Your wallet balance isn't enough to cover this budget. Fund your wallet to continue.</span>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-medium text-[11px]">
-                  <span>
-                    Budget: <span className="font-bold">{formatCurrency(centsToAmount(budgetCents), currency)}</span>
+        {/* Select Service Drawer Trigger */}
+        <div className="space-y-1.5">
+          <label className="text-xs sm:text-[13px] font-bold text-foreground block">
+            Select Service
+          </label>
+          <button
+            type="button"
+            disabled={isLoadingTypes || servicesForCategory.length === 0}
+            onClick={() => setServiceDrawerOpen(true)}
+            className={cn(
+              "w-full h-12 px-4 rounded-2xl bg-muted/30 border border-input focus:outline-none focus:ring-2 focus:ring-ring flex items-center justify-between transition-colors text-left group",
+              (isLoadingTypes || servicesForCategory.length === 0)
+                ? "opacity-60 cursor-not-allowed"
+                : "hover:bg-muted/50 cursor-pointer"
+            )}
+          >
+            <div className="flex items-center gap-2 min-w-0 pr-2 truncate">
+              {selectedType ? (
+                <div className="flex items-center gap-2 truncate">
+                  <div className="w-5 h-5 flex items-center justify-center shrink-0">
+                    <PlatformIcon platform={selectedType.platform?.name || selectedCategory} className="w-4 h-4" />
+                  </div>
+                  <span className="text-xs sm:text-sm font-bold text-foreground truncate">
+                    {selectedType.display_name}
                   </span>
-                  <span>
-                    Need:{" "}
-                    <span className="font-bold">
-                      {formatCurrency(centsToAmount(budgetCents - (wallet?.available_balance_cents ?? 0)), currency)}
-                    </span>{" "}
-                    more
+                  <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary shrink-0">
+                    {formatCurrency(centsToAmount(selectedType.default_unit_price_cents), currency)} / {selectedType.unit_label}
                   </span>
                 </div>
+              ) : (
+                <span className="text-xs sm:text-sm text-muted-foreground font-medium truncate">
+                  {isLoadingTypes
+                    ? "Loading services..."
+                    : servicesForCategory.length === 0
+                    ? "Select a category first"
+                    : "Choose a specific service..."}
+                </span>
+              )}
+            </div>
+            <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 group-hover:text-foreground transition-colors" />
+          </button>
+        </div>
+
+        {/* 2-Column Row: Link & Quantity */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label className="text-xs sm:text-[13px] font-bold text-foreground block">
+              Link
+            </label>
+            <input
+              type="text"
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              placeholder="https://..."
+              className="w-full h-12 px-4 text-xs sm:text-sm bg-muted/30 border border-input rounded-2xl focus:outline-none focus:ring-2 focus:ring-ring font-medium text-foreground transition-colors placeholder:text-muted-foreground/60"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs sm:text-[13px] font-bold text-foreground block">
+              Quantity
+            </label>
+            <input
+              type="number"
+              min={1}
+              value={targetUnits}
+              onChange={(e) => setTargetUnits(Math.max(1, Number(e.target.value)))}
+              placeholder="Min: 100 - Max: 100,000"
+              className="w-full h-12 px-4 text-xs sm:text-sm bg-muted/30 border border-input rounded-2xl focus:outline-none focus:ring-2 focus:ring-ring font-bold text-foreground transition-colors placeholder:text-muted-foreground/60"
+            />
+          </div>
+        </div>
+
+        {/* Quantity Quick Presets */}
+        <div className="flex gap-2">
+          {QUANTITY_PRESETS.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => setTargetUnits(preset)}
+              className={cn(
+                "flex-1 h-9 text-xs font-bold rounded-xl border transition-all cursor-pointer",
+                targetUnits === preset
+                  ? "bg-primary text-primary-foreground border-primary shadow-2xs"
+                  : "bg-muted/40 border-border/70 text-muted-foreground hover:text-foreground hover:bg-muted",
+              )}
+            >
+              {preset >= 1000 ? `${preset / 1000}K` : preset}
+            </button>
+          ))}
+        </div>
+
+        {/* Insufficient Funds Warning */}
+        {hasInsufficientFunds && (
+          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs font-bold text-amber-800 dark:text-amber-300">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <span>Your wallet balance is less than this order total.</span>
+              <div className="font-medium text-[11px]">
+                Budget: <span className="font-bold">{formatCurrency(centsToAmount(budgetCents), currency)}</span> | 
+                Balance: <span className="font-bold">{formatCurrency(centsToAmount(wallet?.available_balance_cents ?? 0), currency)}</span>
               </div>
             </div>
-          )}
+          </div>
+        )}
+
+        {/* Bottom Row: Total Charge & Action Button */}
+        <div className="pt-2 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          {/* Total Charge Box */}
+          <div className="space-y-1.5 sm:max-w-xs flex-1">
+            <label className="text-xs sm:text-[13px] font-bold text-foreground block">
+              Total Charge
+            </label>
+            <div className="h-12 px-4 flex items-center bg-muted/40 border border-input rounded-2xl text-base font-extrabold text-foreground">
+              {formatCurrency(centsToAmount(budgetCents), currency)}
+            </div>
+          </div>
 
           {/* Action Button */}
           {hasInsufficientFunds ? (
             <button
               type="button"
               onClick={() => navigate("/wallet")}
-              className="w-full h-11 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
+              className="h-12 px-6 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-md shadow-primary/25 cursor-pointer"
             >
               <Wallet className="w-4 h-4" />
               <span>Fund Wallet</span>
@@ -358,26 +549,289 @@ export function QuickCampaignCard() {
               type="submit"
               disabled={!isFormValid || submitting}
               className={cn(
-                "w-full h-11 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm",
-                "bg-primary text-primary-foreground hover:bg-primary/90",
-                (submitting || !isFormValid) && "opacity-70 cursor-not-allowed",
+                "h-12 px-8 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2.5 transition-all shadow-md shadow-primary/25 cursor-pointer",
+                "bg-primary text-primary-foreground hover:bg-primary/90 active:scale-98",
+                (!isFormValid || submitting) && "opacity-60 cursor-not-allowed hover:bg-primary",
               )}
             >
               {submitting ? (
                 <div className="flex items-center gap-2">
                   <span className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
-                  <span>Creating...</span>
+                  <span>Processing Order...</span>
                 </div>
               ) : (
                 <>
-                  <span>Create Campaign</span>
+                  <span>Execute Order</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
             </button>
           )}
-        </form>
-      )}
+        </div>
+      </form>
+
+      {/* ── Category / Service Type Drawer ────────────────── */}
+      <AnimatePresence>
+        {categoryDrawerOpen && (
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center font-sans">
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setCategoryDrawerOpen(false)}
+              className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            />
+
+            {/* Bottom Sheet / Modal Drawer */}
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 28, stiffness: 320 }}
+              className="relative w-full sm:max-w-lg max-h-[85vh] sm:max-h-[75vh] bg-card rounded-t-3xl sm:rounded-3xl border border-border shadow-2xl z-10 flex flex-col overflow-hidden"
+            >
+              {/* Drag Handle on Mobile */}
+              <div className="sm:hidden pt-3 pb-1 flex justify-center">
+                <div className="w-10 h-1.5 rounded-full bg-muted-foreground/30" />
+              </div>
+
+              {/* Drawer Header */}
+              <div className="flex items-center justify-between p-4 sm:p-5 border-b border-border/80 bg-muted/20">
+                <div>
+                  <h3 className="text-base font-black text-foreground tracking-tight">
+                    Select Service Type
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    Choose a category to browse available services
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCategoryDrawerOpen(false)}
+                  className="w-8 h-8 rounded-full bg-muted hover:bg-muted/80 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Search inside drawer if categories exist */}
+              {availableCategories.length > 3 && (
+                <div className="p-3 border-b border-border/60 bg-muted/10">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <input
+                      type="text"
+                      value={categoryDrawerSearch}
+                      onChange={(e) => setCategoryDrawerSearch(e.target.value)}
+                      placeholder="Filter categories..."
+                      className="w-full h-10 pl-9 pr-8 text-xs bg-muted/40 border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-medium"
+                    />
+                    {categoryDrawerSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setCategoryDrawerSearch("")}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Category List */}
+              <div className="flex-1 overflow-y-auto p-3 space-y-2">
+                {filteredDrawerCategories.length === 0 ? (
+                  <div className="py-8 text-center text-xs text-muted-foreground">
+                    No categories found matching "{categoryDrawerSearch}"
+                  </div>
+                ) : (
+                  filteredDrawerCategories.map((cat) => {
+                    const isSelected = selectedCategory === cat
+                    const count = categoryCounts[cat] ?? 0
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => handleSelectCategoryFromDrawer(cat)}
+                        className={cn(
+                          "w-full p-3.5 rounded-2xl border text-left flex items-center justify-between gap-3 transition-all cursor-pointer group",
+                          isSelected
+                            ? "bg-primary/10 border-primary ring-1 ring-primary/40 text-foreground"
+                            : "bg-muted/20 border-border/70 hover:bg-muted/50 text-foreground"
+                        )}
+                      >
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <div className="w-10 h-10 rounded-2xl bg-card border border-border/80 flex items-center justify-center shrink-0 shadow-2xs group-hover:scale-105 transition-transform p-2">
+                            <PlatformIcon platform={cat} className="w-6 h-6" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs sm:text-sm font-bold text-foreground truncate">
+                              {cat}
+                            </p>
+                            {count > 0 && (
+                              <p className="text-[11px] text-muted-foreground font-normal">
+                                {count} {count === 1 ? "service" : "services"} available
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        {isSelected && (
+                          <div className="w-5 h-5 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+                            <Check className="w-3.5 h-3.5" />
+                          </div>
+                        )}
+                      </button>
+                    )
+                  })
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Specific Service Drawer ────────────────────────── */}
+      <AnimatePresence>
+        {serviceDrawerOpen && (
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center font-sans">
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setServiceDrawerOpen(false)}
+              className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            />
+
+            {/* Bottom Sheet / Modal Drawer */}
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 28, stiffness: 320 }}
+              className="relative w-full sm:max-w-xl max-h-[85vh] sm:max-h-[75vh] bg-card rounded-t-3xl sm:rounded-3xl border border-border shadow-2xl z-10 flex flex-col overflow-hidden"
+            >
+              {/* Drag Handle on Mobile */}
+              <div className="sm:hidden pt-3 pb-1 flex justify-center">
+                <div className="w-10 h-1.5 rounded-full bg-muted-foreground/30" />
+              </div>
+
+              {/* Drawer Header */}
+              <div className="flex items-center justify-between p-4 sm:p-5 border-b border-border/80 bg-muted/20">
+                <div className="min-w-0 pr-3">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-black text-foreground tracking-tight truncate">
+                      Select Service
+                    </h3>
+                    {selectedCategory && (
+                      <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary truncate max-w-[150px]">
+                        {selectedCategory}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground truncate">
+                    Pick the exact package or action for your campaign
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setServiceDrawerOpen(false)}
+                  className="w-8 h-8 rounded-full bg-muted hover:bg-muted/80 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Search Bar inside Drawer */}
+              <div className="p-3 border-b border-border/60 bg-muted/10">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <input
+                    type="text"
+                    value={serviceDrawerSearch}
+                    onChange={(e) => setServiceDrawerSearch(e.target.value)}
+                    placeholder="Search specific service package..."
+                    className="w-full h-10 pl-9 pr-8 text-xs bg-muted/40 border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-medium"
+                  />
+                  {serviceDrawerSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setServiceDrawerSearch("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Service List */}
+              <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
+                {filteredDrawerServices.length === 0 ? (
+                  <div className="py-10 text-center text-xs text-muted-foreground">
+                    {servicesForCategory.length === 0
+                      ? "No services available in this category."
+                      : `No services found matching "${serviceDrawerSearch}"`}
+                  </div>
+                ) : (
+                  filteredDrawerServices.map((type) => {
+                    const isSelected = selectedType?.id === type.id
+                    return (
+                      <button
+                        key={type.id}
+                        type="button"
+                        onClick={() => handleSelectServiceFromDrawer(type)}
+                        className={cn(
+                          "w-full p-4 rounded-2xl border text-left flex items-start justify-between gap-3 transition-all cursor-pointer group",
+                          isSelected
+                            ? "bg-primary/10 border-primary ring-1 ring-primary/40 text-foreground"
+                            : "bg-muted/20 border-border/70 hover:bg-muted/50 text-foreground"
+                        )}
+                      >
+                        <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                          <div className="w-9 h-9 rounded-xl bg-card border border-border/80 flex items-center justify-center shrink-0 shadow-2xs mt-0.5 p-1.5 group-hover:scale-105 transition-transform">
+                            <PlatformIcon platform={type.platform?.name || selectedCategory} className="w-5 h-5" />
+                          </div>
+                          <div className="space-y-1.5 min-w-0 flex-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-primary transition-colors">
+                                {type.display_name}
+                              </span>
+                              <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-primary/15 text-primary">
+                                {formatCurrency(centsToAmount(type.default_unit_price_cents), currency)} / {type.unit_label}
+                              </span>
+                            </div>
+                            {type.description && (
+                              <p className="text-[11px] text-muted-foreground line-clamp-2">
+                                {type.description}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="pt-0.5 shrink-0">
+                          {isSelected ? (
+                            <div className="w-6 h-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-xs">
+                              <Check className="w-3.5 h-3.5" />
+                            </div>
+                          ) : (
+                            <div className="w-6 h-6 rounded-full border border-border group-hover:border-primary/50 flex items-center justify-center text-transparent group-hover:text-muted-foreground/30 transition-colors">
+                              <div className="w-2 h-2 rounded-full bg-current" />
+                            </div>
+                          )}
+                        </div>
+                      </button>
+                    )
+                  })
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

@@ -25,15 +25,17 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 const CANCELLABLE = new Set<CampaignStatus>(["pending_review", "approved", "syncing", "sync_failed", "active", "paused"])
 const RUNNING = new Set<CampaignStatus>(["active", "approved", "syncing"])
 
-type CategoryFilter = "all" | "active" | "pending" | "completed" | "paused_draft" | "issues"
+type CategoryFilter = "all" | "active" | "pending" | "completed" | "paused" | "issues"
 
 const CATEGORY_TABS: Array<{ id: CategoryFilter; label: string; icon: any; statuses?: CampaignStatus[] }> = [
   { id: "all", label: "All", icon: Layers },
   { id: "active", label: "Active", icon: Zap, statuses: ["active", "approved", "syncing"] },
   { id: "pending", label: "Pending", icon: Clock, statuses: ["pending_review"] },
   { id: "completed", label: "Completed", icon: CheckCircle2, statuses: ["completed"] },
-  { id: "paused_draft", label: "Paused & Drafts", icon: Pause, statuses: ["paused", "draft"] },
-  { id: "issues", label: "Issues", icon: AlertCircle, statuses: ["sync_failed", "rejected", "cancelled"] },
+  { id: "paused", label: "Paused", icon: Pause, statuses: ["paused"] },
+  // `draft` now means "saved but payment didn't go through" — it belongs with
+  // the things that need the advertiser's attention, not with "work in progress".
+  { id: "issues", label: "Needs attention", icon: AlertCircle, statuses: ["draft", "sync_failed", "rejected", "cancelled"] },
 ]
 
 type ConfirmAction = { type: "cancel" | "delete"; campaign: Campaign }
@@ -98,8 +100,8 @@ export function CampaignListPage() {
       active: list.filter((c) => RUNNING.has(c.status)).length,
       pending: list.filter((c) => c.status === "pending_review").length,
       completed: list.filter((c) => c.status === "completed").length,
-      paused_draft: list.filter((c) => c.status === "paused" || c.status === "draft").length,
-      issues: list.filter((c) => c.status === "sync_failed" || c.status === "rejected" || c.status === "cancelled").length,
+      paused: list.filter((c) => c.status === "paused").length,
+      issues: list.filter((c) => c.status === "draft" || c.status === "sync_failed" || c.status === "rejected" || c.status === "cancelled").length,
     }
     return counts
   }, [summaryCampaigns])

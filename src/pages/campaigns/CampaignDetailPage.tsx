@@ -1,9 +1,9 @@
-import { useMemo, useRef, useState } from "react"
+import { useMemo, useState } from "react"
 import { useParams, useNavigate, NavLink } from "react-router-dom"
 import { motion } from "framer-motion"
 import {
   ArrowLeft, Pause, Play, XCircle, Zap, DollarSign, Calendar, Trash2,
-  Clock, TrendingUp, AlertTriangle, Paperclip, Upload, FileImage, File as FileIcon,
+  Clock, TrendingUp, AlertTriangle, Wallet,
   Send, Edit3, PlusCircle, MinusCircle, Activity,
 } from "lucide-react"
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
@@ -11,12 +11,12 @@ import { useAuthStore } from "@/stores/authStore"
 import {
   useCampaign, useUpdateCampaign, useDeleteCampaign, useSubmitCampaign,
   usePauseCampaign, useResumeCampaign, useIncreaseCampaignBudget, useDecreaseCampaignBudget,
-  useUploadCampaignAsset, useDeleteCampaignAsset, useCampaignStats,
+  useCampaignStats, useRetrySync, useCancelCampaign,
 } from "@/hooks/api/useCampaigns"
 import { ApiError } from "@/lib/apiClient"
 import { centsToAmount, formatCurrency, formatNumber, formatDate, cn } from "@/lib/utils"
 import { SUBMIT_ERROR_MESSAGES } from "@/lib/campaignMessages"
-import { CAMPAIGN_STATUS_META, type CampaignAsset, type CampaignFields, type CampaignStatus } from "@/types/campaign"
+import { CAMPAIGN_STATUS_META, type CampaignFields, type CampaignStatus } from "@/types/campaign"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -28,13 +28,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 
 const BUDGET_ADJUSTABLE = new Set<CampaignStatus>(["active", "paused", "syncing"])
 const TERMINAL = new Set<CampaignStatus>(["rejected", "completed", "cancelled"])
-
-const REVIEW_STATUS_META: Record<CampaignAsset["review_status"], { label: string; color: string; bg: string }> = {
-  not_required: { label: "Ready", color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-500/10" },
-  pending: { label: "Pending Review", color: "text-amber-600 dark:text-amber-400", bg: "bg-amber-500/10" },
-  approved: { label: "Approved", color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-500/10" },
-  rejected: { label: "Rejected", color: "text-destructive", bg: "bg-destructive/10" },
-}
 
 const inputClass =
   "w-full h-10 px-3.5 text-xs bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-medium"
@@ -49,7 +42,6 @@ function toDatetimeLocal(iso: string | null): string {
 export function CampaignDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const currency = useAuthStore((state) => state.user?.currency_code)
 
@@ -57,12 +49,12 @@ export function CampaignDetailPage() {
   const updateCampaign = useUpdateCampaign(id ?? "")
   const deleteCampaign = useDeleteCampaign()
   const submitCampaign = useSubmitCampaign()
+  const retrySync = useRetrySync()
+  const cancelCampaign = useCancelCampaign()
   const pauseCampaign = usePauseCampaign()
   const resumeCampaign = useResumeCampaign()
   const increaseBudget = useIncreaseCampaignBudget()
   const decreaseBudget = useDecreaseCampaignBudget()
-  const uploadAsset = useUploadCampaignAsset(id ?? "")
-  const deleteAsset = useDeleteCampaignAsset(id ?? "")
 
   const { from: statsFrom, to: statsTo } = useMemo(() => {
     const now = new Date()
@@ -99,7 +91,6 @@ export function CampaignDetailPage() {
   const [budgetTargetUnits, setBudgetTargetUnits] = useState(0)
   const [budgetError, setBudgetError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [confirmDeleteAsset, setConfirmDeleteAsset] = useState<CampaignAsset | null>(null)
 
   const notify = (message: string) => {
     setToastMessage(message)
@@ -131,7 +122,10 @@ export function CampaignDetailPage() {
   const status = CAMPAIGN_STATUS_META[campaign.status]
   const target = campaign.target_units ?? 0
   const progress = target > 0 ? Math.min(100, Math.round((campaign.completed_units / target) * 100)) : 0
-  const isFullyEditable = campaign.status === "draft" || campaign.status === "pending_review"
+  // Campaign creation is a single launch step now — there is no editable draft
+  // window. Only name and description are ever editable, at any non-terminal
+  // status. A stuck campaign is retried or deleted, not edited.
+  const isFullyEditable = false
   const isMetadataEditable = !TERMINAL.has(campaign.status)
   const isBudgetAdjustable = BUDGET_ADJUSTABLE.has(campaign.status)
 
@@ -174,19 +168,46 @@ export function CampaignDetailPage() {
     }
   }
 
+  // Retry launching a `draft` campaign whose earlier attempt couldn't charge
+  // the wallet. Returns 200 with the campaign either way — a still-`draft`
+  // result means payment failed again (the hook toasts the reason).
   const handleSubmit = async () => {
     setActionError(null)
     try {
-      await submitCampaign.mutateAsync(campaign.id)
-      notify("Campaign is now live")
+      const result = await submitCampaign.mutateAsync(campaign.id)
+      if (result.status === "draft") {
+        setActionError(result.launch_error ?? "We still couldn't take payment. Add funds and try again.")
+      } else {
+        notify("Campaign is launching")
+      }
     } catch (err) {
       if (err instanceof ApiError && err.errorCode && SUBMIT_ERROR_MESSAGES[err.errorCode]) {
         setActionError(SUBMIT_ERROR_MESSAGES[err.errorCode])
       } else if (err instanceof ApiError) {
         setActionError(err.message)
       } else {
-        setActionError("Couldn't submit this campaign. Please try again.")
+        setActionError("Couldn't launch this campaign. Please try again.")
       }
+    }
+  }
+
+  const handleRetrySync = async () => {
+    setActionError(null)
+    try {
+      await retrySync.mutateAsync(campaign.id)
+      notify("Retrying launch")
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "Couldn't retry. Please try again.")
+    }
+  }
+
+  const handleCancelRefund = async () => {
+    setActionError(null)
+    try {
+      await cancelCampaign.mutateAsync(campaign.id)
+      notify("Campaign cancelled — budget refunded")
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "Couldn't cancel this campaign.")
     }
   }
 
@@ -258,33 +279,6 @@ export function CampaignDetailPage() {
     }
   }
 
-  const handleUploadClick = () => fileInputRef.current?.click()
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    e.target.value = ""
-    if (!file) return
-    setActionError(null)
-    try {
-      await uploadAsset.mutateAsync(file)
-      notify("Asset uploaded")
-    } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : "Couldn't upload that file.")
-    }
-  }
-
-  const handleDeleteAsset = async () => {
-    if (!confirmDeleteAsset) return
-    try {
-      await deleteAsset.mutateAsync(confirmDeleteAsset.id)
-      setConfirmDeleteAsset(null)
-      notify("Asset removed")
-    } catch (err) {
-      setActionError(err instanceof ApiError ? err.message : "Couldn't remove that asset.")
-      setConfirmDeleteAsset(null)
-    }
-  }
-
   const isMutating = submitCampaign.isPending || pauseCampaign.isPending || resumeCampaign.isPending
 
   return (
@@ -312,6 +306,27 @@ export function CampaignDetailPage() {
         <motion.div variants={staggerItem} className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive">
           <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span><strong>Rejected:</strong> {campaign.rejection_reason}</span>
+        </motion.div>
+      )}
+
+      {campaign.status === "draft" && (
+        <motion.div variants={staggerItem} className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-semibold text-amber-700 dark:text-amber-400">
+          <Wallet className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            <strong>Not launched — payment didn't go through.</strong>{" "}
+            {campaign.launch_error ?? "Add funds to your wallet, then Pay & Launch."} Nothing has been charged.
+          </span>
+        </motion.div>
+      )}
+
+      {campaign.status === "sync_failed" && (
+        <motion.div variants={staggerItem} className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs font-semibold text-amber-700 dark:text-amber-400">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            <strong>Finishing launch — retrying automatically.</strong>{" "}
+            Your budget is reserved. {campaign.launch_error ?? "We couldn't reach the delivery network."} If it can't be
+            delivered, your budget is refunded in full.
+          </span>
         </motion.div>
       )}
 
@@ -354,14 +369,43 @@ export function CampaignDetailPage() {
           {/* Action Toolbar */}
           <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto shrink-0">
             {campaign.status === "draft" && (
-              <button
-                type="button"
-                onClick={handleSubmit}
-                disabled={isMutating}
-                className="flex items-center gap-2 h-10 px-5 text-xs font-bold text-primary-foreground bg-primary rounded-xl hover:bg-primary/90 transition-all shadow-md active:scale-95 disabled:opacity-50"
-              >
-                <Send className="w-4 h-4" /> {isMutating ? "Launching..." : "Launch Campaign"}
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigate("/wallet")}
+                  className="flex items-center gap-2 h-10 px-4 text-xs font-bold text-foreground bg-background border border-border rounded-xl hover:bg-muted transition-all shadow-xs"
+                >
+                  <Wallet className="w-4 h-4 text-primary" /> Add Funds
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  disabled={isMutating}
+                  className="flex items-center gap-2 h-10 px-5 text-xs font-bold text-primary-foreground bg-primary rounded-xl hover:bg-primary/90 transition-all shadow-md active:scale-95 disabled:opacity-50"
+                >
+                  <Send className="w-4 h-4" /> {isMutating ? "Launching..." : "Pay & Launch"}
+                </button>
+              </>
+            )}
+            {campaign.status === "sync_failed" && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleRetrySync}
+                  disabled={retrySync.isPending}
+                  className="flex items-center gap-2 h-10 px-5 text-xs font-bold text-primary-foreground bg-primary rounded-xl hover:bg-primary/90 transition-all shadow-md active:scale-95 disabled:opacity-50"
+                >
+                  <TrendingUp className="w-4 h-4" /> {retrySync.isPending ? "Retrying..." : "Retry Now"}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCancelRefund}
+                  disabled={cancelCampaign.isPending}
+                  className="flex items-center gap-2 h-10 px-4 text-xs font-bold text-destructive bg-destructive/10 border border-destructive/20 rounded-xl hover:bg-destructive/20 transition-all disabled:opacity-50"
+                >
+                  <XCircle className="w-4 h-4" /> Cancel &amp; Refund
+                </button>
+              </>
             )}
             {campaign.status === "active" && (
               <button
@@ -508,69 +552,6 @@ export function CampaignDetailPage() {
           </div>
         </motion.div>
       )}
-
-      {/* Assets */}
-      <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border shadow-sm p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-border">
-          <h3 className="text-sm font-bold text-foreground tracking-tight flex items-center gap-2">
-            <Paperclip className="w-4 h-4 text-primary" /> Creative Assets
-            {campaign.campaign_type.requires_asset && (
-              <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md">Required</span>
-            )}
-          </h3>
-          {!TERMINAL.has(campaign.status) && (
-            <button
-              type="button"
-              onClick={handleUploadClick}
-              disabled={uploadAsset.isPending}
-              className="flex items-center gap-1.5 h-8 px-3 rounded-lg bg-muted text-foreground font-semibold text-xs hover:bg-muted/80 transition-colors disabled:opacity-50"
-            >
-              <Upload className="w-3.5 h-3.5 text-primary" /> {uploadAsset.isPending ? "Uploading..." : "Upload Asset"}
-            </button>
-          )}
-          <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileChange} />
-        </div>
-
-        {!campaign.assets || campaign.assets.length === 0 ? (
-          <p className="text-xs text-muted-foreground text-center py-6">No assets uploaded yet.</p>
-        ) : (
-          <div className="space-y-2">
-            {campaign.assets.map((asset) => {
-              const reviewMeta = REVIEW_STATUS_META[asset.review_status]
-              return (
-                <div key={asset.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-muted/40 border border-border/60">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-card border border-border flex items-center justify-center shrink-0 text-muted-foreground">
-                      {asset.mime_type.startsWith("image/") ? <FileImage className="w-4 h-4" /> : <FileIcon className="w-4 h-4" />}
-                    </div>
-                    <div className="min-w-0">
-                      <a href={asset.url} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-foreground hover:text-primary truncate block">
-                        {asset.original_name}
-                      </a>
-                      <p className="text-[11px] text-muted-foreground">{(asset.size_bytes / 1024).toFixed(0)} KB</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Badge className={cn("text-[10px] font-semibold px-2 py-0.5 border-0 rounded-md", reviewMeta.bg, reviewMeta.color)}>
-                      {reviewMeta.label}
-                    </Badge>
-                    {!TERMINAL.has(campaign.status) && (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteAsset(asset)}
-                        className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                        title="Remove asset"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </motion.div>
 
       {/* Edit Drawer */}
       <Sheet open={isEditOpen} onOpenChange={setIsEditOpen}>
@@ -791,33 +772,6 @@ export function CampaignDetailPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Confirm Delete Asset */}
-      <Dialog open={!!confirmDeleteAsset} onOpenChange={(open) => !open && setConfirmDeleteAsset(null)}>
-        <DialogContent className="sm:max-w-md rounded-2xl p-6 bg-card border border-border shadow-xl">
-          <DialogHeader>
-            <div className="w-10 h-10 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center mb-2">
-              <Trash2 className="w-5 h-5" />
-            </div>
-            <DialogTitle className="text-base font-bold text-foreground">Remove Asset?</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground leading-relaxed mt-1">
-              <span className="font-semibold text-foreground">{confirmDeleteAsset?.original_name}</span> will be removed from this campaign.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="mt-4 flex flex-row gap-2">
-            <button type="button" onClick={() => setConfirmDeleteAsset(null)} className="flex-1 h-10 rounded-xl border border-border text-foreground font-semibold text-xs hover:bg-muted transition-colors">
-              Keep Asset
-            </button>
-            <button
-              type="button"
-              onClick={handleDeleteAsset}
-              disabled={deleteAsset.isPending}
-              className="flex-1 h-10 rounded-xl bg-destructive text-white font-semibold text-xs shadow-sm hover:bg-destructive/90 transition-colors disabled:opacity-60"
-            >
-              {deleteAsset.isPending ? "Removing..." : "Remove Asset"}
-            </button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </motion.div>
   )
 }

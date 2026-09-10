@@ -1,10 +1,10 @@
+import { useRef } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiClient, type ApiEnvelope, type ApiListEnvelope } from "@/lib/apiClient"
 import { toast } from "@/components/ui/toast"
 import { getErrorMessage } from "@/lib/errorMessage"
 import type {
   Campaign,
-  CampaignAsset,
   CampaignStats,
   CampaignStatus,
   CampaignType,
@@ -128,14 +128,21 @@ function useInvalidateCampaigns() {
   }
 }
 
+// Create + launch is one call now: it validates, debits the wallet, and pushes
+// to the fulfillment partner. The response's `status` is the outcome
+// (`syncing`/`active` = live, `approved` = scheduled, `draft` = payment failed,
+// `sync_failed` = debited but partner push failed). A per-hook-instance
+// Idempotency-Key means a double-click / retry returns the same campaign
+// instead of creating a second one (and a second debit).
 export function useCreateCampaign() {
   const invalidate = useInvalidateCampaigns()
+  const idempotencyKey = useRef(crypto.randomUUID()).current
   return useMutation({
     mutationFn: (payload: CreateCampaignPayload) =>
-      apiClient.post<ApiEnvelope<Campaign>>("/campaigns", payload).then((res) => res.data),
+      apiClient.post<ApiEnvelope<Campaign>>("/campaigns", payload, { idempotencyKey }).then((res) => res.data),
     onSuccess: () => {
-      // No success toast here — both callers immediately submit the draft, so
-      // the meaningful outcome is the submit result, not "draft saved".
+      // No toast here — the caller inspects the returned status and shows the
+      // right message ("live" / "scheduled" / "add funds to launch").
       invalidate()
     },
     onError: (error) => {
@@ -177,17 +184,41 @@ export function useDeleteCampaign() {
 // than a hook-instantiation argument) so a single hook instance can act on
 // many rows from a list page, not just one campaign's detail page.
 
+// Retry launching a campaign stuck as `draft` because an earlier attempt
+// couldn't charge the wallet (the advertiser has since added funds). Returns
+// 200 with the campaign either way — check `status` for the outcome.
 export function useSubmitCampaign() {
   const invalidate = useInvalidateCampaigns()
   return useMutation({
     mutationFn: (campaignId: string) =>
       apiClient.post<ApiEnvelope<Campaign>>(`/campaigns/${campaignId}/submit`).then((res) => res.data),
-    onSuccess: (_data, campaignId) => {
+    onSuccess: (data, campaignId) => {
       invalidate(campaignId)
-      toast.add({ title: "Campaign is now live", type: "success" })
+      if (data.status === "draft") {
+        toast.add({ title: "Still can't take payment", description: data.launch_error ?? undefined, type: "error" })
+      } else {
+        toast.add({ title: "Campaign is launching", type: "success" })
+      }
     },
     onError: (error) => {
       toast.add({ title: "Couldn't launch campaign", description: getErrorMessage(error), type: "error" })
+    },
+  })
+}
+
+// Re-attempt the fulfillment-partner push for a `sync_failed` campaign. The
+// budget is already debited; automatic retries also run server-side.
+export function useRetrySync() {
+  const invalidate = useInvalidateCampaigns()
+  return useMutation({
+    mutationFn: (campaignId: string) =>
+      apiClient.post<ApiEnvelope<Campaign>>(`/campaigns/${campaignId}/retry-sync`).then((res) => res.data),
+    onSuccess: (_data, campaignId) => {
+      invalidate(campaignId)
+      toast.add({ title: "Retrying launch", type: "success" })
+    },
+    onError: (error) => {
+      toast.add({ title: "Couldn't retry", description: getErrorMessage(error), type: "error" })
     },
   })
 }
@@ -199,7 +230,7 @@ export function useCancelCampaign() {
       apiClient.post<ApiEnvelope<Campaign>>(`/campaigns/${campaignId}/cancel`).then((res) => res.data),
     onSuccess: (_data, campaignId) => {
       invalidate(campaignId)
-      toast.add({ title: "Campaign cancelled", type: "success" })
+      toast.add({ title: "Campaign cancelled — any unspent budget was refunded", type: "success" })
     },
     onError: (error) => {
       toast.add({ title: "Failed to cancel campaign", description: getErrorMessage(error), type: "error" })
@@ -271,36 +302,3 @@ export function useDecreaseCampaignBudget() {
   })
 }
 
-export function useUploadCampaignAsset(campaignId: string) {
-  const invalidate = useInvalidateCampaigns()
-  return useMutation({
-    mutationFn: (file: File) => {
-      const formData = new FormData()
-      formData.append("asset", file)
-      return apiClient
-        .upload<ApiEnvelope<CampaignAsset>>(`/campaigns/${campaignId}/assets`, formData)
-        .then((res) => res.data)
-    },
-    onSuccess: () => {
-      invalidate(campaignId)
-      toast.add({ title: "Asset uploaded successfully", type: "success" })
-    },
-    onError: (error) => {
-      toast.add({ title: "Failed to upload asset", description: getErrorMessage(error), type: "error" })
-    },
-  })
-}
-
-export function useDeleteCampaignAsset(campaignId: string) {
-  const invalidate = useInvalidateCampaigns()
-  return useMutation({
-    mutationFn: (assetId: string) => apiClient.delete(`/campaigns/${campaignId}/assets/${assetId}`),
-    onSuccess: () => {
-      invalidate(campaignId)
-      toast.add({ title: "Asset deleted", type: "success" })
-    },
-    onError: (error) => {
-      toast.add({ title: "Failed to delete asset", description: getErrorMessage(error), type: "error" })
-    },
-  })
-}

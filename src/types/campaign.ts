@@ -58,9 +58,7 @@ export interface CampaignType {
   icon: string | null
   unit_label: string
   default_unit_price_cents: number
-  requires_asset: boolean
   is_enabled: boolean
-  fulfillment_mode: "manual_review" | "auto"
   sort_order: number
 }
 
@@ -84,21 +82,8 @@ export interface RawCampaignType {
   icon: string | null
   unit_label: string
   default_unit_price_cents: number
-  requires_asset: boolean
   is_enabled: boolean
-  fulfillment_mode: "manual_review" | "auto"
   sort_order: number
-}
-
-export interface CampaignAsset {
-  id: string
-  original_name: string
-  mime_type: string
-  size_bytes: number
-  url: string
-  review_status: "not_required" | "pending" | "approved" | "rejected"
-  reviewed_at: string | null
-  created_at: string
 }
 
 export interface Campaign {
@@ -119,7 +104,12 @@ export interface Campaign {
   approved_at: string | null
   cancelled_at: string | null
   rejection_reason?: string
-  assets?: CampaignAsset[]
+  /**
+   * Why a campaign is stuck pre-live: set when it lands in `draft` (the wallet
+   * couldn't be charged) or `sync_failed` / auto-`cancelled` (the partner push
+   * failed). Null once it launches.
+   */
+  launch_error: string | null
   created_at: string
   updated_at: string
 }

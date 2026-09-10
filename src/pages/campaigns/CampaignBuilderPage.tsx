@@ -3,11 +3,10 @@ import { NavLink, useNavigate } from "react-router-dom"
 import { motion } from "framer-motion"
 import { ArrowLeft, Rocket, AlertTriangle, Check, Search, Info, SlidersHorizontal, Wallet } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
-import { useCampaignTypes, useCreateCampaign, useSubmitCampaign } from "@/hooks/api/useCampaigns"
+import { useCampaignTypes, useCreateCampaign } from "@/hooks/api/useCampaigns"
 import { useWallet } from "@/hooks/api/useWallet"
 import { ApiError } from "@/lib/apiClient"
 import { centsToAmount, formatCurrency, formatNumber, cn } from "@/lib/utils"
-import { SUBMIT_ERROR_MESSAGES } from "@/lib/campaignMessages"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
 import { FulfillmentFieldsForm } from "@/components/campaigns/FulfillmentFieldsForm"
 import { ServicePickerModal } from "@/components/campaigns/ServicePickerModal"
@@ -22,7 +21,6 @@ export function CampaignBuilderPage() {
   const { data: campaignTypes, isLoading: isLoadingTypes } = useCampaignTypes()
   const { data: wallet } = useWallet()
   const createCampaign = useCreateCampaign()
-  const submitCampaign = useSubmitCampaign()
 
   const [activePlatform, setActivePlatform] = useState("all")
   const [search, setSearch] = useState("")
@@ -96,6 +94,8 @@ export function CampaignBuilderPage() {
     setError(null)
     setSavedDraftId(null)
     try {
+      // One call: validates, debits the wallet, and pushes to the fulfillment
+      // partner. The returned `status` is the outcome.
       const campaign = await createCampaign.mutateAsync({
         campaign_type_id: selectedType.id,
         name: name.trim(),
@@ -107,20 +107,21 @@ export function CampaignBuilderPage() {
         ...(endsAt ? { ends_at: new Date(endsAt).toISOString() } : {}),
       })
 
-      try {
-        await submitCampaign.mutateAsync(campaign.id)
-        navigate(`/campaigns/${campaign.id}`)
-      } catch (submitErr) {
-        // The draft saved but going live failed (e.g. insufficient balance).
-        // Surface the real reason and point the user at the saved draft so
-        // nothing is silently stranded.
+      if (campaign.status === "draft") {
+        // Payment couldn't be taken (low balance / frozen wallet). The campaign
+        // is saved — point the user at it so nothing is re-entered; they add
+        // funds and launch it from the campaign page.
         setSavedDraftId(campaign.id)
         setError(
-          submitErr instanceof ApiError
-            ? (SUBMIT_ERROR_MESSAGES[submitErr.errorCode ?? ""] ?? submitErr.message)
-            : "Your campaign was saved as a draft, but couldn't be launched. Open it to try again.",
+          campaign.launch_error ??
+            "Your campaign was saved but couldn't be launched — add funds and launch it from the campaign page.",
         )
+        return
       }
+
+      // active / syncing / approved / sync_failed — the detail page shows the
+      // right state (live, scheduled, or finishing launch).
+      navigate(`/campaigns/${campaign.id}`)
     } catch (err) {
       if (err instanceof ApiError && err.errorCode === "CAMPAIGN_TYPE_DISABLED") {
         setError("This campaign type was just disabled and can no longer be used. Pick a different type.")
@@ -471,14 +472,14 @@ export function CampaignBuilderPage() {
             ) : (
               <button
                 type="button"
-                disabled={!isFormValid || createCampaign.isPending || submitCampaign.isPending}
+                disabled={!isFormValid || createCampaign.isPending}
                 onClick={handleCreate}
                 className={cn(
                   "w-full h-12 rounded-xl font-bold text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2",
                   "bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.99]",
                 )}
               >
-                {createCampaign.isPending || submitCampaign.isPending ? (
+                {createCampaign.isPending ? (
                   <span>Launching Campaign...</span>
                 ) : (
                   <>

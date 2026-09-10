@@ -230,7 +230,7 @@ export function QuickCampaignCard() {
           draftReason:
             submitErr instanceof ApiError
               ? (SUBMIT_ERROR_MESSAGES[submitErr.errorCode ?? ""] ?? submitErr.message)
-              : "Couldn't be submitted for review yet.",
+              : "Saved as a draft, but couldn't be launched. Open it to try again.",
         })
       }
     } catch (err) {

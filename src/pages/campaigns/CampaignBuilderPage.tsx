@@ -111,11 +111,14 @@ export function CampaignBuilderPage() {
         await submitCampaign.mutateAsync(campaign.id)
         navigate(`/campaigns/${campaign.id}`)
       } catch (submitErr) {
+        // The draft saved but going live failed (e.g. insufficient balance).
+        // Surface the real reason and point the user at the saved draft so
+        // nothing is silently stranded.
         setSavedDraftId(campaign.id)
         setError(
           submitErr instanceof ApiError
             ? (SUBMIT_ERROR_MESSAGES[submitErr.errorCode ?? ""] ?? submitErr.message)
-            : "Campaign was saved, but couldn't be submitted for review yet.",
+            : "Your campaign was saved as a draft, but couldn't be launched. Open it to try again.",
         )
       }
     } catch (err) {
@@ -146,7 +149,7 @@ export function CampaignBuilderPage() {
               <span>Create New Campaign</span>
               <Rocket className="w-6 h-6 text-primary" />
             </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-1 font-medium">Select your platform, set campaign details, and launch instantly.</p>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-1 font-medium">Pick a service, set your budget, and launch — your campaign goes live automatically, no review wait.</p>
           </div>
         </div>
       </motion.div>
@@ -288,16 +291,15 @@ export function CampaignBuilderPage() {
             </h2>
 
             {error && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-bold text-destructive">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <span>{error}</span>
+              <div className="flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+                <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+                <div className="space-y-1.5">
+                  <p className="font-bold">{savedDraftId ? "Saved as draft — not launched" : "Couldn't launch your campaign"}</p>
+                  <p className="font-medium">{error}</p>
                   {savedDraftId && (
-                    <div>
-                      <NavLink to={`/campaigns/${savedDraftId}`} className="underline">
-                        Finish it from campaign details page
-                      </NavLink>
-                    </div>
+                    <NavLink to={`/campaigns/${savedDraftId}`} className="inline-block font-bold underline">
+                      Open the draft to finish launching
+                    </NavLink>
                   )}
                 </div>
               </div>

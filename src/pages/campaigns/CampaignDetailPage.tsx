@@ -178,7 +178,7 @@ export function CampaignDetailPage() {
     setActionError(null)
     try {
       await submitCampaign.mutateAsync(campaign.id)
-      notify("Campaign submitted")
+      notify("Campaign is now live")
     } catch (err) {
       if (err instanceof ApiError && err.errorCode && SUBMIT_ERROR_MESSAGES[err.errorCode]) {
         setActionError(SUBMIT_ERROR_MESSAGES[err.errorCode])
@@ -360,7 +360,7 @@ export function CampaignDetailPage() {
                 disabled={isMutating}
                 className="flex items-center gap-2 h-10 px-5 text-xs font-bold text-primary-foreground bg-primary rounded-xl hover:bg-primary/90 transition-all shadow-md active:scale-95 disabled:opacity-50"
               >
-                <Send className="w-4 h-4" /> Submit for Review
+                <Send className="w-4 h-4" /> {isMutating ? "Launching..." : "Launch Campaign"}
               </button>
             )}
             {campaign.status === "active" && (

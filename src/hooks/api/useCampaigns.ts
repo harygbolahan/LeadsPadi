@@ -134,8 +134,9 @@ export function useCreateCampaign() {
     mutationFn: (payload: CreateCampaignPayload) =>
       apiClient.post<ApiEnvelope<Campaign>>("/campaigns", payload).then((res) => res.data),
     onSuccess: () => {
+      // No success toast here — both callers immediately submit the draft, so
+      // the meaningful outcome is the submit result, not "draft saved".
       invalidate()
-      toast.add({ title: "Campaign created successfully", type: "success" })
     },
     onError: (error) => {
       toast.add({ title: "Failed to create campaign", description: getErrorMessage(error), type: "error" })
@@ -183,10 +184,10 @@ export function useSubmitCampaign() {
       apiClient.post<ApiEnvelope<Campaign>>(`/campaigns/${campaignId}/submit`).then((res) => res.data),
     onSuccess: (_data, campaignId) => {
       invalidate(campaignId)
-      toast.add({ title: "Campaign submitted for review", type: "success" })
+      toast.add({ title: "Campaign is now live", type: "success" })
     },
     onError: (error) => {
-      toast.add({ title: "Failed to submit campaign", description: getErrorMessage(error), type: "error" })
+      toast.add({ title: "Couldn't launch campaign", description: getErrorMessage(error), type: "error" })
     },
   })
 }

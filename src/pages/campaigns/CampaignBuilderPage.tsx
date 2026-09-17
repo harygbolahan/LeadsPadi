@@ -7,6 +7,7 @@ import { useCampaignTypes, useCreateCampaign } from "@/hooks/api/useCampaigns"
 import { useWallet } from "@/hooks/api/useWallet"
 import { ApiError } from "@/lib/apiClient"
 import { centsToAmount, formatCurrency, formatNumber, cn } from "@/lib/utils"
+import { QUANTITY_PRESETS, MIN_QUANTITY, MAX_QUANTITY } from "@/lib/constants"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
 import { FulfillmentFieldsForm } from "@/components/campaigns/FulfillmentFieldsForm"
 import { ServicePickerModal } from "@/components/campaigns/ServicePickerModal"
@@ -76,7 +77,7 @@ export function CampaignBuilderPage() {
   }
 
   const nameValid = name.trim().length >= 3
-  const targetUnitsValid = targetUnits >= 1
+  const targetUnitsValid = targetUnits >= MIN_QUANTITY && targetUnits <= MAX_QUANTITY
   const linkValid = (() => {
     if (!fields.link) return false
     try {
@@ -134,8 +135,6 @@ export function CampaignBuilderPage() {
       }
     }
   }
-
-  const QUANTITY_PRESETS = [500, 1000, 2500, 5000, 10000]
 
   return (
     <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-6 max-w-3xl mx-auto">
@@ -363,11 +362,18 @@ export function CampaignBuilderPage() {
               <input
                 id="campaign-target-units"
                 type="number"
-                min={1}
+                min={MIN_QUANTITY}
+                max={MAX_QUANTITY}
                 value={targetUnits}
-                onChange={(e) => setTargetUnits(Math.max(1, Number(e.target.value)))}
+                onChange={(e) => setTargetUnits(Number(e.target.value))}
+                onBlur={() => setTargetUnits((v) => Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, v || 0)))}
                 className="w-full h-10 px-3.5 text-sm bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold transition-colors mt-2"
               />
+              {!targetUnitsValid && (
+                <p className="text-[11px] font-bold text-destructive">
+                  Quantity must be between {MIN_QUANTITY} and {formatNumber(MAX_QUANTITY)}.
+                </p>
+              )}
             </div>
 
             {/* Live Budget Calculator Card */}

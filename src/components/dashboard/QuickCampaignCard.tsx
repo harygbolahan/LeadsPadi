@@ -1,14 +1,14 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
-import { Search, Check, ShieldCheck, ArrowRight, AlertTriangle, ChevronDown, Wallet, X, Tag } from "lucide-react"
+import { Search, Check, ShieldCheck, ArrowRight, AlertTriangle, ChevronDown, Wallet, X, Tag, Info } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
 import { useCampaignTypes, useCreateCampaign, useSubmitCampaign } from "@/hooks/api/useCampaigns"
 import { useWallet } from "@/hooks/api/useWallet"
 import { ApiError } from "@/lib/apiClient"
 import { cn, centsToAmount, formatCurrency } from "@/lib/utils"
 import { SUBMIT_ERROR_MESSAGES } from "@/lib/campaignMessages"
-import { QUANTITY_PRESETS } from "@/lib/constants"
+import { QUANTITY_PRESETS, MIN_QUANTITY, MAX_QUANTITY } from "@/lib/constants"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
 import type { CampaignFields, CampaignType } from "@/types/campaign"
 
@@ -38,6 +38,45 @@ const MUSIC_PLATFORMS: PlatformOption[] = [
   { id: "boomplay", label: "Boomplay", backendKey: "music" },
 ]
 
+// Domains a link is expected to belong to for a given platform. Platforms not
+// listed here (website, app, survey, generic music services) accept any URL.
+const PLATFORM_LINK_DOMAINS: Record<string, string[]> = {
+  instagram: ["instagram.com"],
+  tiktok: ["tiktok.com"],
+  facebook: ["facebook.com", "fb.com", "fb.watch"],
+  telegram: ["t.me", "telegram.me", "telegram.org"],
+  whatsapp: ["whatsapp.com", "wa.me"],
+  youtube: ["youtube.com", "youtu.be"],
+  twitter: ["twitter.com", "x.com"],
+  snapchat: ["snapchat.com"],
+  threads: ["threads.net", "threads.com"],
+  linkedin: ["linkedin.com"],
+  spotify: ["spotify.com"],
+}
+
+function getLinkDomainsForPlatform(platformName?: string | null): string[] | null {
+  if (!platformName) return null
+  const p = platformName.toLowerCase()
+  const key = Object.keys(PLATFORM_LINK_DOMAINS).find((k) => p.includes(k) || (k === "twitter" && p.includes("x ")) || (k === "twitter" && p === "x"))
+  return key ? PLATFORM_LINK_DOMAINS[key] : null
+}
+
+// What kind of link each action expects, used to build the helper text under
+// the Link field (e.g. "TikTok profile link required for TikTok Follow").
+const ACTION_LINK_NOUNS: Record<string, string> = {
+  follow: "profile",
+  subscribe: "channel",
+  join: "channel/group",
+  like: "post",
+  comment: "post",
+  share: "post",
+  view: "post or story",
+  vote: "poll",
+  visit: "website",
+  signup: "signup page",
+  download: "app store",
+}
+
 export function QuickCampaignCard() {
   const navigate = useNavigate()
   const currency = useAuthStore((state) => state.user?.currency_code)
@@ -59,6 +98,16 @@ export function QuickCampaignCard() {
   const [searchFilter, setSearchFilter] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<{ id: string; name: string; draftReason?: string } | null>(null)
+  const [highlightTypeSection, setHighlightTypeSection] = useState(false)
+
+  const serviceSectionRef = useRef<HTMLDivElement | null>(null)
+  const pendingTimersRef = useRef<number[]>([])
+
+  useEffect(() => {
+    return () => {
+      pendingTimersRef.current.forEach((id) => window.clearTimeout(id))
+    }
+  }, [])
 
   // Find corresponding backend key for the active platform
   const currentPlatformKey = useMemo(() => {
@@ -151,17 +200,72 @@ export function QuickCampaignCard() {
     }
   })()
 
-  const isFormValid = !!selectedType && targetUnits >= 1 && linkValid
+  // Helper text under the Link field, describing what kind of link is expected
+  // for the currently selected service (e.g. "TikTok profile link required for TikTok Follow").
+  const linkGuidance = useMemo(() => {
+    if (!selectedType) {
+      return "Select a service above, then paste the matching profile or post link here."
+    }
+    const platformLabel = selectedType.platform?.name || "the"
+    const noun = ACTION_LINK_NOUNS[selectedType.action] ?? "content"
+    return `${platformLabel} ${noun} link required for "${selectedType.display_name}"`
+  }, [selectedType])
+
+  // Soft warning when the entered link's domain doesn't match the selected platform.
+  const linkDomainWarning = useMemo(() => {
+    if (!selectedType || !linkValid) return null
+    const domains = getLinkDomainsForPlatform(selectedType.platform?.name)
+    if (!domains) return null
+    try {
+      const hostname = new URL(link.trim()).hostname.replace(/^www\./, "").toLowerCase()
+      const matches = domains.some((d) => hostname === d || hostname.endsWith(`.${d}`))
+      if (!matches) {
+        return `This doesn't look like a ${selectedType.platform?.name} link — double check it matches the selected service.`
+      }
+    } catch {
+      return null
+    }
+    return null
+  }, [selectedType, link, linkValid])
+
+  const quantityValid = targetUnits >= MIN_QUANTITY && targetUnits <= MAX_QUANTITY
+
+  const isFormValid = !!selectedType && quantityValid && linkValid
 
   const handleSelectPlatform = (platform: PlatformOption) => {
     setActivePlatformId(platform.id)
     setSelectedType(null)
-    setSelectedCategory("")
     setError(null)
     setCategoryDrawerOpen(false)
     setServiceDrawerOpen(false)
     setCategoryDrawerSearch("")
     setServiceDrawerSearch("")
+
+    // Figure out how many categories this platform has *before* the memoized
+    // values catch up, so we can decide whether to skip straight to the
+    // service list (the common case: one category === the platform itself).
+    const key = platform.backendKey
+    const types = !campaignTypes ? [] : key === "all" ? Object.values(campaignTypes).flat() : (campaignTypes[key] ?? [])
+    const cats = Array.from(new Set(types.map((t) => t.category || t.platform?.name).filter((c): c is string => Boolean(c))))
+    setSelectedCategory(cats.length <= 1 ? (cats[0] ?? "") : "")
+
+    pendingTimersRef.current.forEach((id) => window.clearTimeout(id))
+    pendingTimersRef.current = []
+
+    requestAnimationFrame(() => {
+      serviceSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
+    })
+    setHighlightTypeSection(true)
+    const highlightTimer = window.setTimeout(() => setHighlightTypeSection(false), 1600)
+    const openTimer = window.setTimeout(() => {
+      if (cats.length <= 1) {
+        setServiceDrawerOpen(true)
+      } else {
+        setCategoryDrawerOpen(true)
+      }
+    }, 450)
+
+    pendingTimersRef.current = [highlightTimer, openTimer]
   }
 
   const handleSelectService = (type: CampaignType) => {
@@ -390,6 +494,14 @@ export function QuickCampaignCard() {
 
       {/* Order Form Section */}
       <form onSubmit={handleSubmit} className="space-y-5 pt-2 border-t border-border/60">
+        {/* Service Type & Select Service — scrolled to, highlighted, and auto-opened on platform click */}
+        <div
+          ref={serviceSectionRef}
+          className={cn(
+            "space-y-5 rounded-3xl transition-all duration-500 -m-2 p-2",
+            highlightTypeSection && "ring-2 ring-primary ring-offset-2 ring-offset-card bg-primary/5"
+          )}
+        >
         {/* Service Type Drawer Trigger */}
         <div className="space-y-1.5">
           <label className="text-xs sm:text-[13px] font-bold text-foreground block">
@@ -458,6 +570,7 @@ export function QuickCampaignCard() {
             <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0 group-hover:text-foreground transition-colors" />
           </button>
         </div>
+        </div>
 
         {/* 2-Column Row: Link & Quantity */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -472,6 +585,17 @@ export function QuickCampaignCard() {
               placeholder="https://..."
               className="w-full h-12 px-4 text-xs sm:text-sm bg-muted/30 border border-input rounded-2xl focus:outline-none focus:ring-2 focus:ring-ring font-medium text-foreground transition-colors placeholder:text-muted-foreground/60"
             />
+            {linkDomainWarning ? (
+              <p className="flex items-start gap-1.5 text-[11px] font-bold text-amber-700 dark:text-amber-400 leading-snug">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <span>{linkDomainWarning}</span>
+              </p>
+            ) : (
+              <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground leading-snug">
+                <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                <span>{linkGuidance}</span>
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -480,12 +604,19 @@ export function QuickCampaignCard() {
             </label>
             <input
               type="number"
-              min={1}
+              min={MIN_QUANTITY}
+              max={MAX_QUANTITY}
               value={targetUnits}
-              onChange={(e) => setTargetUnits(Math.max(1, Number(e.target.value)))}
-              placeholder="Min: 100 - Max: 100,000"
+              onChange={(e) => setTargetUnits(Number(e.target.value))}
+              onBlur={() => setTargetUnits((v) => Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, v || 0)))}
+              placeholder={`Min: ${MIN_QUANTITY} - Max: ${MAX_QUANTITY.toLocaleString()}`}
               className="w-full h-12 px-4 text-xs sm:text-sm bg-muted/30 border border-input rounded-2xl focus:outline-none focus:ring-2 focus:ring-ring font-bold text-foreground transition-colors placeholder:text-muted-foreground/60"
             />
+            {!quantityValid && (
+              <p className="text-[11px] font-bold text-destructive">
+                Quantity must be between {MIN_QUANTITY} and {MAX_QUANTITY.toLocaleString()}.
+              </p>
+            )}
           </div>
         </div>
 

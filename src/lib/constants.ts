@@ -46,8 +46,10 @@ export const CATEGORIES: Record<string, string[]> = {
   linkedin: ["Connections", "Company Followers", "Post Likes", "Comments"],
 }
 
-// ─── Quantity Presets ──────────────────────────────────────────────────────────
-export const QUANTITY_PRESETS = [100, 500, 1000, 5000, 10000]
+// ─── Quantity Bounds & Presets ────────────────────────────────────────────────
+export const MIN_QUANTITY = 50
+export const MAX_QUANTITY = 5000
+export const QUANTITY_PRESETS = [50, 100, 500, 1000, 5000]
 
 // ─── How to Order Steps ───────────────────────────────────────────────────────
 export const ORDER_GUIDE_STEPS = [

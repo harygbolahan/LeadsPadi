@@ -609,9 +609,13 @@ export function QuickCampaignCard() {
               value={targetUnits}
               onChange={(e) => setTargetUnits(Number(e.target.value))}
               onBlur={() => setTargetUnits((v) => Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, v || 0)))}
-              placeholder={`Min: ${MIN_QUANTITY} - Max: ${MAX_QUANTITY.toLocaleString()}`}
+              placeholder="Enter quantity"
               className="w-full h-12 px-4 text-xs sm:text-sm bg-muted/30 border border-input rounded-2xl focus:outline-none focus:ring-2 focus:ring-ring font-bold text-foreground transition-colors placeholder:text-muted-foreground/60"
             />
+            <div className="flex items-center justify-between px-0.5">
+              <span className="text-[11px] font-bold text-muted-foreground">Min: {MIN_QUANTITY}</span>
+              <span className="text-[11px] font-bold text-muted-foreground">Max: {MAX_QUANTITY.toLocaleString()}</span>
+            </div>
             {!quantityValid && (
               <p className="text-[11px] font-bold text-destructive">
                 Quantity must be between {MIN_QUANTITY} and {MAX_QUANTITY.toLocaleString()}.

@@ -369,6 +369,10 @@ export function CampaignBuilderPage() {
                 onBlur={() => setTargetUnits((v) => Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, v || 0)))}
                 className="w-full h-10 px-3.5 text-sm bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 font-bold transition-colors mt-2"
               />
+              <div className="flex items-center justify-between px-0.5">
+                <span className="text-[11px] font-bold text-muted-foreground">Min: {MIN_QUANTITY}</span>
+                <span className="text-[11px] font-bold text-muted-foreground">Max: {formatNumber(MAX_QUANTITY)}</span>
+              </div>
               {!targetUnitsValid && (
                 <p className="text-[11px] font-bold text-destructive">
                   Quantity must be between {MIN_QUANTITY} and {formatNumber(MAX_QUANTITY)}.

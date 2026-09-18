@@ -361,7 +361,7 @@ export function CampaignListPage() {
 
             {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto">
-              <div className="min-w-[700px]">
+              <div className="min-w-175">
                 <div className="grid grid-cols-[1fr_auto_auto_auto_auto] items-center gap-4 px-6 py-3.5 border-b border-border/60 text-[11px] font-extrabold text-muted-foreground uppercase tracking-wider bg-muted/25">
                   <span>Campaign</span>
                   <span className="w-36 text-center">Fulfillment</span>

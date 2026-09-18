@@ -56,7 +56,7 @@ export function MobileDrawer() {
             className="relative w-4/5 max-w-xs bg-sidebar h-full z-10 flex flex-col border-r border-sidebar-border shadow-xl"
           >
             {/* Header */}
-            <div className="flex items-center justify-between h-[64px] px-5 border-b border-sidebar-border">
+            <div className="flex items-center justify-between h-16 px-5 border-b border-sidebar-border">
               <BrandLogo size="md" />
               <button
                 onClick={() => setMobileMenuOpen(false)}
@@ -84,7 +84,7 @@ export function MobileDrawer() {
                         : "text-sidebar-foreground/80 hover:bg-muted hover:text-foreground",
                     )}
                   >
-                    <Icon className="w-4.5 h-4.5 flex-shrink-0" />
+                    <Icon className="w-4.5 h-4.5 shrink-0" />
                     <span className="flex-1">{item.label}</span>
                     {!!badge && badge > 0 && (
                       <span className={cn(

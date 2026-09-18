@@ -354,7 +354,7 @@ export function QuickCampaignCard() {
 
   if (success) {
     return (
-      <div className="bg-card rounded-3xl border border-border/80 shadow-xs p-8 sm:p-10 flex flex-col items-center justify-center gap-5 text-center min-h-[420px]">
+      <div className="bg-card rounded-3xl border border-border/80 shadow-xs p-8 sm:p-10 flex flex-col items-center justify-center gap-5 text-center min-h-105">
         <div className="w-16 h-16 rounded-full flex items-center justify-center bg-primary/10 text-primary">
           <Check className="w-8 h-8" />
         </div>
@@ -862,7 +862,7 @@ export function QuickCampaignCard() {
                       Select Service
                     </h3>
                     {selectedCategory && (
-                      <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary truncate max-w-[150px]">
+                      <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary truncate max-w-37.5">
                         {selectedCategory}
                       </span>
                     )}

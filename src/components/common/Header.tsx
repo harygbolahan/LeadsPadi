@@ -49,7 +49,7 @@ export function Header() {
 
   return (
     <>
-      <header className="h-[64px] bg-card/80 backdrop-blur-md border-b border-border/80 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30 shadow-xs">
+      <header className="h-16 bg-card/80 backdrop-blur-md border-b border-border/80 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30 shadow-xs">
         {/* Left: Mobile Menu Toggle & Title */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {/* Mobile Menu Button (<768px) */}

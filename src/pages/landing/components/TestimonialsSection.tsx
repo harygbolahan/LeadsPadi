@@ -3,23 +3,23 @@ import { Star } from "lucide-react"
 
 const TESTIMONIALS = [
   {
-    quote: "CampaignHQ delivered 25,000 verified retweets and impressions for our fintech app launch across Nigeria in under 6 hours. Funding with Naira and tracking proof verification in real-time gave our team complete confidence.",
-    name: "Kelechi Amadi",
-    role: "Head of Growth, PayLoom (Lagos)",
-    avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&q=80&w=200",
-    rating: 5,
-  },
-  {
-    quote: "Building an engaged audience on Instagram and TikTok in Nigeria is tough with bot drops. CampaignHQ helped me reach real Nigerian followers who actually comment, share my reels, and patronize my boutique.",
+    quote: "I was very skeptical at first because most growth platforms sell dead bots that drop after two days. But CampaignHQ delivered real active followers who actually view my stories and buy from my boutique. Zero stories!",
     name: "Zainab Bello",
-    role: "Fashion Creator & Brand Owner (Abuja)",
+    role: "Boutique Owner & Fashion Vendor (Abuja)",
     avatar: "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&q=80&w=200",
     rating: 5,
   },
   {
-    quote: "We manage social amplification campaigns for over 20 client brands across Lagos and Ghana. CampaignHQ's transparent ₦10-₦25 unit pricing and automated fulfillment make it the most reliable growth platform in the market.",
-    name: "Seyi Ogundipe",
-    role: "Managing Director, Apex Digital Agency (Ikeja)",
+    quote: "Being able to fund my wallet directly in Naira via bank transfer without dollar card headaches is a lifesaver. We boosted our product launch on X and Telegram, and delivery kicked off in 2 minutes. Super fast!",
+    name: "Kelechi Amadi",
+    role: "Growth Marketer (Lagos)",
+    avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&q=80&w=200",
+    rating: 5,
+  },
+  {
+    quote: "The TikTok algorithm is sweet once you get initial momentum. CampaignHQ helped my skit videos hit the For You Page consistently, and organic followers started pouring in. Best investment for my content!",
+    name: "Tunde Bakare",
+    role: "Content Creator & Comedian (Lagos)",
     avatar: "https://images.unsplash.com/photo-1522529599102-193c0d76b5b6?auto=format&fit=crop&q=80&w=200",
     rating: 5,
   },
@@ -45,13 +45,13 @@ export function TestimonialsSection() {
           className="text-center space-y-4 max-w-2xl mx-auto mb-16"
         >
           <span className="inline-block rounded-full px-4 py-1.5 text-xs font-bold tracking-widest uppercase bg-brand-surface text-brand dark:bg-brand/20 border border-brand-light dark:border-brand/30">
-            Client Reviews
+            Testimonials
           </span>
           <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground">
-            Trusted by Creators & Brands Across Nigeria
+            Trusted by Creators & Businesses Across Nigeria
           </h2>
           <p className="text-base sm:text-lg text-muted-foreground font-medium leading-relaxed">
-            See how Nigerian creators, agency founders, and local businesses achieve compound social growth with CampaignHQ.
+            Here's what Nigerian business owners, creators, and marketers have to say about growing with CampaignHQ.
           </p>
         </motion.div>
 

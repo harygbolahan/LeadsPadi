@@ -4,22 +4,22 @@ const STEPS = [
   {
     step: "1",
     title: "Choose Your Platform",
-    description: "Select your desired network (Instagram, X, YouTube, TikTok, Telegram) and target action type (Followers, Likes, Retweets, Views).",
+    description: "Select the platform and service you need. Instagram, TikTok, X (Twitter), YouTube, or Telegram — we've got you covered.",
   },
   {
     step: "2",
-    title: "Configure Target & Budget",
-    description: "Specify your target volume, customize audience region/country, and see transparent unit pricing with zero hidden fees.",
+    title: "Set Your Budget in Naira",
+    description: "Choose the exact number of followers, likes, or views you want. See your transparent Naira price immediately with zero hidden fees.",
   },
   {
     step: "3",
-    title: "Automated Dispatch",
-    description: "Your campaign launches across active, verified channels. Delivery begins automatically within minutes of confirmation.",
+    title: "Pay & Watch It Deliver",
+    description: "Fund your wallet easily via bank transfer or card. Your campaign starts delivering within minutes of placing your order.",
   },
   {
     step: "4",
-    title: "Proof SLA Verification",
-    description: "Automated checks verify completion velocity. Any unfilled quota remains 100% refundable directly to your wallet.",
+    title: "Enjoy Real Growth",
+    description: "Sit back and watch your numbers climb with real, active users who help boost your credibility and bring paying customers.",
   },
 ]
 
@@ -43,7 +43,7 @@ export function HowItWorksSection() {
             Simple Process, Powerful Results
           </h2>
           <p className="text-base sm:text-lg text-muted-foreground font-medium leading-relaxed">
-            In just four straightforward steps, you can set up and dispatch verified campaigns designed for sustained social momentum.
+            Getting started is easy. In just four simple steps, you'll be on your way to growing your social media presence.
           </p>
         </motion.div>
 

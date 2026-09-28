@@ -23,7 +23,7 @@ export function HeroSection() {
       iconColor: "text-emerald-600 dark:text-emerald-400",
       iconBg: "bg-emerald-50 dark:bg-emerald-950/60",
       title: "High Quality Services",
-      subtitle: "100% Real Accounts",
+      subtitle: "100% Real Active Accounts",
       position: "top-6 left-4 sm:left-6",
       animation: { y: [0, -6, 0] },
       transition: { duration: 4, repeat: Infinity, ease: "easeInOut" as const },
@@ -44,8 +44,8 @@ export function HeroSection() {
       icon: Banknote,
       iconColor: "text-amber-600 dark:text-amber-400",
       iconBg: "bg-amber-50 dark:bg-amber-950/60",
-      title: "Transparent Pricing",
-      subtitle: "From ₦10 / action",
+      title: "Cheapest Naira Prices",
+      subtitle: "From ₦10 per action",
       position: "top-6 right-6",
       animation: { y: [0, -5, 0] },
       transition: { duration: 4.2, repeat: Infinity, ease: "easeInOut" as const, delay: 1 },
@@ -55,8 +55,8 @@ export function HeroSection() {
       icon: ShieldCheck,
       iconColor: "text-brand",
       iconBg: "bg-brand-surface dark:bg-brand/20",
-      title: "100% Refund SLA",
-      subtitle: "Budget Protected",
+      title: "Money-Back Guarantee",
+      subtitle: "Zero stories • Instant refund",
       position: "bottom-6 right-6",
       animation: { y: [0, 6, 0] },
       transition: { duration: 4.8, repeat: Infinity, ease: "easeInOut" as const, delay: 1.5 },
@@ -85,7 +85,7 @@ export function HeroSection() {
               <Zap className="w-3 h-3 fill-current" />
             </span>
             <span className="text-xs font-bold tracking-wide text-brand dark:text-brand-light uppercase">
-              Fast • Reliable • Scalable
+              ⚡ Fast Delivery • Pay in Naira • Real Results
             </span>
           </motion.div>
 
@@ -96,8 +96,8 @@ export function HeroSection() {
             transition={{ duration: 0.5, delay: 0.1 }}
             className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-[1.08] text-foreground"
           >
-            Scale Your Social Reach. <br />
-            <span className="text-brand">Get Real, Verified Results.</span>
+            Grow Your Social Media. <br />
+            <span className="text-brand">Get Real Results.</span>
           </motion.h1>
 
           {/* Subtitle */}
@@ -107,8 +107,8 @@ export function HeroSection() {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="text-base sm:text-lg lg:text-xl text-muted-foreground max-w-2xl font-medium leading-relaxed"
           >
-            Boost organic followers, high-retention likes, video views, and retweets
-            across top networks. Backed by automated SLA verification and full budget safety.
+            Boost real followers, likes, comments, and views across Instagram, TikTok, X, and YouTube.
+            Affordable Naira rates, instant wallet funding, and zero bot drops.
           </motion.p>
 
           {/* CTA Buttons with solid colors & micro-animations */}
@@ -123,7 +123,7 @@ export function HeroSection() {
               className="w-full sm:w-auto h-13 px-8 rounded-2xl bg-brand text-white font-bold text-base flex items-center justify-center gap-2 shadow-lg shadow-brand/25 hover:bg-brand-hover transition-all active:scale-[0.98]"
             >
               <Rocket className="w-5 h-5" />
-              <span>Launch Your Campaign</span>
+              <span>Get Started Now</span>
               <ArrowUpRight className="w-4 h-4 opacity-80" />
             </NavLink>
 
@@ -131,7 +131,7 @@ export function HeroSection() {
               href="#how-it-works"
               className="w-full sm:w-auto h-13 px-8 rounded-2xl bg-card border border-border text-foreground font-semibold text-base hover:bg-muted transition-all flex items-center justify-center gap-2 shadow-2xs"
             >
-              <span>How It Works</span>
+              <span>See How It Works</span>
               <ChevronDown className="w-4 h-4 opacity-70" />
             </a>
           </motion.div>
@@ -152,15 +152,15 @@ export function HeroSection() {
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-surface dark:bg-muted border border-brand-light dark:border-border">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   <span className="text-xs font-bold text-brand dark:text-foreground">
-                    Live Dispatch Engine
+                    Instant Delivery Engine
                   </span>
                 </div>
 
                 <h3 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
-                  High-Impact Campaign Dispatch & Fulfillment
+                  Real Nigerian & Global Engagement
                 </h3>
                 <p className="text-sm text-muted-foreground font-medium leading-relaxed">
-                  Real users, automated proof capture, and zero bot drops. Designed to ignite platform recommendation algorithms naturally.
+                  No ghost followers or fake bots that drop overnight. Build authentic social proof that helps your business sell and your content trend.
                 </p>
 
                 <div className="pt-2 flex items-center gap-3">
@@ -175,7 +175,7 @@ export function HeroSection() {
                     ))}
                   </div>
                   <span className="text-xs font-bold text-foreground">
-                    Trusted by 14,000+ creators & brands
+                    Trusted by 12,000+ Nigerian vendors, creators & brands
                   </span>
                 </div>
               </div>

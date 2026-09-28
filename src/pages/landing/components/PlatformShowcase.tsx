@@ -31,15 +31,15 @@ export function PlatformShowcase({ onSelectPlatform }: PlatformShowcaseProps) {
           <div className="lg:col-span-5 space-y-6 text-left">
             <div className="inline-flex items-center gap-2 rounded-full border border-brand-light dark:border-brand/30 bg-brand-surface dark:bg-card px-3.5 py-1 text-xs font-bold text-brand uppercase tracking-wider">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Multi-Platform Coverage</span>
+              <span>All Major Platforms</span>
             </div>
 
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-foreground leading-[1.15]">
-              Boost Your Social Presence Across All Networks.
+              Boost Your Social Presence on Every Network.
             </h2>
 
             <p className="text-base sm:text-lg text-muted-foreground font-medium leading-relaxed">
-              Build sustainable reach and algorithmic authority with real, targeted actions configured specifically for your audience demographics.
+              Whether you run an Instagram vendor shop, a personal brand, a YouTube channel, or a digital agency, we provide real, reliable growth across all major networks.
             </p>
 
             <ul className="space-y-3 pt-2 text-sm font-semibold text-foreground">
@@ -47,19 +47,19 @@ export function PlatformShowcase({ onSelectPlatform }: PlatformShowcaseProps) {
                 <div className="w-6 h-6 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                   <CheckCircle2 className="w-4 h-4" />
                 </div>
-                <span>Algorithm-friendly organic pacing</span>
+                <span>Pay easily in Naira (Bank transfer, USSD & Cards)</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <div className="w-6 h-6 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                   <CheckCircle2 className="w-4 h-4" />
                 </div>
-                <span>Targeting by country & regional audience</span>
+                <span>Real Nigerian & Worldwide audience options</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <div className="w-6 h-6 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                   <CheckCircle2 className="w-4 h-4" />
                 </div>
-                <span>Unused budget remains 100% refundable</span>
+                <span>100% safe — zero passwords needed, zero bot drops</span>
               </li>
             </ul>
 
@@ -68,7 +68,7 @@ export function PlatformShowcase({ onSelectPlatform }: PlatformShowcaseProps) {
                 href="#calculator"
                 className="inline-flex items-center gap-2 text-sm font-bold text-brand hover:underline"
               >
-                <span>Calculate campaign cost per platform</span>
+                <span>Check campaign rates per platform</span>
                 <ArrowRight className="w-4 h-4" />
               </a>
             </div>

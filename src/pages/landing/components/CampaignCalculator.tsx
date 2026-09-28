@@ -52,10 +52,10 @@ export function CampaignCalculator({
           Transparent Pricing
         </span>
         <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground">
-          Instant Campaign Cost Estimator
+          Transparent Pricing. Zero Stories.
         </h2>
         <p className="text-base sm:text-lg text-muted-foreground font-medium leading-relaxed">
-          Select your platform and engagement volume for an immediate, transparent quote. Zero setup fees, 100% budget refundable.
+          Calculate your campaign cost in Naira before you spend a single kobo. What you see is what you pay — no hidden charges.
         </p>
       </motion.div>
 
@@ -73,7 +73,7 @@ export function CampaignCalculator({
             <span className="w-5 h-5 rounded-full bg-brand text-white flex items-center justify-center text-[10px] font-black">
               1
             </span>
-            <span>Select Growth Network</span>
+            <span>Select Platform</span>
           </label>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -111,9 +111,9 @@ export function CampaignCalculator({
             {/* Quantity Slider */}
             <div className="space-y-3">
               <div className="flex justify-between items-center text-sm font-bold">
-                <span className="text-foreground">Target Volume (Engagements)</span>
+                <span className="text-foreground">Target Volume (Followers, Likes or Views)</span>
                 <span className="px-3 py-1 rounded-xl bg-brand-surface dark:bg-brand/20 text-brand font-black text-sm border border-brand-light dark:border-brand/30">
-                  {formatNumber(calcQuantity)} Actions
+                  {formatNumber(calcQuantity)} Units
                 </span>
               </div>
 
@@ -170,19 +170,19 @@ export function CampaignCalculator({
                 className="w-full h-2.5 bg-muted rounded-lg appearance-none cursor-pointer accent-brand"
               />
               <div className="flex justify-between text-[11px] font-semibold text-muted-foreground">
-                <span>₦10.00 (Standard)</span>
-                <span>₦50.00 (Express Priority)</span>
+                <span>₦10.00 (Affordable)</span>
+                <span>₦50.00 (Express Delivery)</span>
                 <span>₦100.00</span>
               </div>
             </div>
 
             {/* Value Guarantees list */}
-            <div className="pt-2 flex items-center gap-6 text-xs font-semibold text-muted-foreground">
+            <div className="pt-2 flex flex-wrap items-center gap-6 text-xs font-semibold text-muted-foreground">
               <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-                <CheckCircle2 className="w-4 h-4" /> 100% Verified SLA
+                <CheckCircle2 className="w-4 h-4" /> 100% Real Active Users
               </span>
               <span className="flex items-center gap-1.5 text-brand">
-                <ShieldCheck className="w-4 h-4" /> Unused Budget Refundable
+                <ShieldCheck className="w-4 h-4" /> Unfilled Orders Refundable
               </span>
             </div>
           </div>
@@ -191,10 +191,10 @@ export function CampaignCalculator({
           <div className="lg:col-span-5 rounded-[30px] bg-brand-surface dark:bg-card border border-brand-light dark:border-border p-6 sm:p-7 space-y-5 shadow-sm text-left">
             <div className="flex items-center justify-between pb-3 border-b border-border">
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Estimated Campaign Budget
+                Estimated Total Cost
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-full">
-                <Zap className="w-3 h-3 fill-current" /> Instant Dispatch
+                <Zap className="w-3 h-3 fill-current" /> Starts in Minutes
               </span>
             </div>
 
@@ -206,7 +206,7 @@ export function CampaignCalculator({
                 </span>
               </div>
               <div className="flex justify-between items-center text-muted-foreground">
-                <span>Target Quantity:</span>
+                <span>Target Volume:</span>
                 <span className="font-bold text-foreground">
                   {formatNumber(calcQuantity)} Actions
                 </span>
@@ -218,16 +218,16 @@ export function CampaignCalculator({
                 </span>
               </div>
               <div className="flex justify-between items-center text-muted-foreground">
-                <span>Estimated Completion:</span>
+                <span>Delivery Starts:</span>
                 <span className="font-bold text-foreground">
-                  Under 2.5 hours
+                  Within 2 - 5 mins
                 </span>
               </div>
             </div>
 
             <div className="pt-4 border-t border-border flex justify-between items-center">
               <span className="text-xs font-black uppercase text-muted-foreground">
-                TOTAL INVESTMENT
+                TOTAL IN NAIRA
               </span>
               <span className="text-3xl font-black text-brand tracking-tight">
                 {formatCurrency(calcTotal)}
@@ -238,7 +238,7 @@ export function CampaignCalculator({
               to={isAuthenticated ? "/campaigns/new" : "/register"}
               className="w-full h-12 rounded-2xl bg-brand text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-brand/25 hover:bg-brand-hover transition-all active:scale-[0.98]"
             >
-              <span>Launch This Campaign</span>
+              <span>Get Started with This</span>
               <ArrowUpRight className="w-4 h-4" />
             </NavLink>
           </div>

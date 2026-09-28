@@ -7,34 +7,34 @@ const SERVICES = [
   {
     id: "followers",
     title: "Organic Followers",
-    description: "Real accounts from active users who subscribe, follow, and engage with content in your target niche.",
+    description: "Real accounts from active users who follow your page, watch your stories, and stick around.",
     badge: "Most Popular",
     icon: Users,
-    rate: "From ₦15 / unit",
+    rate: "From ₦15 per unit",
   },
   {
     id: "engagement",
     title: "Authentic Engagement",
-    description: "Targeted likes, retweets, quote posts, and custom replies that trigger recommendation algorithms.",
+    description: "Boost likes, retweets, and custom comments that make your posts look credible and active.",
     badge: "Algorithm Boost",
     icon: Heart,
-    rate: "From ₦12 / unit",
+    rate: "From ₦12 per unit",
   },
   {
     id: "reach",
-    title: "Massive Reach & Views",
-    description: "Increase video views, YouTube watch hours, post impressions, and broadcast channel distribution.",
+    title: "Massive Views & Reach",
+    description: "Skyrocket your video views on TikTok, Instagram Reels, and YouTube watch hours in record time.",
     badge: "Fast Delivery",
     icon: Eye,
-    rate: "From ₦10 / unit",
+    rate: "From ₦10 per unit",
   },
   {
     id: "growth",
-    title: "Viral Momentum",
-    description: "Strategic multi-channel pacing designed to maximize algorithmic momentum and retention.",
-    badge: "100% SLA",
+    title: "Viral Growth",
+    description: "Give your launch or campaign the momentum it needs to trend, reach explore pages, and convert into sales.",
+    badge: "100% Guaranteed",
     icon: TrendingUp,
-    rate: "From ₦20 / unit",
+    rate: "From ₦20 per unit",
   },
 ]
 
@@ -55,10 +55,10 @@ export function ServicesSection() {
           Our Services
         </span>
         <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground">
-          Growth Across All Major Platforms
+          Everything You Need to Grow
         </h2>
         <p className="text-base sm:text-lg text-muted-foreground font-medium leading-relaxed">
-          Whether you're an independent creator, brand, or scaling agency, we provide verified engagement solutions tailored to your growth goals.
+          Whether you're a vendor selling products, a creator on TikTok or YouTube, or a business building social proof, we've got you covered.
         </p>
       </motion.div>
 

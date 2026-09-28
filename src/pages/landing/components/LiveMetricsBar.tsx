@@ -2,12 +2,12 @@ import { motion } from "framer-motion"
 import { TrendingUp, CheckCircle2, Award, ShieldCheck, Activity } from "lucide-react"
 
 const LIVE_TICKER_ITEMS = [
-  { text: "1,000 Instagram Followers delivered", time: "2 mins ago" },
-  { text: "5,000 X Retweets & Likes completed", time: "4 mins ago" },
-  { text: "2,500 YouTube Subscribers fulfilled", time: "7 mins ago" },
-  { text: "10,000 TikTok Video Views delivered", time: "11 mins ago" },
-  { text: "500 Telegram Channel Members joined", time: "15 mins ago" },
-  { text: "1,200 Facebook Page Engagements fulfilled", time: "18 mins ago" },
+  { text: "1,000 Nigerian Instagram Followers delivered", time: "just now" },
+  { text: "2,500 X (Twitter) Likes & Retweets completed", time: "3 mins ago" },
+  { text: "10,000 TikTok Video Views delivered", time: "6 mins ago" },
+  { text: "500 Real Instagram Comments delivered", time: "8 mins ago" },
+  { text: "1,500 YouTube Subscribers fulfilled", time: "12 mins ago" },
+  { text: "3,000 Telegram Channel Members joined", time: "15 mins ago" },
 ]
 
 export function LiveMetricsBar() {
@@ -28,10 +28,10 @@ export function LiveMetricsBar() {
             </div>
             <div className="text-left">
               <h3 className="text-base font-bold text-foreground">
-                Live Campaign Fulfillment Engine
+                Live Order Activity
               </h3>
               <p className="text-xs text-muted-foreground font-medium">
-                Automated proof sampling & guaranteed delivery velocity
+                Real orders fulfilling right now across Nigeria & Africa
               </p>
             </div>
           </div>
@@ -62,13 +62,13 @@ export function LiveMetricsBar() {
             className="p-4 sm:p-5 rounded-2xl bg-muted/40 border border-border text-center space-y-1 hover:border-brand transition-all shadow-2xs"
           >
             <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
-              COMPLETED ACTIONS
+              COMPLETED ORDERS
             </span>
             <span className="text-2xl sm:text-3xl font-black text-foreground block">
-              10,482,900+
+              12,450,000+
             </span>
             <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center justify-center gap-1">
-              <CheckCircle2 className="w-3 h-3" /> 100% Verified
+              <CheckCircle2 className="w-3 h-3" /> 100% Real Accounts
             </span>
           </motion.div>
 
@@ -80,10 +80,10 @@ export function LiveMetricsBar() {
               TOTAL DELIVERED
             </span>
             <span className="text-2xl sm:text-3xl font-black text-brand block">
-              ₦250M+
+              ₦350M+
             </span>
             <span className="text-[11px] text-muted-foreground font-semibold flex items-center justify-center gap-1">
-              Across 6 Networks
+              Paid Easily in Naira
             </span>
           </motion.div>
 
@@ -92,13 +92,13 @@ export function LiveMetricsBar() {
             className="p-4 sm:p-5 rounded-2xl bg-muted/40 border border-border text-center space-y-1 hover:border-brand transition-all shadow-2xs"
           >
             <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
-              FULFILLMENT SLA
+              MONEY-BACK PROMISE
             </span>
             <span className="text-2xl sm:text-3xl font-black text-foreground block">
-              99.4%
+              100%
             </span>
             <span className="text-[11px] text-brand font-semibold flex items-center justify-center gap-1">
-              <ShieldCheck className="w-3 h-3" /> Budget Protected
+              <ShieldCheck className="w-3 h-3" /> Zero Stories • Wallet Refund
             </span>
           </motion.div>
 
@@ -107,13 +107,13 @@ export function LiveMetricsBar() {
             className="p-4 sm:p-5 rounded-2xl bg-muted/40 border border-border text-center space-y-1 hover:border-brand transition-all shadow-2xs"
           >
             <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
-              AVG DELIVERY START
+              AVERAGE START TIME
             </span>
             <span className="text-2xl sm:text-3xl font-black text-foreground block">
-              &lt; 2.4 Mins
+              &lt; 2 Mins
             </span>
             <span className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold flex items-center justify-center gap-1">
-              <Award className="w-3 h-3" /> Instant Queueing
+              <Award className="w-3 h-3" /> Fast & Automated
             </span>
           </motion.div>
         </div>

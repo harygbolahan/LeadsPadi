@@ -4,22 +4,22 @@ import { ArrowUpRight, TrendingUp, CheckCircle2 } from "lucide-react"
 
 const CASE_STUDIES = [
   {
-    tag: "E-Commerce & Retail",
-    metric: "+50% Traffic Surge",
-    description: "For an online fashion brand, we deployed a targeted X and Instagram engagement sprint that resulted in a 50% traffic increase and a 25% surge in repeat checkout orders.",
-    highlight: "25% repeat sales bump",
+    tag: "Fashion Vendor & Boutique",
+    metric: "+65% Increase in DM Orders",
+    description: "A fashion boutique in Lagos ran targeted Instagram followers and Reels likes. In less than 30 days, their social proof surged, and customer trust translated to double the daily orders.",
+    highlight: "Doubled daily customer orders",
   },
   {
-    tag: "YouTube Video Creator",
-    metric: "300% Organic Reach",
-    description: "For a tech review channel, our high-retention watch-hour fulfillment enabled immediate YouTube partner monetization and first-page organic video recommendations.",
-    highlight: "Partner program approved",
+    tag: "TikTok & YouTube Creator",
+    metric: "350,000+ Real Video Views",
+    description: "A lifestyle creator in Abuja used our TikTok views and comments package to break through algorithmic deadlocks. Two videos landed on the For You page with thousands of organic shares.",
+    highlight: "Hit TikTok FYP & Trending",
   },
   {
-    tag: "FinTech & Web3 Startup",
-    metric: "40,000 Verified Users",
-    description: "For a cross-border payment app, our geo-targeted Telegram & Twitter campaigns generated 40,000 active community members with verified SLA in under 14 days.",
-    highlight: "Zero bot drop rate",
+    tag: "FinTech & Brand Launch",
+    metric: "45,000 Active Community Members",
+    description: "A Nigerian fintech company used our geo-targeted X (Twitter) retweets and Telegram community members to drive massive awareness on launch week without fake accounts.",
+    highlight: "Zero bot drops • 100% active",
   },
 ]
 
@@ -38,10 +38,10 @@ export function CaseStudiesSection() {
           Proven Outcomes
         </span>
         <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground">
-          Real Growth. Measurable Results.
+          Real Growth. Real Results.
         </h2>
         <p className="text-base sm:text-lg text-muted-foreground font-medium leading-relaxed">
-          Explore real-life examples of how creators, brands, and agencies scale with CampaignHQ direct fulfillment.
+          See how Nigerian vendors, content creators, and businesses scale their reach and build credible brands.
         </p>
       </motion.div>
 

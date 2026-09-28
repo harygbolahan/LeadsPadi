@@ -4,24 +4,28 @@ import { Plus, Minus } from "lucide-react"
 
 const FAQS = [
   {
-    q: "Is CampaignHQ safe for my social media accounts?",
-    a: "Yes, 100%. We utilize genuine human-verified direct actions that comply with platform algorithmic guidelines. We never request your passwords, and all campaigns run exclusively on public profiles and public post URLs.",
+    q: "Is CampaignHQ safe for my account?",
+    a: "Yes, 100% safe. We never ask for your password. All campaigns run on public profile links and public post URLs, complying fully with platform guidelines.",
   },
   {
-    q: "Which social media platforms do you support?",
-    a: "CampaignHQ supports Instagram, X (Twitter), YouTube, TikTok, Telegram, and Facebook. Each platform features dedicated service modules tailored specifically to its algorithmic dynamics.",
+    q: "How do I pay? Can I pay in Naira?",
+    a: "Yes, absolutely! You can fund your wallet directly in Naira using Nigerian bank transfer, USSD, or local debit cards. Zero foreign exchange wahala or dollar card issues.",
   },
   {
-    q: "How fast do campaigns start executing?",
-    a: "Orders begin dispatching within 2 to 5 minutes of confirmation. Depending on the size of the campaign, delivery is paced naturally across hours to ensure organic retention and algorithmic safety.",
+    q: "How fast does delivery start?",
+    a: "Most orders kick off automatically within 2 to 5 minutes of placing your order. Delivery is paced naturally to protect your account and maximize organic retention.",
   },
   {
-    q: "Can I target specific countries and demographics?",
-    a: "Yes. You can target specific countries (e.g., Nigeria, United States, United Kingdom, Ghana, Kenya) or select Worldwide reach to match your target growth strategy.",
+    q: "Are these real accounts or bots that disappear?",
+    a: "We deliver high-retention, real active accounts. Unlike low-quality bots that drop after a few days, our followers and engagement stick around to give your brand genuine social proof.",
   },
   {
-    q: "How does the Budget Refund & SLA Guarantee work?",
-    a: "Your campaign funds are securely reserved for fulfillment. In the rare event any actions cannot be completed within our SLA timeframe, the unfulfilled amount is automatically returned directly to your wallet balance.",
+    q: "What if my order is not completed?",
+    a: "Zero stories. Any unfilled portion of your campaign is automatically refunded back to your CampaignHQ wallet balance so you never lose your money.",
+  },
+  {
+    q: "Which platforms do you support?",
+    a: "We support Instagram, TikTok, X (Twitter), YouTube, Telegram, and Facebook. Each platform has dedicated services tailored specifically to its algorithm.",
   },
 ]
 
@@ -49,7 +53,7 @@ export function FaqSection() {
           Got Questions? We've Got Answers
         </h2>
         <p className="text-base sm:text-lg text-muted-foreground font-medium leading-relaxed">
-          Everything you need to know about CampaignHQ verified direct fulfillment and budget safety.
+          Everything you need to know about our services. Have more questions? Our support team is always ready to help.
         </p>
       </motion.div>
 

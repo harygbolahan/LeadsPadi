@@ -21,11 +21,11 @@ export function CtaBanner() {
           </span>
 
           <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.1]">
-            Ready to Skyrocket Your Social Presence?
+            Ready to Grow Your Social Media?
           </h2>
 
           <p className="text-base sm:text-lg text-purple-100 font-medium leading-relaxed">
-            Whether you’re a creator, brand, or agency, your targeted growth campaign is ready to launch in minutes.
+            Whether you're an Instagram vendor, a content creator, or a growing business, launch your campaign in 2 minutes and get real results.
           </p>
 
           <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -34,7 +34,7 @@ export function CtaBanner() {
               className="w-full sm:w-auto h-13 px-9 rounded-2xl bg-white text-brand font-black text-base flex items-center justify-center gap-2 shadow-lg shadow-black/10 hover:bg-white/95 transition-all active:scale-[0.98]"
             >
               <Rocket className="w-5 h-5 text-brand" />
-              <span>Get Started Now</span>
+              <span>Get Started in 2 Minutes</span>
               <ArrowUpRight className="w-4 h-4" />
             </NavLink>
 

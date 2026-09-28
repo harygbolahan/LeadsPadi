@@ -18,7 +18,7 @@ export function LandingFooter() {
               </span>
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground font-medium leading-relaxed">
-              Enterprise direct engagement and social growth platform. Real accounts, automated SLA proof validation, and 100% budget safety.
+              Nigeria's most reliable social media growth platform. Real accounts, affordable Naira pricing, and instant delivery with zero stories.
             </p>
           </div>
 

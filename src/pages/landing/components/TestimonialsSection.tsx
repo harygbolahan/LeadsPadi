@@ -3,23 +3,23 @@ import { Star } from "lucide-react"
 
 const TESTIMONIALS = [
   {
-    quote: "I was very skeptical at first because most growth platforms sell dead bots that drop after two days. But CampaignHQ delivered real active followers who actually view my stories and buy from my boutique. Zero stories!",
+    quote: "Real active followers who view my stories and buy from my boutique. No dead bots.",
     name: "Zainab Bello",
-    role: "Boutique Owner & Fashion Vendor (Abuja)",
+    role: "Boutique Owner, Abuja",
     avatar: "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&q=80&w=200",
     rating: 5,
   },
   {
-    quote: "Being able to fund my wallet directly in Naira via bank transfer without dollar card headaches is a lifesaver. We boosted our product launch on X and Telegram, and delivery kicked off in 2 minutes. Super fast!",
+    quote: "Funding in Naira with no dollar card headaches is a lifesaver. Delivery started in 2 minutes.",
     name: "Kelechi Amadi",
-    role: "Growth Marketer (Lagos)",
+    role: "Growth Marketer, Lagos",
     avatar: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&q=80&w=200",
     rating: 5,
   },
   {
-    quote: "The TikTok algorithm is sweet once you get initial momentum. CampaignHQ helped my skit videos hit the For You Page consistently, and organic followers started pouring in. Best investment for my content!",
+    quote: "My skits now hit the For You Page consistently, and organic followers keep coming.",
     name: "Tunde Bakare",
-    role: "Content Creator & Comedian (Lagos)",
+    role: "Content Creator, Lagos",
     avatar: "https://images.unsplash.com/photo-1522529599102-193c0d76b5b6?auto=format&fit=crop&q=80&w=200",
     rating: 5,
   },
@@ -50,9 +50,6 @@ export function TestimonialsSection() {
           <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground">
             Trusted by Creators & Businesses Across Nigeria
           </h2>
-          <p className="text-base sm:text-lg text-muted-foreground font-medium leading-relaxed">
-            Here's what Nigerian business owners, creators, and marketers have to say about growing with CampaignHQ.
-          </p>
         </motion.div>
 
         {/* Testimonials Cards Grid with solid colors & motion */}

@@ -22,8 +22,8 @@ export function HeroSection() {
       icon: CheckCircle2,
       iconColor: "text-emerald-600 dark:text-emerald-400",
       iconBg: "bg-emerald-50 dark:bg-emerald-950/60",
-      title: "High Quality Services",
-      subtitle: "100% Real Active Accounts",
+      title: "Real Accounts",
+      subtitle: "100% active",
       position: "top-6 left-4 sm:left-6",
       animation: { y: [0, -6, 0] },
       transition: { duration: 4, repeat: Infinity, ease: "easeInOut" as const },
@@ -33,8 +33,8 @@ export function HeroSection() {
       icon: Rocket,
       iconColor: "text-brand",
       iconBg: "bg-brand-surface dark:bg-brand/20",
-      title: "Fast Delivery",
-      subtitle: "Starts in < 2 mins",
+      title: "Fast Start",
+      subtitle: "Under 2 mins",
       position: "bottom-6 left-6",
       animation: { y: [0, 6, 0] },
       transition: { duration: 4.5, repeat: Infinity, ease: "easeInOut" as const, delay: 0.5 },
@@ -44,8 +44,8 @@ export function HeroSection() {
       icon: Banknote,
       iconColor: "text-amber-600 dark:text-amber-400",
       iconBg: "bg-amber-50 dark:bg-amber-950/60",
-      title: "Cheapest Naira Prices",
-      subtitle: "From ₦10 per action",
+      title: "Low Prices",
+      subtitle: "From ₦10",
       position: "top-6 right-6",
       animation: { y: [0, -5, 0] },
       transition: { duration: 4.2, repeat: Infinity, ease: "easeInOut" as const, delay: 1 },
@@ -55,8 +55,8 @@ export function HeroSection() {
       icon: ShieldCheck,
       iconColor: "text-brand",
       iconBg: "bg-brand-surface dark:bg-brand/20",
-      title: "Money-Back Guarantee",
-      subtitle: "Zero stories • Instant refund",
+      title: "Money-Back",
+      subtitle: "Instant refund",
       position: "bottom-6 right-6",
       animation: { y: [0, 6, 0] },
       transition: { duration: 4.8, repeat: Infinity, ease: "easeInOut" as const, delay: 1.5 },
@@ -85,7 +85,7 @@ export function HeroSection() {
               <Zap className="w-3 h-3 fill-current" />
             </span>
             <span className="text-xs font-bold tracking-wide text-brand dark:text-brand-light uppercase">
-              ⚡ Fast Delivery • Pay in Naira • Real Results
+              Fast • Pay in Naira • Real Results
             </span>
           </motion.div>
 
@@ -107,8 +107,7 @@ export function HeroSection() {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="text-base sm:text-lg lg:text-xl text-muted-foreground max-w-2xl font-medium leading-relaxed"
           >
-            Boost real followers, likes, comments, and views across Instagram, TikTok, X, and YouTube.
-            Affordable Naira rates, instant wallet funding, and zero bot drops.
+            Real followers, likes and views on Instagram, TikTok, X and YouTube. Priced in Naira.
           </motion.p>
 
           {/* CTA Buttons with solid colors & micro-animations */}
@@ -149,19 +148,9 @@ export function HeroSection() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
               {/* Left Quick Pitch */}
               <div className="lg:col-span-6 space-y-4 text-left">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-surface dark:bg-muted border border-brand-light dark:border-border">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="text-xs font-bold text-brand dark:text-foreground">
-                    Instant Delivery Engine
-                  </span>
-                </div>
-
                 <h3 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
-                  Real Nigerian & Global Engagement
+                  Real engagement that sticks
                 </h3>
-                <p className="text-sm text-muted-foreground font-medium leading-relaxed">
-                  No ghost followers or fake bots that drop overnight. Build authentic social proof that helps your business sell and your content trend.
-                </p>
 
                 <div className="pt-2 flex items-center gap-3">
                   <div className="flex -space-x-2">
@@ -175,7 +164,7 @@ export function HeroSection() {
                     ))}
                   </div>
                   <span className="text-xs font-bold text-foreground">
-                    Trusted by 12,000+ Nigerian vendors, creators & brands
+                    Trusted by 12,000+ Nigerian brands
                   </span>
                 </div>
               </div>

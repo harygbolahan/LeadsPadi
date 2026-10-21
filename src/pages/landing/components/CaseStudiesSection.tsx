@@ -6,20 +6,20 @@ const CASE_STUDIES = [
   {
     tag: "Fashion Vendor & Boutique",
     metric: "+65% Increase in DM Orders",
-    description: "A fashion boutique in Lagos ran targeted Instagram followers and Reels likes. In less than 30 days, their social proof surged, and customer trust translated to double the daily orders.",
-    highlight: "Doubled daily customer orders",
+    description: "A Lagos boutique boosted Instagram followers and Reels likes. Daily orders doubled in 30 days.",
+    highlight: "Doubled daily orders",
   },
   {
     tag: "TikTok & YouTube Creator",
     metric: "350,000+ Real Video Views",
-    description: "A lifestyle creator in Abuja used our TikTok views and comments package to break through algorithmic deadlocks. Two videos landed on the For You page with thousands of organic shares.",
-    highlight: "Hit TikTok FYP & Trending",
+    description: "An Abuja creator used our TikTok views package and landed two videos on the For You page.",
+    highlight: "Hit TikTok FYP",
   },
   {
     tag: "FinTech & Brand Launch",
     metric: "45,000 Active Community Members",
-    description: "A Nigerian fintech company used our geo-targeted X (Twitter) retweets and Telegram community members to drive massive awareness on launch week without fake accounts.",
-    highlight: "Zero bot drops • 100% active",
+    description: "A Nigerian fintech used X retweets and Telegram members to power its launch week.",
+    highlight: "100% active accounts",
   },
 ]
 
@@ -40,9 +40,6 @@ export function CaseStudiesSection() {
         <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground">
           Real Growth. Real Results.
         </h2>
-        <p className="text-base sm:text-lg text-muted-foreground font-medium leading-relaxed">
-          See how Nigerian vendors, content creators, and businesses scale their reach and build credible brands.
-        </p>
       </motion.div>
 
       {/* Grid of 3 Cards */}

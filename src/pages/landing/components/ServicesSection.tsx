@@ -7,7 +7,7 @@ const SERVICES = [
   {
     id: "followers",
     title: "Organic Followers",
-    description: "Real accounts from active users who follow your page, watch your stories, and stick around.",
+    description: "Real, active accounts that stick around.",
     badge: "Most Popular",
     icon: Users,
     rate: "From ₦15 per unit",
@@ -15,7 +15,7 @@ const SERVICES = [
   {
     id: "engagement",
     title: "Authentic Engagement",
-    description: "Boost likes, retweets, and custom comments that make your posts look credible and active.",
+    description: "Likes, retweets and comments on your posts.",
     badge: "Algorithm Boost",
     icon: Heart,
     rate: "From ₦12 per unit",
@@ -23,7 +23,7 @@ const SERVICES = [
   {
     id: "reach",
     title: "Massive Views & Reach",
-    description: "Skyrocket your video views on TikTok, Instagram Reels, and YouTube watch hours in record time.",
+    description: "Video views for TikTok, Reels and YouTube.",
     badge: "Fast Delivery",
     icon: Eye,
     rate: "From ₦10 per unit",
@@ -31,7 +31,7 @@ const SERVICES = [
   {
     id: "growth",
     title: "Viral Growth",
-    description: "Give your launch or campaign the momentum it needs to trend, reach explore pages, and convert into sales.",
+    description: "Momentum for launches and campaigns.",
     badge: "100% Guaranteed",
     icon: TrendingUp,
     rate: "From ₦20 per unit",
@@ -57,9 +57,6 @@ export function ServicesSection() {
         <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground">
           Everything You Need to Grow
         </h2>
-        <p className="text-base sm:text-lg text-muted-foreground font-medium leading-relaxed">
-          Whether you're a vendor selling products, a creator on TikTok or YouTube, or a business building social proof, we've got you covered.
-        </p>
       </motion.div>
 
       {/* Services Grid (4 Cards) */}

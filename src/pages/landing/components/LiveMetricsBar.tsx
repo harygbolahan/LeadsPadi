@@ -30,9 +30,6 @@ export function LiveMetricsBar() {
               <h3 className="text-base font-bold text-foreground">
                 Live Order Activity
               </h3>
-              <p className="text-xs text-muted-foreground font-medium">
-                Real orders fulfilling right now across Nigeria & Africa
-              </p>
             </div>
           </div>
 
@@ -68,7 +65,7 @@ export function LiveMetricsBar() {
               12,450,000+
             </span>
             <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center justify-center gap-1">
-              <CheckCircle2 className="w-3 h-3" /> 100% Real Accounts
+              <CheckCircle2 className="w-3 h-3" /> Real Accounts
             </span>
           </motion.div>
 
@@ -98,7 +95,7 @@ export function LiveMetricsBar() {
               100%
             </span>
             <span className="text-[11px] text-brand font-semibold flex items-center justify-center gap-1">
-              <ShieldCheck className="w-3 h-3" /> Zero Stories • Wallet Refund
+              <ShieldCheck className="w-3 h-3" /> Wallet Refund
             </span>
           </motion.div>
 
@@ -113,7 +110,7 @@ export function LiveMetricsBar() {
               &lt; 2 Mins
             </span>
             <span className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold flex items-center justify-center gap-1">
-              <Award className="w-3 h-3" /> Fast & Automated
+              <Award className="w-3 h-3" /> Automated
             </span>
           </motion.div>
         </div>

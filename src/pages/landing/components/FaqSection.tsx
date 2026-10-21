@@ -5,27 +5,27 @@ import { Plus, Minus } from "lucide-react"
 const FAQS = [
   {
     q: "Is CampaignHQ safe for my account?",
-    a: "Yes, 100% safe. We never ask for your password. All campaigns run on public profile links and public post URLs, complying fully with platform guidelines.",
+    a: "Yes. We never ask for your password. Campaigns only need your public profile or post link.",
   },
   {
-    q: "How do I pay? Can I pay in Naira?",
-    a: "Yes, absolutely! You can fund your wallet directly in Naira using Nigerian bank transfer, USSD, or local debit cards. Zero foreign exchange wahala or dollar card issues.",
+    q: "Can I pay in Naira?",
+    a: "Yes. Fund your wallet with bank transfer, USSD or a local debit card.",
   },
   {
     q: "How fast does delivery start?",
-    a: "Most orders kick off automatically within 2 to 5 minutes of placing your order. Delivery is paced naturally to protect your account and maximize organic retention.",
+    a: "Most orders start within 2 to 5 minutes, paced naturally to protect your account.",
   },
   {
-    q: "Are these real accounts or bots that disappear?",
-    a: "We deliver high-retention, real active accounts. Unlike low-quality bots that drop after a few days, our followers and engagement stick around to give your brand genuine social proof.",
+    q: "Are these real accounts?",
+    a: "Yes. High-retention, real active accounts, not bots that drop after a few days.",
   },
   {
     q: "What if my order is not completed?",
-    a: "Zero stories. Any unfilled portion of your campaign is automatically refunded back to your CampaignHQ wallet balance so you never lose your money.",
+    a: "Any unfilled portion is automatically refunded to your wallet.",
   },
   {
     q: "Which platforms do you support?",
-    a: "We support Instagram, TikTok, X (Twitter), YouTube, Telegram, and Facebook. Each platform has dedicated services tailored specifically to its algorithm.",
+    a: "Instagram, TikTok, X (Twitter), YouTube, Telegram and Facebook.",
   },
 ]
 
@@ -52,9 +52,6 @@ export function FaqSection() {
         <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground">
           Got Questions? We've Got Answers
         </h2>
-        <p className="text-base sm:text-lg text-muted-foreground font-medium leading-relaxed">
-          Everything you need to know about our services. Have more questions? Our support team is always ready to help.
-        </p>
       </motion.div>
 
       {/* Accordion Container with solid colors */}

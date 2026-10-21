@@ -55,7 +55,7 @@ export function CampaignCalculator({
           Transparent Pricing. Zero Stories.
         </h2>
         <p className="text-base sm:text-lg text-muted-foreground font-medium leading-relaxed">
-          Calculate your campaign cost in Naira before you spend a single kobo. What you see is what you pay — no hidden charges.
+          Know your cost in Naira before you pay. No hidden charges.
         </p>
       </motion.div>
 

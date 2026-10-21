@@ -4,22 +4,22 @@ const STEPS = [
   {
     step: "1",
     title: "Choose Your Platform",
-    description: "Select the platform and service you need. Instagram, TikTok, X (Twitter), YouTube, or Telegram — we've got you covered.",
+    description: "Pick the platform and service you need.",
   },
   {
     step: "2",
-    title: "Set Your Budget in Naira",
-    description: "Choose the exact number of followers, likes, or views you want. See your transparent Naira price immediately with zero hidden fees.",
+    title: "Set Your Quantity",
+    description: "See the exact Naira price instantly.",
   },
   {
     step: "3",
-    title: "Pay & Watch It Deliver",
-    description: "Fund your wallet easily via bank transfer or card. Your campaign starts delivering within minutes of placing your order.",
+    title: "Pay & Launch",
+    description: "Fund your wallet by transfer or card. Delivery starts in minutes.",
   },
   {
     step: "4",
     title: "Enjoy Real Growth",
-    description: "Sit back and watch your numbers climb with real, active users who help boost your credibility and bring paying customers.",
+    description: "Watch your numbers climb.",
   },
 ]
 
@@ -42,9 +42,6 @@ export function HowItWorksSection() {
           <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-foreground">
             Simple Process, Powerful Results
           </h2>
-          <p className="text-base sm:text-lg text-muted-foreground font-medium leading-relaxed">
-            Getting started is easy. In just four simple steps, you'll be on your way to growing your social media presence.
-          </p>
         </motion.div>
 
         {/* Timeline Layout */}

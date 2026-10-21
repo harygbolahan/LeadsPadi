@@ -25,7 +25,7 @@ export function CtaBanner() {
           </h2>
 
           <p className="text-base sm:text-lg text-purple-100 font-medium leading-relaxed">
-            Whether you're an Instagram vendor, a content creator, or a growing business, launch your campaign in 2 minutes and get real results.
+            Launch your first campaign in 2 minutes.
           </p>
 
           <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">

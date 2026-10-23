@@ -1,4 +1,4 @@
-// See CampaignHQBackend/docs/frontend-integration/user/notifications.md
+// See LeadsPadiBackend/docs/frontend-integration/user/notifications.md
 
 export interface AppNotification {
   id: string

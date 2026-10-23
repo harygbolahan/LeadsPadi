@@ -24,7 +24,7 @@ export function CtaBanner() {
             Ready to Grow Your Social Media?
           </h2>
 
-          <p className="text-base sm:text-lg text-purple-100 font-medium leading-relaxed">
+          <p className="text-base sm:text-lg text-white/85 font-medium leading-relaxed">
             Launch your first campaign in 2 minutes.
           </p>
 

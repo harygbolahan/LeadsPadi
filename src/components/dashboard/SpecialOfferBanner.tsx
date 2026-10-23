@@ -41,7 +41,7 @@ export function SpecialOfferBanner() {
       {/* Top Main Dark Banner */}
       <div
         onClick={() => navigate("/campaigns/new")}
-        className="relative overflow-hidden rounded-3xl bg-linear-to-r from-[#0d091e] via-[#160f33] to-[#0a1818] border border-primary/25 p-4 sm:p-5 text-white flex items-center justify-between gap-4 cursor-pointer hover:border-primary/50 transition-all duration-200 group shadow-sm"
+        className="relative overflow-hidden rounded-3xl bg-linear-to-r from-[#0D0026] via-[#12012D] to-[#2B1166] border border-primary/25 p-4 sm:p-5 text-white flex items-center justify-between gap-4 cursor-pointer hover:border-primary/50 transition-all duration-200 group shadow-sm"
       >
         {/* Glow ambient highlight */}
         <div className="absolute top-0 right-1/4 w-72 h-20 bg-primary/20 blur-3xl pointer-events-none" />

@@ -5,6 +5,7 @@ import { Sun, Moon, Menu, X, ArrowUpRight, LayoutDashboard } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
 import { useUIStore } from "@/stores/uiStore"
 import { cn } from "@/lib/utils"
+import { BrandMark } from "@/components/common/BrandMark"
 
 export function LandingNavbar() {
   const { isAuthenticated } = useAuthStore()
@@ -41,17 +42,15 @@ export function LandingNavbar() {
           className={cn(
             "flex items-center justify-between rounded-[30px] px-5 sm:px-7 py-3 transition-all duration-300",
             scrolled
-              ? "bg-background/90 backdrop-blur-xl border border-border shadow-lg shadow-black/5 dark:shadow-purple-950/20"
+              ? "bg-background/90 backdrop-blur-xl border border-border shadow-lg shadow-black/5 dark:shadow-brand/15"
               : "bg-background/80 backdrop-blur-md border border-border/70 shadow-sm"
           )}
         >
           {/* Brand Logo with Solid Colors */}
           <a href="#" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-brand text-white flex items-center justify-center font-black text-lg shadow-md shadow-brand/25 group-hover:scale-105 transition-transform">
-              C
-            </div>
+            <BrandMark className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 group-hover:scale-105 transition-transform" />
             <span className="text-lg sm:text-xl font-black tracking-tight text-foreground">
-              Campaign<span className="text-brand">HQ</span>
+              Leads<span className="text-brand dark:text-brand-lavender">Padi</span>
             </span>
           </a>
 
@@ -130,7 +129,7 @@ export function LandingNavbar() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -10, scale: 0.98 }}
               transition={{ duration: 0.2 }}
-              className="lg:hidden mt-2 bg-card border border-border rounded-[28px] p-5 shadow-xl shadow-black/10 dark:shadow-purple-950/20"
+              className="lg:hidden mt-2 bg-card border border-border rounded-[28px] p-5 shadow-xl shadow-black/10 dark:shadow-brand/15"
             >
               <div className="flex flex-col space-y-2">
                 {navLinks.map((link) => (

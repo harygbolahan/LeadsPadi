@@ -1,4 +1,4 @@
-// See CampaignHQBackend/docs/frontend-integration/user/profile.md and user/auth.md
+// See LeadsPadiBackend/docs/frontend-integration/user/profile.md and user/auth.md
 // (sessions + two-factor live under /auth but are self-service profile/security
 // concerns from the frontend's point of view, so their types live here too).
 

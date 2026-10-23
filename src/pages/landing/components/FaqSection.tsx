@@ -4,7 +4,7 @@ import { Plus, Minus } from "lucide-react"
 
 const FAQS = [
   {
-    q: "Is CampaignHQ safe for my account?",
+    q: "Is LeadsPadi safe for my account?",
     a: "Yes. We never ask for your password. Campaigns only need your public profile or post link.",
   },
   {

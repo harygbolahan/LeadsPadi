@@ -84,7 +84,7 @@ export function HeroSection() {
             <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand text-white">
               <Zap className="w-3 h-3 fill-current" />
             </span>
-            <span className="text-xs font-bold tracking-wide text-brand dark:text-brand-light uppercase">
+            <span className="text-xs font-bold tracking-wide text-brand dark:text-brand-lavender uppercase">
               Fast • Pay in Naira • Real Results
             </span>
           </motion.div>
@@ -144,7 +144,7 @@ export function HeroSection() {
           className="relative mt-12 sm:mt-16 max-w-4xl mx-auto"
         >
           {/* Main Visual Container */}
-          <div className="relative rounded-[32px] sm:rounded-[44px] bg-card border border-border p-6 sm:p-10 shadow-xl shadow-brand/5 dark:shadow-purple-950/20 overflow-hidden">
+          <div className="relative rounded-[32px] sm:rounded-[44px] bg-card border border-border p-6 sm:p-10 shadow-xl shadow-brand/5 dark:shadow-brand/15 overflow-hidden">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
               {/* Left Quick Pitch */}
               <div className="lg:col-span-6 space-y-4 text-left">

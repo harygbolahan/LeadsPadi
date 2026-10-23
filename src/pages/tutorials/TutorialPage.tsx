@@ -76,7 +76,7 @@ export function TutorialPage() {
           <GraduationCap className="w-6 h-6 text-primary" />
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-          Guides and walkthroughs to help you get the most out of CampaignHQ.
+          Guides and walkthroughs to help you get the most out of LeadsPadi.
         </p>
       </motion.div>
 

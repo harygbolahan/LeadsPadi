@@ -69,9 +69,9 @@ export function getPlatformColor(platform: string): string {
     instagram: "#E1306C",
     tiktok: "#010101",
     telegram: "#2CA5E0",
-    custom: "#6D28D9",
+    custom: "#8450F3",
   }
-  return colors[platform.toLowerCase()] ?? "#6D28D9"
+  return colors[platform.toLowerCase()] ?? "#8450F3"
 }
 
 export function detectPlatformFromUrl(url: string): string | null {

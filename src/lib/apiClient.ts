@@ -1,7 +1,7 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || "https://campaign.taskpadi.ng/api/v1"
 
 
-const TOKEN_STORAGE_KEY = "campaignhq_token"
+const TOKEN_STORAGE_KEY = "leadspadi_token"
 
 let authToken: string | null = localStorage.getItem(TOKEN_STORAGE_KEY)
 

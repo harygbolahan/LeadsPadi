@@ -1,4 +1,4 @@
-// See CampaignHQBackend/docs/frontend-integration/user/support-tickets.md
+// See LeadsPadiBackend/docs/frontend-integration/user/support-tickets.md
 
 export type TicketStatus = "open" | "pending" | "resolved" | "closed"
 export type TicketPriority = "low" | "normal" | "high" | "urgent"

@@ -76,7 +76,7 @@ export function AffiliatePage() {
     }
   }
 
-  const shareText = encodeURIComponent(`Boost your social campaigns on CampaignHQ! Sign up with my link and get started: ${referralLink}`)
+  const shareText = encodeURIComponent(`Boost your social campaigns on LeadsPadi! Sign up with my link and get started: ${referralLink}`)
   const recurringRate = formatRate(referral?.program.recurring_commission, currency)
   const firstFundingRate = formatRate(referral?.program.first_funding_bonus, currency)
 
@@ -108,7 +108,7 @@ export function AffiliatePage() {
           Earn <span className="text-primary bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Cash Commission</span> on Every Referral Deposit.
         </h1>
         <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-2xl">
-          Invite agencies, creators, and brands to CampaignHQ. Earn {recurringRate} on every funding they make, deposited straight to your account.
+          Invite agencies, creators, and brands to LeadsPadi. Earn {recurringRate} on every funding they make, deposited straight to your account.
         </p>
         {!referral.program.enabled && (
           <div className="flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
@@ -214,7 +214,7 @@ export function AffiliatePage() {
               <Send className="w-3.5 h-3.5" /> Telegram
             </a>
             <a
-              href={`mailto:?subject=Join CampaignHQ&body=${shareText}`}
+              href={`mailto:?subject=Join LeadsPadi&body=${shareText}`}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-muted text-muted-foreground font-bold hover:bg-muted/80 transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" /> Email
@@ -277,7 +277,7 @@ export function AffiliatePage() {
         <div className="bg-card rounded-3xl border border-border/80 p-5 shadow-sm space-y-2 hover:border-primary/40 transition-colors">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">LIFETIME PAID</span>
-            <div className="p-2 rounded-xl bg-purple-500/10 text-purple-500">
+            <div className="p-2 rounded-xl bg-brand/10 text-brand">
               <Gift className="w-4 h-4" />
             </div>
           </div>
@@ -330,7 +330,7 @@ export function AffiliatePage() {
               <h4 className="text-xs font-black text-foreground">Advertiser Deposits Funds</h4>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              When your referred contacts register and fund their CampaignHQ account to launch campaigns.
+              When your referred contacts register and fund their LeadsPadi account to launch campaigns.
             </p>
           </div>
 

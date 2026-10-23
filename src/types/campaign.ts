@@ -1,7 +1,7 @@
 // Real backend campaign model — distinct from the legacy mock-oriented `Campaign`
 // in `src/types/index.ts` (platform/category/service/unit_price), which the
 // not-yet-integrated campaign list/detail/builder pages still use. See
-// CampaignHQBackend/docs/frontend-integration/user/campaigns.md.
+// LeadsPadiBackend/docs/frontend-integration/user/campaigns.md.
 
 export type CampaignStatus =
   | "draft"
@@ -39,7 +39,7 @@ export interface Platform {
 
 // Every campaign type takes this same fixed shape now — `link` (the
 // fulfillment target URL, required) + `notes` (free text, optional). There
-// is no more per-type custom schema (see CampaignHQBackend's
+// is no more per-type custom schema (see LeadsPadiBackend's
 // ValidCampaignTypeFields).
 export interface CampaignFields {
   link?: string

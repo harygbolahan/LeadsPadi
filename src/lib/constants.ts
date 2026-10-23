@@ -1,6 +1,6 @@
 // ─── Platforms ────────────────────────────────────────────────────────────────
 export const PLATFORMS = [
-  { id: "all", label: "Everything", iconName: "Sparkles", color: "#6D28D9" },
+  { id: "all", label: "Everything", iconName: "Sparkles", color: "#8450F3" },
   { id: "instagram", label: "Instagram", iconName: "Instagram", color: "#E1306C" },
   { id: "facebook", label: "Facebook", iconName: "Facebook", color: "#1877F2" },
   { id: "tiktok", label: "TikTok", iconName: "Music2", color: "#000000" },

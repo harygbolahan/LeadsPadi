@@ -65,7 +65,7 @@ export function CampaignCalculator({
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: "-50px" }}
         transition={{ duration: 0.5 }}
-        className="rounded-[36px] sm:rounded-[44px] bg-card border border-border p-6 sm:p-10 lg:p-12 shadow-xl shadow-brand/5 dark:shadow-purple-950/20 space-y-10"
+        className="rounded-[36px] sm:rounded-[44px] bg-card border border-border p-6 sm:p-10 lg:p-12 shadow-xl shadow-brand/5 dark:shadow-brand/15 space-y-10"
       >
         {/* Step 1: Platform Selection Tabs */}
         <div className="space-y-3 text-left">

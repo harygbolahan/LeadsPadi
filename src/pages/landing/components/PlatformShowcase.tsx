@@ -23,7 +23,7 @@ export function PlatformShowcase({ onSelectPlatform }: PlatformShowcaseProps) {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: "-80px" }}
         transition={{ duration: 0.5 }}
-        className="rounded-[36px] sm:rounded-[44px] bg-card border border-border p-6 sm:p-12 lg:p-14 shadow-xl shadow-brand/5 dark:shadow-purple-950/20 overflow-hidden"
+        className="rounded-[36px] sm:rounded-[44px] bg-card border border-border p-6 sm:p-12 lg:p-14 shadow-xl shadow-brand/5 dark:shadow-brand/15 overflow-hidden"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           
@@ -77,7 +77,7 @@ export function PlatformShowcase({ onSelectPlatform }: PlatformShowcaseProps) {
                     onSelectPlatform(plat.id)
                     document.getElementById("calculator")?.scrollIntoView({ behavior: "smooth" })
                   }}
-                  className={`relative ${plat.rotation} flex flex-col items-center justify-center w-full sm:w-36 sm:h-48 rounded-2xl sm:rounded-[32px] bg-card border border-border p-3 sm:p-5 shadow-md shadow-black/5 dark:shadow-purple-950/20 cursor-pointer transition-all duration-300 hover:z-30 hover:border-brand hover:shadow-2xl hover:shadow-brand/20 group select-none`}
+                  className={`relative ${plat.rotation} flex flex-col items-center justify-center w-full sm:w-36 sm:h-48 rounded-2xl sm:rounded-[32px] bg-card border border-border p-3 sm:p-5 shadow-md shadow-black/5 dark:shadow-brand/15 cursor-pointer transition-all duration-300 hover:z-30 hover:border-brand hover:shadow-2xl hover:shadow-brand/20 group select-none`}
                 >
                   <div className="w-11 h-11 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-muted/60 dark:bg-muted flex items-center justify-center mb-2 sm:mb-3 group-hover:scale-110 transition-transform">
                     <PlatformIcon platform={plat.id} className="w-6 h-6 sm:w-9 sm:h-9" />

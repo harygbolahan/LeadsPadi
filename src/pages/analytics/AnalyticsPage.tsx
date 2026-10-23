@@ -180,7 +180,7 @@ export function AnalyticsPage() {
     for (const point of chartData) {
       rows.push([point.date, point.engagements, Math.round(point.spend * 100)])
     }
-    downloadCsv(`campaignhq-analytics-${from}-to-${to}.csv`, rows)
+    downloadCsv(`leadspadi-analytics-${from}-to-${to}.csv`, rows)
   }
 
   const hasCampaigns = campaigns.length > 0

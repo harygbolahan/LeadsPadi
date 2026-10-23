@@ -31,7 +31,7 @@ const getInitialTheme = (): "light" | "dark" => {
     if (storedTheme === "dark" || storedTheme === "light") {
       return storedTheme
     }
-    const uiStorage = localStorage.getItem("campaignhq-ui")
+    const uiStorage = localStorage.getItem("leadspadi-ui")
     if (uiStorage) {
       const parsed = JSON.parse(uiStorage)
       if (parsed?.state?.theme === "dark" || parsed?.state?.theme === "light") {
@@ -69,7 +69,7 @@ export const useUIStore = create<UIState>()(
         }),
     }),
     {
-      name: "campaignhq-ui",
+      name: "leadspadi-ui",
       onRehydrateStorage: () => (state) => {
         if (state?.theme) {
           applyThemeToDocument(state.theme)

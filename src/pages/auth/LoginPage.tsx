@@ -71,7 +71,7 @@ export function LoginPage() {
   return (
     <AuthLayout
       title="Welcome back"
-      subtitle="Sign in to access your CampaignHQ dashboard and manage your social media campaigns."
+      subtitle="Sign in to access your LeadsPadi dashboard and manage your social media campaigns."
       badgeText="Nigeria SMM Platform"
       footer={
         <p className="text-xs font-medium text-muted-foreground">

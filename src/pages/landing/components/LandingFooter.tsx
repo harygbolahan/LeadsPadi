@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
+import { BrandMark } from "@/components/common/BrandMark"
 
 export function LandingFooter() {
   return (
@@ -10,11 +11,9 @@ export function LandingFooter() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 pb-8 border-b border-border">
           <div className="space-y-3 max-w-sm text-left">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-2xl bg-brand text-white flex items-center justify-center font-black text-lg shadow-sm">
-                C
-              </div>
+              <BrandMark className="h-9 w-9 shrink-0" />
               <span className="text-xl font-black tracking-tight text-foreground">
-                Campaign<span className="text-brand">HQ</span>
+                Leads<span className="text-brand dark:text-brand-lavender">Padi</span>
               </span>
             </div>
             <p className="text-xs sm:text-sm text-muted-foreground font-medium leading-relaxed">
@@ -88,7 +87,7 @@ export function LandingFooter() {
 
         {/* Bottom Row: Copyright */}
         <div className="pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-medium text-muted-foreground">
-          <p>© {new Date().getFullYear()} CampaignHQ. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} LeadsPadi. All rights reserved.</p>
           <div className="flex items-center gap-6">
             <NavLink to="/support" className="hover:text-brand transition-colors">Terms of Service</NavLink>
             <NavLink to="/support" className="hover:text-brand transition-colors">Privacy Policy</NavLink>

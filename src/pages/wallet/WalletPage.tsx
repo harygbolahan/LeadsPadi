@@ -35,6 +35,11 @@ export function WalletPage() {
         </motion.div>
       )}
 
+      {/* Dedicated Accounts */}
+      <motion.div variants={staggerItem}>
+        <DedicatedAccountsSection />
+      </motion.div>
+
       {/* Balance Cards */}
       <motion.div variants={staggerItem} className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         {[
@@ -75,11 +80,6 @@ export function WalletPage() {
           </div>
         </motion.div>
       )}
-
-      {/* Dedicated Accounts */}
-      <motion.div variants={staggerItem}>
-        <DedicatedAccountsSection />
-      </motion.div>
 
       {/* Recent Activity */}
       <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">

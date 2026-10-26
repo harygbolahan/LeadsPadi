@@ -3,11 +3,10 @@ import { useNavigate } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import { Search, Check, ShieldCheck, ArrowRight, AlertTriangle, ChevronDown, Wallet, X, Tag, Info } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
-import { useCampaignTypes, useCreateCampaign, useSubmitCampaign } from "@/hooks/api/useCampaigns"
+import { useCampaignTypes, useCreateCampaign } from "@/hooks/api/useCampaigns"
 import { useWallet } from "@/hooks/api/useWallet"
 import { ApiError } from "@/lib/apiClient"
 import { cn, centsToAmount, formatCurrency } from "@/lib/utils"
-import { SUBMIT_ERROR_MESSAGES } from "@/lib/campaignMessages"
 import { QUANTITY_PRESETS, MIN_QUANTITY, MAX_QUANTITY } from "@/lib/constants"
 import { PlatformIcon } from "@/components/common/PlatformIcon"
 import type { CampaignFields, CampaignType } from "@/types/campaign"
@@ -83,7 +82,6 @@ export function QuickCampaignCard() {
   const { data: campaignTypes, isLoading: isLoadingTypes } = useCampaignTypes()
   const { data: wallet } = useWallet()
   const createCampaign = useCreateCampaign()
-  const submitCampaign = useSubmitCampaign()
 
   const [activePlatformId, setActivePlatformId] = useState<string>("everything")
   const [selectedType, setSelectedType] = useState<CampaignType | null>(null)
@@ -97,7 +95,7 @@ export function QuickCampaignCard() {
   const [unitPriceCents, setUnitPriceCents] = useState<number>(0)
   const [searchFilter, setSearchFilter] = useState("")
   const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<{ id: string; name: string; draftReason?: string } | null>(null)
+  const [success, setSuccess] = useState<{ id: string; name: string; draftReason?: string; launching?: boolean } | null>(null)
   const [highlightTypeSection, setHighlightTypeSection] = useState(false)
 
   const serviceSectionRef = useRef<HTMLDivElement | null>(null)
@@ -316,6 +314,8 @@ export function QuickCampaignCard() {
     }
 
     try {
+      // One call: validates, debits the wallet, and pushes to the fulfillment
+      // partner. The returned `status` is the outcome.
       const campaign = await createCampaign.mutateAsync({
         campaign_type_id: selectedType.id,
         name: `${selectedType.display_name} - ${targetUnits} units`,
@@ -324,19 +324,15 @@ export function QuickCampaignCard() {
         fields,
       })
 
-      try {
-        await submitCampaign.mutateAsync(campaign.id)
-        setSuccess({ id: campaign.id, name: campaign.name })
-      } catch (submitErr) {
-        setSuccess({
-          id: campaign.id,
-          name: campaign.name,
-          draftReason:
-            submitErr instanceof ApiError
-              ? (SUBMIT_ERROR_MESSAGES[submitErr.errorCode ?? ""] ?? submitErr.message)
-              : "Saved as a draft, but couldn't be launched. Open it to try again.",
-        })
-      }
+      setSuccess({
+        id: campaign.id,
+        name: campaign.name,
+        draftReason:
+          campaign.status === "draft"
+            ? (campaign.launch_error ?? "Saved as a draft, but couldn't be launched. Open it to try again.")
+            : undefined,
+        launching: campaign.status === "sync_failed",
+      })
     } catch (err) {
       if (err instanceof ApiError && err.errorCode === "CAMPAIGN_TYPE_DISABLED") {
         setError("This campaign type was just disabled. Please choose a different service.")
@@ -350,7 +346,7 @@ export function QuickCampaignCard() {
     }
   }
 
-  const submitting = createCampaign.isPending || submitCampaign.isPending
+  const submitting = createCampaign.isPending
 
   if (success) {
     return (
@@ -366,6 +362,11 @@ export function QuickCampaignCard() {
             {success.draftReason ? (
               <>
                 <span className="font-bold text-foreground">{success.name}</span> was saved: {success.draftReason}
+              </>
+            ) : success.launching ? (
+              <>
+                Your order for <span className="font-bold text-foreground">{success.name}</span> is being launched. We'll keep
+                retrying automatically, and refund your budget in full if it can't be delivered.
               </>
             ) : (
               <>

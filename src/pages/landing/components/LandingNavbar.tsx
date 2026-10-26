@@ -1,15 +1,13 @@
 import { useState, useEffect } from "react"
 import { NavLink } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
-import { Sun, Moon, Menu, X, ArrowUpRight, LayoutDashboard } from "lucide-react"
+import { Menu, X, ArrowUpRight, LayoutDashboard } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
-import { useUIStore } from "@/stores/uiStore"
 import { cn } from "@/lib/utils"
 import { BrandMark } from "@/components/common/BrandMark"
 
 export function LandingNavbar() {
   const { isAuthenticated } = useAuthStore()
-  const { theme, setTheme } = useUIStore()
   const [scrolled, setScrolled] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
@@ -69,20 +67,6 @@ export function LandingNavbar() {
 
           {/* Right Action Buttons with Solid Colors */}
           <div className="flex items-center gap-3">
-            {/* Dark / Light Mode Toggle */}
-            <button
-              type="button"
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              className="w-10 h-10 rounded-2xl flex items-center justify-center border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer shadow-2xs"
-              aria-label="Toggle theme"
-            >
-              {theme === "dark" ? (
-                <Sun className="w-4 h-4 text-amber-400 transition-transform" />
-              ) : (
-                <Moon className="w-4 h-4 text-slate-700 transition-transform" />
-              )}
-            </button>
-
             {isAuthenticated ? (
               <NavLink
                 to="/dashboard"

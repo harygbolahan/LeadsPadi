@@ -2,11 +2,10 @@ import { useState } from "react"
 import { motion } from "framer-motion"
 import QRCode from "qrcode"
 import {
-  User, Lock, ShieldCheck, Moon, Sun, Trash2,
+  User, Lock, ShieldCheck, Trash2,
   QrCode, AlertTriangle, Building, Mail, CheckCircle2,
-  Edit3, ChevronRight, Zap, Monitor, Smartphone, KeyRound, Copy, Plus,
+  Edit3, ChevronRight, Monitor, Smartphone, KeyRound, Copy, Plus,
 } from "lucide-react"
-import { useUIStore } from "@/stores/uiStore"
 import {
   useProfile, useUpdateProfile, useChangePassword,
   useSessions, useRevokeSession,
@@ -33,8 +32,6 @@ const inputClass =
   "w-full h-10 px-3.5 text-xs bg-background border border-input rounded-xl focus:outline-none focus:ring-2 focus:ring-ring font-medium"
 
 export function SettingsPage() {
-  const { theme, setTheme } = useUIStore()
-
   const { data: profile, isLoading: profileLoading } = useProfile()
   const updateProfile = useUpdateProfile()
   const changePassword = useChangePassword()
@@ -623,57 +620,6 @@ export function SettingsPage() {
                 ))}
               </div>
             )}
-          </div>
-        </div>
-
-        {/* Card 5: Appearance Theme */}
-        <div className="bg-card rounded-2xl border border-border p-5 sm:p-6 shadow-sm space-y-4 flex flex-col justify-between">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-primary/10 text-primary">
-                  <Sun className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-foreground">Theme & Display Mode</h3>
-                  <p className="text-[11px] text-muted-foreground">Select your visual styling mode</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between p-3 rounded-xl bg-muted/40 border border-border">
-              <div>
-                <p className="text-xs font-bold text-foreground">Theme Mode</p>
-                <p className="text-[11px] text-muted-foreground">Active: <span className="font-semibold text-primary capitalize">{theme}</span></p>
-              </div>
-
-              <div className="flex items-center gap-1 bg-background p-1 rounded-xl border border-border">
-                <button
-                  type="button"
-                  onClick={() => setTheme("light")}
-                  className={cn(
-                    "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5",
-                    theme === "light" ? "bg-primary text-primary-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <Sun className="w-3.5 h-3.5" /> Light
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTheme("dark")}
-                  className={cn(
-                    "px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5",
-                    theme === "dark" ? "bg-primary text-primary-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <Moon className="w-3.5 h-3.5" /> Dark
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="text-[11px] text-muted-foreground font-medium flex items-center gap-1.5">
-            <Zap className="w-3.5 h-3.5 text-primary" /> Theme changes apply across all dashboard views.
           </div>
         </div>
 

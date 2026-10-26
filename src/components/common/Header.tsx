@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Bell, Sun, Moon, Menu, ChevronDown, User, Settings, LogOut } from "lucide-react"
+import { Bell, Menu, ChevronDown, User, Settings, LogOut } from "lucide-react"
 import { useUIStore } from "@/stores/uiStore"
 import { useAuthStore } from "@/stores/authStore"
 import { useUnreadNotificationCount } from "@/hooks/api/useNotifications"
@@ -26,7 +26,7 @@ const PAGE_TITLES: Record<string, string> = {
 }
 
 export function Header() {
-  const { theme, setTheme, toggleSidebar, setMobileMenuOpen } = useUIStore()
+  const { toggleSidebar, setMobileMenuOpen } = useUIStore()
   const { user, logout } = useAuthStore()
   const { data: unreadCount } = useUnreadNotificationCount()
   const location = useLocation()
@@ -98,20 +98,6 @@ export function Header() {
               <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary ring-2 ring-card" />
             )}
           </button>
-
-          <button
-            type="button"
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="h-8 px-2.5 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold flex items-center gap-1.5 shadow-xs transition-transform active:scale-95 cursor-pointer"
-            aria-label="Toggle theme mode"
-            title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
-          >
-            <div className="w-5 h-5 rounded-full bg-white/80 flex items-center justify-center shadow-xs">
-              {theme === "dark" ? <Moon className="w-3 h-3 text-amber-900 fill-amber-900" /> : <Sun className="w-3 h-3 text-amber-600 fill-amber-500" />}
-            </div>
-          </button>
-
-          
 
           {/* User Menu Dropdown with circular outline */}
           <DropdownMenu>

@@ -4,10 +4,10 @@ import QRCode from "qrcode"
 import {
   User, Lock, ShieldCheck, Trash2,
   QrCode, AlertTriangle, Building, Mail, CheckCircle2,
-  Edit3, ChevronRight, Monitor, Smartphone, KeyRound, Copy, Plus,
+  Monitor, Smartphone, KeyRound, Copy, Plus,
 } from "lucide-react"
 import {
-  useProfile, useUpdateProfile, useChangePassword,
+  useProfile, useChangePassword,
   useSessions, useRevokeSession,
   useEnableTwoFactor, useConfirmTwoFactor, useDisableTwoFactor, useResendVerification,
   useVerifyEmailOtp,
@@ -33,7 +33,6 @@ const inputClass =
 
 export function SettingsPage() {
   const { data: profile, isLoading: profileLoading } = useProfile()
-  const updateProfile = useUpdateProfile()
   const changePassword = useChangePassword()
 
   const { data: sessions, isLoading: sessionsLoading } = useSessions()
@@ -53,7 +52,6 @@ export function SettingsPage() {
   const verifyEmailOtp = useVerifyEmailOtp()
 
   // Drawer / Modal States
-  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false)
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false)
   const [is2FAOpen, setIs2FAOpen] = useState(false)
   const [confirmRevokeSession, setConfirmRevokeSession] = useState<number | null>(null)
@@ -64,9 +62,6 @@ export function SettingsPage() {
   const [confirmRevokeApiKey, setConfirmRevokeApiKey] = useState<number | null>(null)
 
   // Forms
-  const [profileForm, setProfileForm] = useState({ name: "", email: "", phone: "" })
-  const [profileError, setProfileError] = useState<string | null>(null)
-
   const [passwordForm, setPasswordForm] = useState({ current_password: "", password: "", password_confirmation: "" })
   const [passwordError, setPasswordError] = useState<string | null>(null)
 
@@ -117,30 +112,6 @@ export function SettingsPage() {
       } else {
         setEmailOtpError("Something went wrong. Please try again.")
       }
-    }
-  }
-
-  const openEditProfile = () => {
-    if (!profile) return
-    setProfileForm({ name: profile.name, email: profile.email, phone: profile.phone ?? "" })
-    setProfileError(null)
-    setIsEditProfileOpen(true)
-  }
-
-  const handleSaveProfile = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!profile) return
-    setProfileError(null)
-    try {
-      await updateProfile.mutateAsync({
-        ...(profileForm.name !== profile.name ? { name: profileForm.name } : {}),
-        ...(profileForm.email !== profile.email ? { email: profileForm.email } : {}),
-        ...(profileForm.phone !== (profile.phone ?? "") ? { phone: profileForm.phone || null } : {}),
-      })
-      setIsEditProfileOpen(false)
-      triggerToast("Profile information updated successfully")
-    } catch (err) {
-      setProfileError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.")
     }
   }
 
@@ -391,13 +362,6 @@ export function SettingsPage() {
             <div className="flex items-center gap-2.5 self-stretch sm:self-auto">
               <button
                 type="button"
-                onClick={openEditProfile}
-                className="flex-1 sm:flex-none h-10 px-4 rounded-xl bg-primary text-primary-foreground font-semibold text-xs flex items-center justify-center gap-2 hover:bg-primary/90 transition-colors shadow-sm"
-              >
-                <Edit3 className="w-3.5 h-3.5" /> Edit Profile
-              </button>
-              <button
-                type="button"
                 onClick={openChangePassword}
                 className="flex-1 sm:flex-none h-10 px-4 rounded-xl border border-border bg-background text-foreground font-semibold text-xs flex items-center justify-center gap-2 hover:bg-muted transition-colors"
               >
@@ -441,15 +405,6 @@ export function SettingsPage() {
               </div>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={openEditProfile}
-            className="w-full h-10 mt-3 rounded-xl border border-border bg-background text-foreground font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-muted transition-colors"
-          >
-            <span>Update Profile Details</span>
-            <ChevronRight className="w-4 h-4" />
-          </button>
         </div>
 
         {/* Card 2: Security & 2FA */}
@@ -677,82 +632,6 @@ export function SettingsPage() {
           )}
         </div> */}
       </motion.div>
-
-      {/* Edit Profile Drawer */}
-      <Sheet open={isEditProfileOpen} onOpenChange={setIsEditProfileOpen}>
-        <SheetContent side="right" className="p-6 sm:max-w-md w-full space-y-6 bg-card border-l border-border">
-          <SheetHeader className="p-0 border-b border-border pb-4">
-            <SheetTitle className="text-base font-bold text-foreground">Edit Profile Information</SheetTitle>
-            <SheetDescription className="text-xs text-muted-foreground">
-              Changing your email requires re-verification before campaigns can be submitted.
-            </SheetDescription>
-          </SheetHeader>
-
-          <form onSubmit={handleSaveProfile} className="space-y-4">
-            {profileError && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs font-semibold text-destructive">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{profileError}</span>
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="settings-name" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">Full Name</label>
-              <input
-                id="settings-name"
-                type="text"
-                required
-                minLength={2}
-                maxLength={255}
-                value={profileForm.name}
-                onChange={(e) => setProfileForm((f) => ({ ...f, name: e.target.value }))}
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="settings-email" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">Email Address</label>
-              <input
-                id="settings-email"
-                type="email"
-                required
-                value={profileForm.email}
-                onChange={(e) => setProfileForm((f) => ({ ...f, email: e.target.value }))}
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="settings-phone" className="text-xs font-semibold text-foreground mb-1 block uppercase tracking-wider">Phone</label>
-              <input
-                id="settings-phone"
-                type="tel"
-                maxLength={30}
-                value={profileForm.phone}
-                onChange={(e) => setProfileForm((f) => ({ ...f, phone: e.target.value }))}
-                className={inputClass}
-              />
-            </div>
-
-            <SheetFooter className="p-0 pt-4 border-t border-border flex flex-row gap-2">
-              <button
-                type="button"
-                onClick={() => setIsEditProfileOpen(false)}
-                className="flex-1 h-10 rounded-xl border border-border text-foreground font-semibold text-xs hover:bg-muted transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={updateProfile.isPending}
-                className="flex-1 h-10 rounded-xl bg-primary text-primary-foreground font-semibold text-xs shadow-sm hover:bg-primary/90 transition-colors disabled:opacity-60"
-              >
-                {updateProfile.isPending ? "Saving..." : "Save Changes"}
-              </button>
-            </SheetFooter>
-          </form>
-        </SheetContent>
-      </Sheet>
 
       {/* Change Password Drawer */}
       <Sheet open={isChangePasswordOpen} onOpenChange={setIsChangePasswordOpen}>

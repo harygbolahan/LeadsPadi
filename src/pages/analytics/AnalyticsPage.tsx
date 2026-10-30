@@ -184,6 +184,7 @@ export function AnalyticsPage() {
   }
 
   const hasCampaigns = campaigns.length > 0
+  const rangeLabel = range === "7D" ? "7 days" : range === "30D" ? "30 days" : "90 days"
 
   return (
     <motion.div
@@ -196,11 +197,11 @@ export function AnalyticsPage() {
       <motion.div variants={staggerItem} className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
-            <span>Analytics & Performance</span>
+            <span>Sales Analysis</span>
             <BarChart3 className="w-6 h-6 text-primary shrink-0" />
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Track engagement velocity, spend efficiency, and platform distribution across your account.
+            A simple summary of what you have bought, how much you have spent, and which platforms you use most.
           </p>
         </div>
 
@@ -237,7 +238,7 @@ export function AnalyticsPage() {
       <motion.div variants={staggerItem} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">TOTAL ENGAGEMENTS</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">FOLLOWERS, LIKES &amp; VIEWS</span>
             <div className="p-2 rounded-xl bg-primary/10 text-primary">
               <Users className="w-4 h-4" />
             </div>
@@ -247,12 +248,12 @@ export function AnalyticsPage() {
           ) : (
             <p className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">{formatNumber(totalEngagements)}</p>
           )}
-          <p className="text-[11px] font-medium text-muted-foreground">Completed units, last {range}</p>
+          <p className="text-[11px] font-medium text-muted-foreground">Total delivered to you in the last {rangeLabel}</p>
         </div>
 
         <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">TOTAL SPEND</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">MONEY SPENT</span>
             <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
               <DollarSign className="w-4 h-4" />
             </div>
@@ -265,13 +266,13 @@ export function AnalyticsPage() {
             </p>
           )}
           <p className="text-[11px] font-medium text-muted-foreground">
-            Across {platformBreakdown.length} {platformBreakdown.length === 1 ? "platform" : "platforms"}
+            In the last {rangeLabel}, across {platformBreakdown.length} {platformBreakdown.length === 1 ? "platform" : "platforms"}
           </p>
         </div>
 
         <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">AVG COST / ACTION</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">PRICE PER FOLLOWER/LIKE/VIEW</span>
             <div className="p-2 rounded-xl bg-primary/10 text-primary">
               <Target className="w-4 h-4" />
             </div>
@@ -283,12 +284,12 @@ export function AnalyticsPage() {
               {formatCurrency(centsToAmount(avgCostPerActionCents), currency)}
             </p>
           )}
-          <p className="text-[11px] font-medium text-muted-foreground">Spend divided by completions</p>
+          <p className="text-[11px] font-medium text-muted-foreground">Money spent ÷ total delivered</p>
         </div>
 
         <div className="bg-card rounded-2xl border border-border p-5 shadow-sm space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">COMPLETION RATE</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">ORDERS DELIVERED</span>
             <div className="p-2 rounded-xl bg-primary/10 text-primary">
               <Sparkles className="w-4 h-4" />
             </div>
@@ -298,7 +299,7 @@ export function AnalyticsPage() {
           ) : (
             <p className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">{overallCompletionRate.toFixed(1)}%</p>
           )}
-          <p className="text-[11px] font-medium text-muted-foreground">Completed vs. target units, all campaigns</p>
+          <p className="text-[11px] font-medium text-muted-foreground">How much of everything you ordered has been delivered so far</p>
         </div>
       </motion.div>
 
@@ -306,8 +307,8 @@ export function AnalyticsPage() {
       <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border shadow-sm p-5 sm:p-6 space-y-4 min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-border">
           <div>
-            <h3 className="text-base font-bold text-foreground tracking-tight">Campaign Velocity Trend</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">Daily engagements and spend performance</p>
+            <h3 className="text-base font-bold text-foreground tracking-tight">Daily Activity</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">How much was delivered and how much you spent each day</p>
           </div>
 
           <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-xl border border-border self-start sm:self-auto text-xs">
@@ -319,7 +320,7 @@ export function AnalyticsPage() {
                 metricMode === "engagements" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              Engagements
+              Delivered
             </button>
             <button
               type="button"
@@ -329,7 +330,7 @@ export function AnalyticsPage() {
                 metricMode === "spend" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              Spend
+              Money Spent
             </button>
           </div>
         </div>
@@ -340,7 +341,7 @@ export function AnalyticsPage() {
           <EmptyState
             icon={<TrendingUp className="w-8 h-8 text-muted-foreground" />}
             heading="No activity yet"
-            subtext="Once your campaigns start delivering, daily engagement and spend will chart here."
+            subtext="Once your orders start delivering, your daily deliveries and spending will show here."
           />
         ) : (
           <div className="w-full min-w-0 overflow-hidden">
@@ -362,9 +363,9 @@ export function AnalyticsPage() {
                 />
                 <Tooltip content={<CustomTooltip mode={metricMode} />} />
                 {metricMode === "engagements" ? (
-                  <Area type="monotone" dataKey="engagements" stroke="var(--primary)" strokeWidth={2} fill="var(--primary)" fillOpacity={0.15} />
+                  <Area type="monotone" dataKey="engagements" name="Delivered" stroke="var(--primary)" strokeWidth={2} fill="var(--primary)" fillOpacity={0.15} />
                 ) : (
-                  <Area type="monotone" dataKey="spend" stroke="var(--primary)" strokeWidth={2} fill="var(--primary)" fillOpacity={0.15} />
+                  <Area type="monotone" dataKey="spend" name="Spent" stroke="var(--primary)" strokeWidth={2} fill="var(--primary)" fillOpacity={0.15} />
                 )}
               </AreaChart>
             </ResponsiveContainer>
@@ -378,7 +379,7 @@ export function AnalyticsPage() {
           <EmptyState
             icon={<Layers className="w-8 h-8 text-muted-foreground" />}
             heading="No campaigns yet"
-            subtext="Platform breakdown and channel leaderboard will populate once you launch your first campaign."
+            subtext="Your spending by platform will show here once you place your first order."
           />
         </motion.div>
       ) : (
@@ -388,8 +389,8 @@ export function AnalyticsPage() {
             <div className="bg-card rounded-2xl border border-border shadow-sm p-5 sm:p-6 space-y-4 flex flex-col justify-between min-w-0">
               <div className="flex items-center justify-between pb-2 border-b border-border">
                 <div>
-                  <h3 className="text-base font-bold text-foreground tracking-tight">Platform Spend Share</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">Actual spend distribution across channels</p>
+                  <h3 className="text-base font-bold text-foreground tracking-tight">Spend by Platform</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">Where your money has gone</p>
                 </div>
                 <div className="p-2 rounded-xl bg-primary/10 text-primary">
                   <PieIcon className="w-5 h-5" />
@@ -454,7 +455,7 @@ export function AnalyticsPage() {
               <div className="flex items-center justify-between pb-2 border-b border-border">
                 <div>
                   <h3 className="text-base font-bold text-foreground tracking-tight">Campaigns per Platform</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">Distribution of campaigns by channel</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">How many campaigns you have run on each platform</p>
                 </div>
                 <div className="p-2 rounded-xl bg-primary/10 text-primary">
                   <Layers className="w-5 h-5" />
@@ -479,15 +480,15 @@ export function AnalyticsPage() {
             </div>
           </motion.div>
 
-          {/* Channel Efficiency Leaderboard Table */}
+          {/* Platform Summary Table */}
           <motion.div variants={staggerItem} className="bg-card rounded-2xl border border-border shadow-sm p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-border">
               <div>
-                <h3 className="text-base font-bold text-foreground tracking-tight">Channel Efficiency Leaderboard</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">Spend and fulfillment completion rate per channel</p>
+                <h3 className="text-base font-bold text-foreground tracking-tight">Platform Summary</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">Campaigns, spend and delivery progress for each platform</p>
               </div>
               <span className="text-xs font-semibold text-primary flex items-center gap-1 bg-primary/10 px-3 py-1 rounded-xl">
-                <Calendar className="w-3.5 h-3.5" /> Last {range}
+                <Calendar className="w-3.5 h-3.5" /> Last {rangeLabel}
               </span>
             </div>
 
@@ -497,9 +498,9 @@ export function AnalyticsPage() {
                   <tr className="border-b border-border text-muted-foreground font-semibold uppercase text-[10px] tracking-wider bg-muted/40">
                     <th className="py-3 px-3">Platform</th>
                     <th className="py-3 px-3 text-center">Campaigns</th>
-                    <th className="py-3 px-3 text-right">Total Spend</th>
-                    <th className="py-3 px-3 text-right">Completion Rate</th>
-                    <th className="py-3 px-3 text-right">Efficiency</th>
+                    <th className="py-3 px-3 text-right">Money Spent</th>
+                    <th className="py-3 px-3 text-right">Delivered</th>
+                    <th className="py-3 px-3 text-right">Highlight</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border font-medium">
@@ -531,7 +532,7 @@ export function AnalyticsPage() {
                             isTop ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-muted text-muted-foreground",
                           )}>
                             {isTop ? <ArrowUpRight className="w-3 h-3" /> : null}
-                            {isTop ? "Top Spend" : "Active"}
+                            {isTop ? "Most Spent" : "Active"}
                           </span>
                         </td>
                       </tr>

@@ -14,28 +14,58 @@ import type { CampaignFields, CampaignType } from "@/types/campaign"
 interface PlatformOption {
   id: string
   label: string
-  backendKey: string
+  // Normalized platform slugs/names (see normalizePlatformKey) this tab shows.
+  // Empty means "everything".
+  aliases: string[]
 }
 
 const SOCIAL_MEDIA_PLATFORMS: PlatformOption[] = [
-  { id: "everything", label: "Everything", backendKey: "all" },
-  { id: "instagram", label: "Instagram", backendKey: "instagram" },
-  { id: "facebook", label: "Facebook", backendKey: "facebook" },
-  { id: "tiktok", label: "Tiktok", backendKey: "tiktok" },
-  { id: "x", label: "X Services", backendKey: "twitter" },
-  { id: "youtube", label: "YouTube", backendKey: "youtube" },
-  { id: "snapchat", label: "Snapchat", backendKey: "snapchat" },
-  { id: "whatsapp", label: "WhatsApp", backendKey: "whatsapp" },
-  { id: "threads", label: "Threads", backendKey: "threads" },
-  { id: "linkedin", label: "LinkedIn", backendKey: "linkedin" },
+  { id: "everything", label: "Everything", aliases: [] },
+  { id: "instagram", label: "Instagram", aliases: ["instagram"] },
+  { id: "facebook", label: "Facebook", aliases: ["facebook"] },
+  { id: "tiktok", label: "Tiktok", aliases: ["tiktok"] },
+  { id: "x", label: "X Services", aliases: ["x", "twitter", "xtwitter", "twitterx"] },
+  { id: "youtube", label: "YouTube", aliases: ["youtube"] },
+  { id: "snapchat", label: "Snapchat", aliases: ["snapchat"] },
+  { id: "whatsapp", label: "WhatsApp", aliases: ["whatsapp"] },
+  { id: "threads", label: "Threads", aliases: ["threads"] },
+  { id: "linkedin", label: "LinkedIn", aliases: ["linkedin"] },
 ]
 
 const MUSIC_PLATFORMS: PlatformOption[] = [
-  { id: "tiktok-sound", label: "Tiktok sound", backendKey: "tiktok" },
-  { id: "spotify", label: "Spotify", backendKey: "spotify" },
-  { id: "audiomack", label: "Audiomack", backendKey: "music" },
-  { id: "boomplay", label: "Boomplay", backendKey: "music" },
+  { id: "tiktok-sound", label: "Tiktok sound", aliases: ["tiktoksound", "tiktoksounds", "tiktokmusic"] },
+  { id: "spotify", label: "Spotify", aliases: ["spotify"] },
+  { id: "audiomack", label: "Audiomack", aliases: ["audiomack", "music"] },
+  { id: "boomplay", label: "Boomplay", aliases: ["boomplay", "music"] },
 ]
+
+const APP_REVIEW_PLATFORMS: PlatformOption[] = [
+  {
+    id: "app-reviews",
+    label: "App Reviews",
+    aliases: ["app", "mobileapp", "appreview", "appreviews", "playstore", "googleplay", "appstore", "applestore", "ios", "android"],
+  },
+  { id: "google-play", label: "Google Play", aliases: ["googleplay", "googleplaystore", "playstore", "android"] },
+  { id: "app-store", label: "App Store", aliases: ["appstore", "applestore", "ios"] },
+]
+
+// "TikTok Sound", "tiktok-sound" and "tiktok_sound" all collapse to "tiktoksound"
+// so tabs keep working whatever slug/name the admin gave the platform.
+function normalizePlatformKey(value?: string | null): string {
+  return (value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "")
+}
+
+function typesForPlatform(
+  campaignTypes: Record<string, CampaignType[]> | undefined,
+  platform: PlatformOption,
+): CampaignType[] {
+  if (!campaignTypes) return []
+  const all = Object.values(campaignTypes).flat()
+  if (platform.aliases.length === 0) return all
+  return all.filter((t) =>
+    [t.platform?.slug, t.platform?.name].some((v) => platform.aliases.includes(normalizePlatformKey(v))),
+  )
+}
 
 // Domains a link is expected to belong to for a given platform. Platforms not
 // listed here (website, app, survey, generic music services) accept any URL.
@@ -91,7 +121,8 @@ export function QuickCampaignCard() {
   const [categoryDrawerSearch, setCategoryDrawerSearch] = useState("")
   const [serviceDrawerSearch, setServiceDrawerSearch] = useState("")
   const [link, setLink] = useState("")
-  const [targetUnits, setTargetUnits] = useState<number>(500)
+  // 0 means "not entered yet" - the input shows its placeholder instead of a number
+  const [targetUnits, setTargetUnits] = useState<number>(0)
   const [unitPriceCents, setUnitPriceCents] = useState<number>(0)
   const [searchFilter, setSearchFilter] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -107,21 +138,16 @@ export function QuickCampaignCard() {
     }
   }, [])
 
-  // Find corresponding backend key for the active platform
-  const currentPlatformKey = useMemo(() => {
-    const allPlatforms = [...SOCIAL_MEDIA_PLATFORMS, ...MUSIC_PLATFORMS]
-    const found = allPlatforms.find((p) => p.id === activePlatformId)
-    return found ? found.backendKey : "all"
+  const currentPlatform = useMemo(() => {
+    const allPlatforms = [...SOCIAL_MEDIA_PLATFORMS, ...MUSIC_PLATFORMS, ...APP_REVIEW_PLATFORMS]
+    return allPlatforms.find((p) => p.id === activePlatformId) ?? SOCIAL_MEDIA_PLATFORMS[0]
   }, [activePlatformId])
 
-  // Aggregate all campaign types or types for selected platform
-  const availableTypes = useMemo(() => {
-    if (!campaignTypes) return []
-    if (currentPlatformKey === "all") {
-      return Object.values(campaignTypes).flat()
-    }
-    return campaignTypes[currentPlatformKey] ?? []
-  }, [campaignTypes, currentPlatformKey])
+  // All campaign types, or just those belonging to the selected platform tab
+  const availableTypes = useMemo(
+    () => typesForPlatform(campaignTypes, currentPlatform),
+    [campaignTypes, currentPlatform],
+  )
 
   // Extract distinct categories from available types
   const availableCategories = useMemo(() => {
@@ -242,8 +268,7 @@ export function QuickCampaignCard() {
     // Figure out how many categories this platform has *before* the memoized
     // values catch up, so we can decide whether to skip straight to the
     // service list (the common case: one category === the platform itself).
-    const key = platform.backendKey
-    const types = !campaignTypes ? [] : key === "all" ? Object.values(campaignTypes).flat() : (campaignTypes[key] ?? [])
+    const types = typesForPlatform(campaignTypes, platform)
     const cats = Array.from(new Set(types.map((t) => t.category || t.platform?.name).filter((c): c is string => Boolean(c))))
     setSelectedCategory(cats.length <= 1 ? (cats[0] ?? "") : "")
 
@@ -294,7 +319,7 @@ export function QuickCampaignCard() {
     setSelectedType(null)
     setSelectedCategory("")
     setLink("")
-    setTargetUnits(500)
+    setTargetUnits(0)
     setUnitPriceCents(0)
     setSearchFilter("")
     setError(null)
@@ -486,6 +511,38 @@ export function QuickCampaignCard() {
         </div>
       </div>
 
+      {/* Category Section: APP REVIEWS */}
+      <div className="space-y-3">
+        <p className="text-[11px] font-extrabold text-muted-foreground tracking-wider uppercase">
+          App Reviews
+        </p>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          {APP_REVIEW_PLATFORMS.map((platform) => {
+            const isSelected = activePlatformId === platform.id
+            return (
+              <button
+                key={platform.id}
+                type="button"
+                onClick={() => handleSelectPlatform(platform)}
+                className={cn(
+                  "h-14 sm:h-15 px-3.5 rounded-2xl border flex items-center gap-3 transition-all duration-150 cursor-pointer select-none group text-left",
+                  isSelected
+                    ? "border-primary bg-primary/8 ring-1 ring-primary text-foreground shadow-2xs"
+                    : "border-border/70 bg-card hover:border-primary/40 hover:bg-muted/40 text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <div className="w-6 h-6 flex items-center justify-center shrink-0">
+                  <PlatformIcon platform={platform.id} className="w-5 h-5" />
+                </div>
+                <span className="text-xs sm:text-[13px] font-bold truncate">
+                  {platform.label}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
       {error && (
         <div className="flex items-start gap-2.5 rounded-2xl border border-destructive/30 bg-destructive/10 p-3.5 text-xs font-bold text-destructive">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -555,7 +612,7 @@ export function QuickCampaignCard() {
                     {selectedType.display_name}
                   </span>
                   <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary shrink-0">
-                    {formatCurrency(centsToAmount(selectedType.default_unit_price_cents), currency)} / {selectedType.unit_label}
+                    {formatCurrency(centsToAmount(selectedType.default_unit_price_cents * 100), currency)} / 100 {selectedType.unit_label}
                   </span>
                 </div>
               ) : (
@@ -607,17 +664,17 @@ export function QuickCampaignCard() {
               type="number"
               min={MIN_QUANTITY}
               max={MAX_QUANTITY}
-              value={targetUnits}
+              value={targetUnits || ""}
               onChange={(e) => setTargetUnits(Number(e.target.value))}
-              onBlur={() => setTargetUnits((v) => Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, v || 0)))}
-              placeholder="Enter quantity"
+              onBlur={() => setTargetUnits((v) => (v ? Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, v)) : 0))}
+              placeholder={`Enter quantity (min ${MIN_QUANTITY})`}
               className="w-full h-12 px-4 text-xs sm:text-sm bg-muted/30 border border-input rounded-2xl focus:outline-none focus:ring-2 focus:ring-ring font-bold text-foreground transition-colors placeholder:text-muted-foreground/60"
             />
             <div className="flex items-center justify-between px-0.5">
               <span className="text-[11px] font-bold text-muted-foreground">Min: {MIN_QUANTITY}</span>
               <span className="text-[11px] font-bold text-muted-foreground">Max: {MAX_QUANTITY.toLocaleString()}</span>
             </div>
-            {!quantityValid && (
+            {targetUnits > 0 && !quantityValid && (
               <p className="text-[11px] font-bold text-destructive">
                 Quantity must be between {MIN_QUANTITY} and {MAX_QUANTITY.toLocaleString()}.
               </p>
@@ -937,7 +994,7 @@ export function QuickCampaignCard() {
                                 {type.display_name}
                               </span>
                               <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-primary/15 text-primary">
-                                {formatCurrency(centsToAmount(type.default_unit_price_cents), currency)} / {type.unit_label}
+                                {formatCurrency(centsToAmount(type.default_unit_price_cents * 100), currency)} / 100 {type.unit_label}
                               </span>
                             </div>
                             {type.description && (

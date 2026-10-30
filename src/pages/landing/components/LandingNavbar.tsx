@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react"
 import { NavLink } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
-import { Menu, X, ArrowUpRight, LayoutDashboard } from "lucide-react"
+import { Menu, X, ArrowUpRight } from "lucide-react"
 import { useAuthStore } from "@/stores/authStore"
 import { cn } from "@/lib/utils"
 import { BrandMark } from "@/components/common/BrandMark"
@@ -67,15 +67,7 @@ export function LandingNavbar() {
 
           {/* Right Action Buttons with Solid Colors */}
           <div className="flex items-center gap-3">
-            {isAuthenticated ? (
-              <NavLink
-                to="/dashboard"
-                className="h-10 px-5 rounded-2xl bg-brand text-white font-bold text-sm flex items-center gap-2 shadow-md shadow-brand/25 hover:bg-brand-hover transition-all active:scale-[0.98]"
-              >
-                <LayoutDashboard className="w-4 h-4" />
-                <span>Dashboard</span>
-              </NavLink>
-            ) : (
+            {!isAuthenticated && (
               <div className="hidden sm:flex items-center gap-2">
                 <NavLink
                   to="/login"
@@ -128,16 +120,7 @@ export function LandingNavbar() {
                 ))}
 
                 <div className="pt-3 border-t border-border flex flex-col gap-2">
-                  {isAuthenticated ? (
-                    <NavLink
-                      to="/dashboard"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="w-full h-11 rounded-2xl bg-brand text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md shadow-brand/25"
-                    >
-                      <LayoutDashboard className="w-4 h-4" />
-                      <span>Go to Dashboard</span>
-                    </NavLink>
-                  ) : (
+                  {!isAuthenticated && (
                     <div className="grid grid-cols-2 gap-2 pt-1">
                       <NavLink
                         to="/login"

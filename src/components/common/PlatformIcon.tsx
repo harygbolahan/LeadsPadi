@@ -1,5 +1,5 @@
 import {
-  Disc, Cloud, Globe, Link2, Smartphone, ClipboardList, Layers
+  Disc, Cloud, Globe, Link2, Smartphone, ClipboardList, Layers, Play
 } from "lucide-react"
 
 // Rich SVG components for platform brand icons
@@ -141,6 +141,7 @@ export function PlatformIcon({ platform, className = "w-4 h-4" }: PlatformIconPr
   if (p.includes("spotify")) return <SpotifyIcon className={className} />
   if (p.includes("audiomack")) return <AudiomackIcon className={className} />
   if (p.includes("boomplay")) return <BoomplayIcon className={className} />
+  if (p.includes("google-play") || p.includes("google play") || p.includes("playstore")) return <Play className={className} fill="#34A853" stroke="#34A853" />
   if (p.includes("soundcloud")) return <Cloud className={className} />
   if (p.includes("linkedin")) return <LinkedinIcon className={className} />
   if (p.includes("whatsapp")) return <WhatsappIcon className={className} />

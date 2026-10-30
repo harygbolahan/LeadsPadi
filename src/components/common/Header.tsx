@@ -17,7 +17,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard Overview",
   "/campaigns": "Campaign History",
   "/campaigns/new": "Create Campaign",
-  "/analytics": "Analytics & Reports",
+  "/analytics": "Sales Analysis",
   "/affiliate": "Affiliate Program",
   "/tutorials": "Tutorials",
   "/notifications": "Notifications",

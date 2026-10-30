@@ -14,7 +14,7 @@ const NAV_ITEMS = [
   { label: "Campaign History", path: "/campaigns", exact: false, icon: Megaphone },
   { label: "Wallet", path: "/wallet", exact: false, icon: Wallet },
   { label: "Transactions", path: "/transactions", exact: false, icon: ArrowLeftRight },
-  { label: "Analytics", path: "/analytics", exact: false, icon: BarChart3 },
+  { label: "Sales Analysis", path: "/analytics", exact: false, icon: BarChart3 },
   { label: "Affiliate & Earn", path: "/affiliate", exact: false, icon: Share2 },
   { label: "Tutorials", path: "/tutorials", exact: false, icon: GraduationCap },
   { label: "Notifications", path: "/notifications", exact: false, icon: Bell },

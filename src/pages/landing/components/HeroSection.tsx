@@ -2,7 +2,7 @@ import { NavLink } from "react-router-dom"
 import { motion } from "framer-motion"
 import {
   Rocket,
-  ChevronDown,
+  LogIn,
   ArrowUpRight,
   Zap,
   CheckCircle2,
@@ -107,7 +107,7 @@ export function HeroSection() {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="text-base sm:text-lg lg:text-xl text-muted-foreground max-w-2xl font-medium leading-relaxed"
           >
-            Real followers, likes and views on Instagram, TikTok, X and YouTube. Priced in Naira.
+            Boost engagement, followers, likes, and views with real Nigerian followers and authentic audience growth solutions designed to expand your reach.
           </motion.p>
 
           {/* CTA Buttons with solid colors & micro-animations */}
@@ -126,13 +126,13 @@ export function HeroSection() {
               <ArrowUpRight className="w-4 h-4 opacity-80" />
             </NavLink>
 
-            <a
-              href="#how-it-works"
+            <NavLink
+              to="/login"
               className="w-full sm:w-auto h-13 px-8 rounded-2xl bg-card border border-border text-foreground font-semibold text-base hover:bg-muted transition-all flex items-center justify-center gap-2 shadow-2xs"
             >
-              <span>See How It Works</span>
-              <ChevronDown className="w-4 h-4 opacity-70" />
-            </a>
+              <span>Login</span>
+              <LogIn className="w-4 h-4 opacity-70" />
+            </NavLink>
           </motion.div>
         </div>
 

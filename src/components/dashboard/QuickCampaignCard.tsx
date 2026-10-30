@@ -104,6 +104,7 @@ const ACTION_LINK_NOUNS: Record<string, string> = {
   visit: "website",
   signup: "signup page",
   download: "app store",
+  review: "app store listing",
 }
 
 export function QuickCampaignCard() {
@@ -620,7 +621,9 @@ export function QuickCampaignCard() {
                   {isLoadingTypes
                     ? "Loading services..."
                     : servicesForCategory.length === 0
-                    ? "Select a category first"
+                    ? availableTypes.length === 0 && currentPlatform.aliases.length > 0
+                      ? `No ${currentPlatform.label} services available yet`
+                      : "Select a category first"
                     : "Choose a specific service..."}
                 </span>
               )}
